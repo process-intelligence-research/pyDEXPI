@@ -203,7 +203,7 @@ class PatternDistribution:
         patterns = []
         for filename in os.listdir(distribution_directory):
             if filename == f"{name}.json":
-                with open(distribution_directory / filename) as json_file:
+                with open(distribution_directory / filename, encoding="utf-8") as json_file:
                     load_dict = json.load(json_file)
                     connector_labels = set(load_dict["Connector labels"])
                     new_probabilities_dict = load_dict["Probabilities"]
@@ -241,7 +241,7 @@ class PatternDistribution:
             "Connector labels": list(self.connector_labels),
             "Probabilities": self.probabilities,
         }
-        with open(distribution_directory / f"{self.name}.json", "w") as json_file:
+        with open(distribution_directory / f"{self.name}.json", "w", encoding="utf-8") as json_file:
             json.dump(save_dict, json_file, indent=4)
 
         for pattern in self.patterns.values():

@@ -44,7 +44,7 @@ def save_generation_history_as_json(generation_history: GenerationHistory, path:
         The path to save the json file to.
     """
 
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         json.dump(generation_history.history, f, indent=4)
 
 
@@ -61,6 +61,6 @@ def load_generation_history_from_json(path: str) -> list[GeneratorStepDict]:
     list[GeneratorStepDict]
         The loaded history.
     """
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         history = json.load(f)
     return history
