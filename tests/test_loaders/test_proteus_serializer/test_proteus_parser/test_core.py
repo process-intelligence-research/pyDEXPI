@@ -648,9 +648,11 @@ class TestProteusLoader:
             ):
                 loader.load_xml_file(tmp_file_path)
 
-                # Content is correct...
+                # Content is correct -- an exact match, not just a substring check: "°C" is
+                # trivially a substring of the corrupted "Â°C" too, so a weaker check wouldn't
+                # actually reject that failure mode.
                 loaded_string = mock_load_xmlstring.call_args[0][0]
-                assert "°C" in loaded_string
+                assert loaded_string == xml_content
 
                 # ...and not by accident of the test runner's ambient locale.
                 mock_open.assert_called_once_with(tmp_file_path, encoding="utf-8")
