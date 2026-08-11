@@ -3,7 +3,7 @@
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -613,6 +613,49 @@ class TestProteusLoader:
             assert result == expected_model
         finally:
             tmp_file_path.unlink()  # Clean up temp file
+
+    def test_load_xml_file_decodes_as_utf8(self) -> None:
+        """Non-ASCII characters in an XML file must be read as UTF-8.
+
+        load_xml_file previously opened the file with the platform's default locale encoding
+        (cp1252 on Windows, not UTF-8), silently mangling multi-byte UTF-8 characters like the
+        degree sign into two garbled characters -- correct on Linux (where the default locale is
+        typically UTF-8 already) but wrong on Windows, so this went unnoticed until real DEXPI
+        files (which routinely contain "°C" in generic attributes and drawing text) were rendered.
+        Reproduced directly against data/C01V04-VER.EX01.xml while diagnosing this: reverting the
+        `encoding="utf-8"` argument decoded the degree sign as two separate cp1252 characters
+        ("\\xc2\\xb0" instead of the single "\\xb0" codepoint) when this test's own process
+        happened to have a non-UTF-8 default locale, but *not* reliably in every process (some
+        import elsewhere can leave the ambient default already UTF-8-ish) -- so this test also
+        asserts the `open()` call explicitly requests UTF-8, rather than relying on whatever the
+        test runner's ambient locale happens to be to observe the corruption.
+        """
+        factory = Mock()
+        loader = ProteusLoader(factory)
+
+        # Degree sign (U+00B0) is a real 2-byte UTF-8 sequence (0xC2 0xB0) -- exactly the kind of
+        # character that gets corrupted by a wrong-encoding read.
+        xml_content = '<root Text="-45 °C"></root>'
+
+        with NamedTemporaryFile(mode="wb", suffix=".xml", delete=False) as tmp_file:
+            tmp_file.write(xml_content.encode("utf-8"))
+            tmp_file_path = Path(tmp_file.name)
+
+        try:
+            with (
+                patch.object(loader, "load_xmlstring") as mock_load_xmlstring,
+                patch("builtins.open", wraps=open) as mock_open,
+            ):
+                loader.load_xml_file(tmp_file_path)
+
+                # Content is correct...
+                loaded_string = mock_load_xmlstring.call_args[0][0]
+                assert "°C" in loaded_string
+
+                # ...and not by accident of the test runner's ambient locale.
+                mock_open.assert_called_once_with(tmp_file_path, encoding="utf-8")
+        finally:
+            tmp_file_path.unlink()
 
     def test_load_xml_file_nonexistent(self) -> None:
         """Test loading nonexistent file raises exception."""

@@ -627,7 +627,7 @@ class ProteusLoader:
         Any
             The loaded DEXPI model object
         """
-        with open(xml_file) as file:
+        with open(xml_file, encoding="utf-8") as file:
             xml_string = file.read()
 
         return self.load_xmlstring(xml_string)
