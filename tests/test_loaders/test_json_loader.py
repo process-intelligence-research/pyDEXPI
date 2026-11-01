@@ -1,26 +1,30 @@
 import datetime
+import json
+import random
 from collections.abc import Callable
 
 import networkx as nx
 import pytest
 
-from pydexpi.dexpi_classes.pydantic_classes import DexpiModel, PipingNetworkSegment
 from pydexpi.loaders.graph_loader import GraphLoader
-from pydexpi.loaders.json_serializer import JsonSerializer
+from pydexpi.loaders.json_serializer import JsonDeserializationElement, JsonSerializer
+from pydexpi.pydexpi_classes import (
+    EngineeringModel,
+    Pipe,
+    PipingNetworkSegment,
+    PipingNetworkSystem,
+)
+from pydexpi.pydexpi_classes.pydexpi_classes import ConceptualObject, Note
+from pydexpi.toolkits.base_model_utils import (
+    get_composition_attributes,
+    get_data_attributes,
+    get_reference_attributes,
+)
+from pydexpi.toolkits.list_order import is_ordered
+from pydexpi.toolkits.model_toolkit import get_all_instances_in_model
 
-
-def _node_match_ignore_proteus_id(n1: dict, n2: dict) -> bool:
-    """Compare nodes ignoring proteusId field."""
-    n1_filtered = {k: v for k, v in n1.items() if k != "proteusId"}
-    n2_filtered = {k: v for k, v in n2.items() if k != "proteusId"}
-    return n1_filtered == n2_filtered
-
-
-def _edge_match_ignore_proteus_id(e1: dict, e2: dict) -> bool:
-    """Compare edges ignoring proteusId field."""
-    e1_filtered = {k: v for k, v in e1.items() if k != "proteusId"}
-    e2_filtered = {k: v for k, v in e2.items() if k != "proteusId"}
-    return e1_filtered == e2_filtered
+# Set a fixed random seed for reproducibility of tests that involve shuffling
+random.seed(42)
 
 
 def test_json_loader_dict_simple_pns(simple_pns_factory: Callable[[], PipingNetworkSegment]):
@@ -45,8 +49,10 @@ def test_json_loader_dict_simple_pns(simple_pns_factory: Callable[[], PipingNetw
     assert simple_pns.connections[1].targetItem == reconstructed_pns.connections[1].targetItem
     assert simple_pns.connections[1].sourceNode == reconstructed_pns.connections[1].sourceNode
 
+    assert not json_loader.get_loading_errors()
 
-def test_json_loader_on_full_model(loaded_example_dexpi: DexpiModel):
+
+def test_json_loader_on_full_model(loaded_example_dexpi: EngineeringModel):
     """Test if the JSONLoader can convert a full Dexpi model to dict and back."""
 
     json_loader = JsonSerializer()
@@ -57,17 +63,36 @@ def test_json_loader_on_full_model(loaded_example_dexpi: DexpiModel):
     # Convert dict back to Dexpi model
     reconstructed_model = json_loader.dict_to_model(json_dict)
 
+    assert not json_loader.get_loading_errors()
+
     # Compare via graph export
     gr_loader = GraphLoader()
     orig_graph = gr_loader.dexpi_to_graph(loaded_example_dexpi)
     recon_graph = gr_loader.dexpi_to_graph(reconstructed_model)
 
-    # Check if the original and reconstructed graphs are isomorphic (ignoring proteusId)
+    # Check if the original and reconstructed graphs are isomorphic
     is_isomorphic = nx.is_isomorphic(
         orig_graph,
         recon_graph,
-        node_match=_node_match_ignore_proteus_id,
-        edge_match=_edge_match_ignore_proteus_id,
+    )
+    assert is_isomorphic, "The original and reconstructed graphs are not isomorphic."
+
+    # Check via the json export. It should be the same as the original dict.
+    reconstructed_json_dict = json_loader.model_to_dict(reconstructed_model)
+    assert json_dict == reconstructed_json_dict, (
+        "The original and reconstructed JSON dicts do not match."
+    )
+    assert not json_loader.get_loading_errors()
+
+    # Compare via graph export
+    gr_loader = GraphLoader()
+    orig_graph = gr_loader.dexpi_to_graph(loaded_example_dexpi)
+    recon_graph = gr_loader.dexpi_to_graph(reconstructed_model)
+
+    # Check if the original and reconstructed graphs are isomorphic
+    is_isomorphic = nx.is_isomorphic(
+        orig_graph,
+        recon_graph,
     )
     assert is_isomorphic, "The original and reconstructed graphs are not isomorphic."
 
@@ -78,10 +103,11 @@ def test_json_loader_on_full_model(loaded_example_dexpi: DexpiModel):
     )
 
 
-def test_load_save_json(loaded_example_dexpi: DexpiModel, tmp_path: str):
+@pytest.mark.parametrize("explicit", [True, False])
+def test_load_save_json(loaded_example_dexpi: EngineeringModel, tmp_path: str, explicit: bool):
     """Test if the JSONLoader can save and load a Dexpi model correctly."""
 
-    json_loader = JsonSerializer()
+    json_loader = JsonSerializer(explicit=explicit)
 
     # Save the dict to a file
     json_loader.save(loaded_example_dexpi, tmp_path, "test_model.json")
@@ -94,12 +120,10 @@ def test_load_save_json(loaded_example_dexpi: DexpiModel, tmp_path: str):
     orig_graph = gr_loader.dexpi_to_graph(loaded_example_dexpi)
     recon_graph = gr_loader.dexpi_to_graph(reconstructed_model)
 
-    # Check if the original and reconstructed graphs are isomorphic (ignoring proteusId)
+    # Check if the original and reconstructed graphs are isomorphic
     is_isomorphic = nx.is_isomorphic(
         orig_graph,
         recon_graph,
-        node_match=_node_match_ignore_proteus_id,
-        edge_match=_edge_match_ignore_proteus_id,
     )
     assert is_isomorphic, "The original and reconstructed graphs are not isomorphic."
 
@@ -118,7 +142,7 @@ def test_load_save_json(loaded_example_dexpi: DexpiModel, tmp_path: str):
 def test_load_save_datetime(tmp_path: str):
     """Test if the JSONLoader can save and load a Dexpi model with datetime correctly."""
 
-    basic_model = DexpiModel(exportDateTime=datetime.datetime(2025, 1, 1, 12, 0, 0))
+    basic_model = EngineeringModel(exportDateTime=datetime.datetime(2025, 1, 1, 12, 0, 0))
     json_loader = JsonSerializer()
     # Save the dict to a file
     json_loader.save(basic_model, tmp_path, "test_datetime.json")
@@ -128,7 +152,7 @@ def test_load_save_datetime(tmp_path: str):
     assert isinstance(reconstructed_model.exportDateTime, datetime.datetime)
 
 
-def test_export_to_bytes(loaded_example_dexpi: DexpiModel):
+def test_export_to_bytes(loaded_example_dexpi: EngineeringModel):
     """Test if the JSONLoader can export a model to bytes."""
     json_loader = JsonSerializer()
 
@@ -140,16 +164,17 @@ def test_export_to_bytes(loaded_example_dexpi: DexpiModel):
     assert b"composition" in json_bytes
 
 
-def test_export_to_bytes_with_indent(simple_dexpi_model_factory: Callable[[], DexpiModel]):
+def test_export_to_bytes_with_indent(simple_dexpi_model_factory: Callable[[], EngineeringModel]):
     """Test export_to_bytes with different indentation levels."""
-    json_loader = JsonSerializer()
+    json_loader_indent_4 = JsonSerializer(indent=4)
+    json_loader_indent_none = JsonSerializer(indent=None)
     model = simple_dexpi_model_factory()
 
     # Export with default indentation
-    bytes_indent_4 = json_loader.export_to_bytes(model, indent=4)
+    bytes_indent_4 = json_loader_indent_4.export_to_bytes(model)
 
     # Export with no indentation
-    bytes_indent_none = json_loader.export_to_bytes(model, indent=None)
+    bytes_indent_none = json_loader_indent_none.export_to_bytes(model)
 
     # Indented version should be longer
     assert len(bytes_indent_4) > len(bytes_indent_none)
@@ -159,7 +184,7 @@ def test_export_to_bytes_with_indent(simple_dexpi_model_factory: Callable[[], De
     assert isinstance(bytes_indent_none, bytes)
 
 
-def test_export_to_stream(loaded_example_dexpi: DexpiModel):
+def test_export_to_stream(loaded_example_dexpi: EngineeringModel):
     """Test if the JSONLoader can export a model to a byte stream."""
     import io
 
@@ -178,19 +203,20 @@ def test_export_to_stream(loaded_example_dexpi: DexpiModel):
     assert b"composition" in json_bytes
 
 
-def test_export_to_stream_with_indent(simple_dexpi_model_factory: Callable[[], DexpiModel]):
+def test_export_to_stream_with_indent(simple_dexpi_model_factory: Callable[[], EngineeringModel]):
     """Test export_to_stream with different indentation levels."""
     import io
 
-    json_loader = JsonSerializer()
+    json_loader_indent_4 = JsonSerializer(indent=4)
+    json_loader_indent_none = JsonSerializer(indent=None)
     model = simple_dexpi_model_factory()
 
     stream_indent_4 = io.BytesIO()
     stream_indent_none = io.BytesIO()
 
     # Export with different indentations
-    json_loader.export_to_stream(model, stream_indent_4, indent=4)
-    json_loader.export_to_stream(model, stream_indent_none, indent=None)
+    json_loader_indent_4.export_to_stream(model, stream_indent_4)
+    json_loader_indent_none.export_to_stream(model, stream_indent_none)
 
     stream_indent_4.seek(0)
     stream_indent_none.seek(0)
@@ -202,7 +228,7 @@ def test_export_to_stream_with_indent(simple_dexpi_model_factory: Callable[[], D
     assert len(bytes_indent_4) > len(bytes_indent_none)
 
 
-def test_load_from_bytes(loaded_example_dexpi: DexpiModel):
+def test_load_from_bytes(loaded_example_dexpi: EngineeringModel):
     """Test if the JSONLoader can load a model from bytes."""
     json_loader = JsonSerializer()
 
@@ -217,17 +243,15 @@ def test_load_from_bytes(loaded_example_dexpi: DexpiModel):
     orig_graph = gr_loader.dexpi_to_graph(loaded_example_dexpi)
     recon_graph = gr_loader.dexpi_to_graph(reconstructed_model)
 
-    # Check if the original and reconstructed graphs are isomorphic (ignoring proteusId)
+    # Check if the original and reconstructed graphs are isomorphic
     is_isomorphic = nx.is_isomorphic(
         orig_graph,
         recon_graph,
-        node_match=_node_match_ignore_proteus_id,
-        edge_match=_edge_match_ignore_proteus_id,
     )
     assert is_isomorphic, "The original and reconstructed graphs are not isomorphic."
 
 
-def test_load_from_stream(loaded_example_dexpi: DexpiModel):
+def test_load_from_stream(loaded_example_dexpi: EngineeringModel):
     """Test if the JSONLoader can load a model from a byte stream."""
     import io
 
@@ -246,17 +270,15 @@ def test_load_from_stream(loaded_example_dexpi: DexpiModel):
     orig_graph = gr_loader.dexpi_to_graph(loaded_example_dexpi)
     recon_graph = gr_loader.dexpi_to_graph(reconstructed_model)
 
-    # Check if the original and reconstructed graphs are isomorphic (ignoring proteusId)
+    # Check if the original and reconstructed graphs are isomorphic
     is_isomorphic = nx.is_isomorphic(
         orig_graph,
         recon_graph,
-        node_match=_node_match_ignore_proteus_id,
-        edge_match=_edge_match_ignore_proteus_id,
     )
     assert is_isomorphic, "The original and reconstructed graphs are not isomorphic."
 
 
-def test_load_from_string(loaded_example_dexpi: DexpiModel):
+def test_load_from_string(loaded_example_dexpi: EngineeringModel):
     """Test if the JSONLoader can load a model from a JSON string."""
     json_loader = JsonSerializer()
 
@@ -272,17 +294,15 @@ def test_load_from_string(loaded_example_dexpi: DexpiModel):
     orig_graph = gr_loader.dexpi_to_graph(loaded_example_dexpi)
     recon_graph = gr_loader.dexpi_to_graph(reconstructed_model)
 
-    # Check if the original and reconstructed graphs are isomorphic (ignoring proteusId)
+    # Check if the original and reconstructed graphs are isomorphic
     is_isomorphic = nx.is_isomorphic(
         orig_graph,
         recon_graph,
-        node_match=_node_match_ignore_proteus_id,
-        edge_match=_edge_match_ignore_proteus_id,
     )
     assert is_isomorphic, "The original and reconstructed graphs are not isomorphic."
 
 
-def test_round_trip_bytes(simple_dexpi_model_factory: Callable[[], DexpiModel]):
+def test_round_trip_bytes(simple_dexpi_model_factory: Callable[[], EngineeringModel]):
     """Test export to bytes and load from bytes round-trip."""
     json_loader = JsonSerializer()
     model = simple_dexpi_model_factory()
@@ -300,7 +320,7 @@ def test_round_trip_bytes(simple_dexpi_model_factory: Callable[[], DexpiModel]):
     assert json_bytes == json_bytes2
 
 
-def test_round_trip_stream(simple_dexpi_model_factory: Callable[[], DexpiModel]):
+def test_round_trip_stream(simple_dexpi_model_factory: Callable[[], EngineeringModel]):
     """Test export to stream and load from stream round-trip."""
     import io
 
@@ -324,3 +344,196 @@ def test_round_trip_stream(simple_dexpi_model_factory: Callable[[], DexpiModel])
 
     # Should produce the same output
     assert stream1.read() == stream2.read()
+
+
+def test_canonicalization_composition():
+    """Test that canonicalization produces deterministic output regardless of list order.
+
+    Only for a list whose order carries nothing (a system's segments). A segment's connections
+    are in flow order, so their order is kept (``pydexpi.toolkits.list_order``; before R3 every
+    list was sorted, and this test reordered connections).
+    """
+
+    # Create two models with the same content
+    model1 = PipingNetworkSystem(
+        id="pns", segments=[PipingNetworkSegment(id="s1"), PipingNetworkSegment(id="s2")]
+    )
+    model2 = PipingNetworkSystem(
+        id="pns", segments=[PipingNetworkSegment(id="s2"), PipingNetworkSegment(id="s1")]
+    )
+
+    # Serialize both models with canonicalization enabled
+    json_loader_canonical = JsonSerializer(id_canonicalization=True, indent=None)
+    json_bytes1 = json_loader_canonical.export_to_bytes(model1)
+    json_bytes2 = json_loader_canonical.export_to_bytes(model2)
+
+    # With canonicalization, output should be identical despite different input order
+    assert json_bytes1 == json_bytes2, "Canonicalized outputs should be identical"
+
+    # An ordered list keeps its order.
+    ordered1 = PipingNetworkSegment(id="pns1", connections=[Pipe(id="pipe1"), Pipe(id="pipe2")])
+    ordered2 = PipingNetworkSegment(id="pns1", connections=[Pipe(id="pipe2"), Pipe(id="pipe1")])
+    assert json_loader_canonical.export_to_bytes(ordered1) != (
+        json_loader_canonical.export_to_bytes(ordered2)
+    )
+
+
+def test_canonicalization_reference():
+    """Test that canonicalization produces deterministic output for reference attributes."""
+    note1 = Note(id="note1")
+    note2 = Note(id="note2")
+
+    object1 = ConceptualObject(id="obj1", referencedNotes=[note1, note2])
+    object2 = ConceptualObject(id="obj1", referencedNotes=[note2, note1])
+
+    # Serialize both models with canonicalization enabled
+    json_loader_canonical = JsonSerializer(id_canonicalization=True, indent=None)
+    json_bytes1 = json_loader_canonical.export_to_bytes(object1)
+    json_bytes2 = json_loader_canonical.export_to_bytes(object2)
+
+    # With canonicalization, output should be identical despite different input order
+    assert json_bytes1 == json_bytes2, "Canonicalized outputs should be identical"
+
+
+def test_canonicalization_data():
+    """Test that canonicalization produces deterministic output for data attributes."""
+
+    # Create two models with the same content but different order of data attributes
+    model1 = PipingNetworkSegment(
+        id="pns1", segmentNumber="123", nominalDiameterNumericalValueRepresentation="123"
+    )
+    model2 = PipingNetworkSegment(
+        id="pns1", nominalDiameterNumericalValueRepresentation="123", segmentNumber="123"
+    )
+
+    # Serialize both models with canonicalization enabled
+    json_loader_canonical = JsonSerializer(id_canonicalization=True, indent=None)
+    json_bytes1 = json_loader_canonical.export_to_bytes(model1)
+    json_bytes2 = json_loader_canonical.export_to_bytes(model2)
+
+    # With canonicalization, output should be identical despite different input order
+    assert json_bytes1 == json_bytes2, "Canonicalized outputs should be identical"
+
+
+def test_canonicalization_full_model(loaded_example_dexpi: EngineeringModel):
+    """Test that canonicalization produces deterministic output for a full model."""
+
+    loaded_example_dexpi_copy = loaded_example_dexpi.model_copy(deep=True)
+
+    # Shuffle the unordered attribute lists in the copy to change the order of items. An ordered
+    # list (``pydexpi.toolkits.list_order``: a polyline's points, a group's elements, a segment's
+    # flow) is left alone: its order is part of the model, and the canonical form keeps it.
+    all_copy_instances = get_all_instances_in_model(loaded_example_dexpi_copy)
+    for instance in all_copy_instances:
+        attributes = {
+            **get_composition_attributes(instance),
+            **get_reference_attributes(instance),
+            **get_data_attributes(instance),
+        }
+        for attr in attributes:
+            attr_val = getattr(instance, attr)
+            if isinstance(attr_val, list) and not is_ordered(instance, attr):
+                random.shuffle(attr_val)
+
+    # Serialize the model with canonicalization enabled
+    json_loader_canonical = JsonSerializer(id_canonicalization=True, indent=None)
+    json_bytes1 = json_loader_canonical.export_to_bytes(loaded_example_dexpi)
+
+    # Serialize the same model again to check for consistency
+    json_bytes2 = json_loader_canonical.export_to_bytes(loaded_example_dexpi_copy)
+
+    # With canonicalization, output should be identical across multiple serializations
+    assert json_bytes1 == json_bytes2, (
+        "Canonicalized outputs should be identical across serializations"
+    )
+
+    # Reversing an ordered list -- the drawing's z-order -- is a difference.
+    loaded_example_dexpi_copy.diagram.groups.reverse()
+    assert json_loader_canonical.export_to_bytes(loaded_example_dexpi_copy) != json_bytes1
+
+
+class TestJsonSourceLocations:
+    """Test that loading errors point back at the JSON that caused them."""
+
+    @staticmethod
+    def _model_with_bad_reference() -> str:
+        """Build a document whose nested item declares a reference field that does not exist."""
+        return json.dumps(
+            {
+                "id": "model-1",
+                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/EngineeringModel",
+                "composition": {
+                    "conceptualModel": {
+                        "id": "conceptual-1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PlantModel",
+                        "composition": {
+                            "taggedPlantItems": [
+                                {
+                                    "id": "tank-1",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Tank",
+                                    "reference": {"notAField": "nope"},
+                                }
+                            ]
+                        },
+                    }
+                },
+            }
+        )
+
+    def test_error_reports_class_and_json_pointer(self):
+        """Test that a JSON error carries its DEXPI class and a pointer to the offending value."""
+        serializer = JsonSerializer()
+        serializer.load_from_string(self._model_with_bad_reference())
+
+        errors = serializer.get_loading_errors()
+
+        assert len(errors) == 1
+        assert errors[0].element == "Tank"
+        assert errors[0].xpath == "/composition/conceptualModel/composition/taggedPlantItems/0"
+
+    def test_json_errors_have_no_line_or_column(self):
+        """Test that JSON errors report no position, as decoding discards it."""
+        serializer = JsonSerializer()
+        serializer.load_from_string(self._model_with_bad_reference())
+
+        errors = serializer.get_loading_errors()
+
+        assert all(error.line is None for error in errors)
+        assert all(error.column is None for error in errors)
+
+    def test_root_element_points_at_the_document_root(self):
+        """Test that the root of the document is denoted by the root pointer."""
+        element = JsonDeserializationElement(
+            {"id": "model-1", "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/EngineeringModel"}
+        )
+
+        location = element.get_source_location()
+
+        assert location.element == "EngineeringModel"
+        assert location.xpath == "/"
+
+    def test_pointer_escapes_reserved_characters_in_field_names(self):
+        """Test that a field name containing a slash does not corrupt the pointer."""
+        element = JsonDeserializationElement(
+            {
+                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/EngineeringModel",
+                "composition": {
+                    "odd/name": {"uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PlantModel"}
+                },
+            }
+        )
+
+        child = element.get_composition_attributes()["odd/name"]
+
+        assert child.get_source_location().xpath == "/composition/odd~1name"
+
+
+def test_model_to_dict_accepts_a_data_type():
+    """model_to_dict is annotated for data types too (single values are serialized
+    with it): a data type has a uri and data, and no id."""
+    from pydexpi.pydexpi_classes.core.diagram import Point
+
+    assert JsonSerializer(indent=None).model_to_dict(Point(x=1.0, y=2.0)) == {
+        "uri": Point.uri,
+        "data": {"x": 1.0, "y": 2.0},
+    }

@@ -1,0 +1,110 @@
+{
+    "id": "id_204bd20445224965b8cf50a344be7d61",
+    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/EngineeringModel",
+    "composition": {
+        "conceptualModel": {
+            "id": "id_a25febe3360d47ffa611581703611346",
+            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PlantModel",
+            "composition": {
+                "pipingNetworkSystems": [
+                    {
+                        "id": "PipingNetworkSystem-1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNetworkSystem",
+                        "composition": {
+                            "segments": [
+                                {
+                                    "id": "PipingNetworkSegment-1",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNetworkSegment",
+                                    "composition": {
+                                        "connections": [
+                                            {
+                                                "id": "id_eddef3fae33240fcb1d641f222680ebd",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Pipe",
+                                                "reference": {
+                                                    "sourceItem": "Nozzle-1",
+                                                    "sourceNode": "PipingNode-1",
+                                                    "targetItem": "Nozzle-2",
+                                                    "targetNode": "PipingNode-2"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "reference": {
+                                        "sourceItem": "Nozzle-1",
+                                        "sourceNode": "PipingNode-1",
+                                        "targetItem": "Nozzle-2",
+                                        "targetNode": "PipingNode-2"
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "fluidCode": "M",
+                            "lineNumber": "48122",
+                            "nominalDiameterNumericalValueRepresentation": "80",
+                            "pipingClassCode": "75HB"
+                        }
+                    }
+                ],
+                "taggedPlantItems": [
+                    {
+                        "id": "CentrifugalPump-1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/CentrifugalPump",
+                        "composition": {
+                            "nozzles": [
+                                {
+                                    "id": "Nozzle-1",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Nozzle",
+                                    "composition": {
+                                        "nodes": [
+                                            {
+                                                "id": "PipingNode-1",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNode"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "tagName": "P4712",
+                            "tagNamePrefix": "P",
+                            "tagNameSequenceNumber": "4712"
+                        }
+                    },
+                    {
+                        "id": "PlateHeatExchanger-1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PlateHeatExchanger",
+                        "composition": {
+                            "nozzles": [
+                                {
+                                    "id": "Nozzle-2",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Nozzle",
+                                    "composition": {
+                                        "nodes": [
+                                            {
+                                                "id": "PipingNode-2",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNode"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "tagName": "H1008",
+                            "tagNamePrefix": "H",
+                            "tagNameSequenceNumber": "1008"
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "data": {
+        "exportDateTime": "2019-07-08 03:02:01",
+        "originatingSystemName": "P&ID Toolbox",
+        "originatingSystemVendorName": "pnb plants & bytes GmbH, Aachen, Germany",
+        "originatingSystemVersion": "0.9"
+    }
+}

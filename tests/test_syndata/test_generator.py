@@ -1,6 +1,7 @@
 """Tests a simple, dummy generator setup with dummy patterns and a
 RandomGeneratorFunction."""
 
+import logging
 import random
 
 import pytest
@@ -97,7 +98,7 @@ def test_generation_history_recording(test_generator_factory):
 
     # The first step should be the initialization step
     first_step = history.history[0]
-    assert "generator_step_type" in first_step.keys()
+    assert "generator_step_type" in first_step
     assert first_step["generator_step_type"] == "initialization"
 
     # Last step should be a capping step
@@ -122,3 +123,69 @@ def test_generation_history_reset(test_generator_factory):
     # Generate a new pattern and verify history is populated again
     generator.generate_pattern("Second Pattern")
     assert len(generator.get_generation_history().history) > 0
+
+
+class TestStopReasonDiagnostics:
+    """The generation summary must name which stopping criterion ended the run.
+
+    `continue_loop` ands three criteria together -- open connectors, max_steps, and the
+    generator function's termination flag -- so a single boolean cannot say which one
+    fired. Reporting only the termination flag renders "ran out of connectors" and "hit
+    max_steps" identically, which is the one question the summary exists to answer.
+    """
+
+    def test_summary_names_the_criterion_that_stopped_the_run(self, test_generator_factory, caplog):
+        """max_steps=5 with connectors still open must report max_steps_reached."""
+        generator = test_generator_factory(with_capping=False)
+
+        with caplog.at_level(logging.DEBUG, logger="pydexpi"):
+            generator.generate_pattern("New label")
+
+        summaries = [
+            r.getMessage() for r in caplog.records if "Generated pattern" in r.getMessage()
+        ]
+        assert len(summaries) == 1
+        assert "stopped_on=max_steps_reached" in summaries[0]
+
+    def test_capping_does_not_rewrite_the_reported_reason(self, test_generator_factory, caplog):
+        """The reason is read before capping, which itself removes every connector.
+
+        `test_generate_pattern_with_capping` pins that capping empties `connectors`. If the
+        reason were derived after capping, every capped run would claim it stopped because
+        it ran out of open connectors, regardless of what actually happened.
+        """
+        generator = test_generator_factory(with_capping=True)
+
+        with caplog.at_level(logging.DEBUG, logger="pydexpi"):
+            pattern = generator.generate_pattern("Capped Pattern")
+
+        assert len(pattern.connectors) == 0
+
+        summaries = [
+            r.getMessage() for r in caplog.records if "Generated pattern" in r.getMessage()
+        ]
+        assert len(summaries) == 1
+        assert "stopped_on=max_steps_reached" in summaries[0]
+        assert "no_open_connectors" not in summaries[0]
+
+    def test_termination_flag_is_distinguishable(self, test_generator_factory):
+        """A run ended by the generator function reports the flag, not max_steps."""
+        generator = test_generator_factory(with_capping=False)
+        generator.generate_pattern("New label")
+
+        # Step count back below max_steps with connectors still open, so only the
+        # termination flag can be the reported reason.
+        generator._current_step = 1
+        generator._termination_flag = True
+        assert generator._current_pattern.connectors
+        assert generator._stop_reason() == "termination_flag"
+
+    def test_exhausted_connectors_are_distinguishable(self, test_generator_factory):
+        """A run that ran out of open connectors is reported as such."""
+        generator = test_generator_factory(with_capping=False)
+        generator.generate_pattern("New label")
+
+        generator._current_step = 1
+        generator._termination_flag = False
+        generator._current_pattern.connectors = {}
+        assert generator._stop_reason() == "no_open_connectors"

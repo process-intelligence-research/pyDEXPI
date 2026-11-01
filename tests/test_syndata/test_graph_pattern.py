@@ -80,7 +80,9 @@ def test_incorporate_pattern():
     # First, try connecting via invalid connectors
     with pytest.raises(ValueError):
         pattern1.incorporate_pattern(
-            list(pattern1.connectors.values())[0], pattern2, list(pattern2.connectors.values())[2]
+            next(iter(pattern1.connectors.values())),
+            pattern2,
+            list(pattern2.connectors.values())[2],
         )
 
     # Try to connect via valid connector pair using dictionary keys
@@ -91,6 +93,33 @@ def test_incorporate_pattern():
     assert len(pattern1.the_graph.nodes) == 2
     assert len(pattern1.the_graph.edges) == 1
     assert len(pattern1.connectors) == 6
+
+
+def test_incorporate_pattern_chains_through_the_same_label():
+    """Chaining GraphPatterns through "PipeOut_0" keeps the newest open "PipeOut_0"."""
+    host = make_a_graph_pattern("Unit")
+    host_connectors = dict(host.connectors)
+    previous_node = host.connectors["PipeOut_0"].reference_node_id
+    for _ in range(3):
+        sample = make_a_graph_pattern("Unit")
+        # The sample's signal connectors would clash with the host's open ones, so drop them.
+        sample.drop_connector(sample.connectors["SignalIn_0"])
+        sample.drop_connector(sample.connectors["SignalOut_0"])
+        sample_in = sample.connectors["PipeIn_0"]
+        sample_out = sample.connectors["PipeOut_0"]
+
+        host.incorporate_pattern(host.connectors["PipeOut_0"], sample, sample_in)
+
+        assert host.connectors["PipeOut_0"] is sample_out
+        assert host.the_graph.has_edge(previous_node, sample_in.reference_node_id)
+        previous_node = sample_out.reference_node_id
+
+    assert sorted(host.connectors) == ["PipeIn_0", "PipeOut_0", "SignalIn_0", "SignalOut_0"]
+    for label in ("PipeIn_0", "SignalIn_0", "SignalOut_0"):
+        assert host.connectors[label] is host_connectors[label]
+    assert len(host.the_graph.nodes) == 4
+    assert len(host.the_graph.edges) == 3
+    assert nx.dag_longest_path_length(host.the_graph) == 3
 
 
 def test_copy_pattern():
@@ -114,7 +143,7 @@ def test_load_and_save(tmp_path):
     connectors = the_pattern.connectors
     loaded_connectors = loaded_pattern.connectors
     assert len(connectors) == len(loaded_connectors)
-    for c, lc in zip(connectors, loaded_connectors):
+    for c, lc in zip(connectors, loaded_connectors, strict=False):
         assert c == lc
         assert connectors[c].label == loaded_connectors[lc].label
         assert connectors[c].reference_node_id == loaded_connectors[lc].reference_node_id

@@ -1,0 +1,118 @@
+{
+    "dexpiVersion": "2.0.1",
+    "id": "id_7672f51fcb924f62843d9ae6a0002011",
+    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/EngineeringModel",
+    "composition": {
+        "conceptualModel": {
+            "id": "id_1b6fef22667641c4b74f694653cd042c",
+            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PlantModel",
+            "composition": {
+                "pipingNetworkSystems": [
+                    {
+                        "id": "id_cd46586a30414b33bbb68254bb27a594",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNetworkSystem",
+                        "composition": {
+                            "segments": [
+                                {
+                                    "id": "id_33df9f24114542f58c1266205b76969f",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNetworkSegment",
+                                    "composition": {
+                                        "connections": [
+                                            {
+                                                "id": "id_7d453ccea0074f3585209a224f8fee61",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Pipe",
+                                                "reference": {
+                                                    "targetItem": "id_f887ed8e2c894552a8f76821812de312",
+                                                    "targetNode": "id_e26f383974f341c8ac85e11813f5cc45"
+                                                }
+                                            },
+                                            {
+                                                "id": "id_e6a0cdfd1898412b82931ab94acc0b16",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Pipe",
+                                                "reference": {
+                                                    "sourceItem": "id_f887ed8e2c894552a8f76821812de312",
+                                                    "sourceNode": "id_1d9b104c0174406596d298aa3e7d8e5a",
+                                                    "targetItem": "id_57d552c2bc9041569e660a62d2aed411",
+                                                    "targetNode": "id_9c98179fb0de4c05a62cf181389af094"
+                                                }
+                                            },
+                                            {
+                                                "id": "id_c8a5aea1e456456ea3023288e3d4bd24",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Pipe",
+                                                "reference": {
+                                                    "sourceItem": "id_57d552c2bc9041569e660a62d2aed411",
+                                                    "sourceNode": "id_271e73322f4a4c06880039feb377e56c",
+                                                    "targetItem": "id_eda588caffbc4155b0d51ef88a350021",
+                                                    "targetNode": "id_ce765581485f42569ef1e81bf1ef5517"
+                                                }
+                                            }
+                                        ],
+                                        "items": [
+                                            {
+                                                "id": "id_f887ed8e2c894552a8f76821812de312",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/BallValve",
+                                                "composition": {
+                                                    "nodes": [
+                                                        {
+                                                            "id": "id_e26f383974f341c8ac85e11813f5cc45",
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNode"
+                                                        },
+                                                        {
+                                                            "id": "id_1d9b104c0174406596d298aa3e7d8e5a",
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNode"
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "id": "id_57d552c2bc9041569e660a62d2aed411",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/BallValve",
+                                                "composition": {
+                                                    "nodes": [
+                                                        {
+                                                            "id": "id_9c98179fb0de4c05a62cf181389af094",
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNode"
+                                                        },
+                                                        {
+                                                            "id": "id_271e73322f4a4c06880039feb377e56c",
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNode"
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "id": "id_eda588caffbc4155b0d51ef88a350021",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/BallValve",
+                                                "composition": {
+                                                    "nodes": [
+                                                        {
+                                                            "id": "id_ce765581485f42569ef1e81bf1ef5517",
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNode"
+                                                        },
+                                                        {
+                                                            "id": "id_af98b2e06dc140c096c23c490aa13f78",
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipingNode"
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "reference": {
+                                        "targetItem": "id_eda588caffbc4155b0d51ef88a350021",
+                                        "targetNode": "id_af98b2e06dc140c096c23c490aa13f78"
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "data": {
+        "originatingSystemName": "pyDEXPI",
+        "originatingSystemVendorName": "Process Intelligence Research, TU Delft",
+        "originatingSystemVersion": "test-fixture"
+    }
+}

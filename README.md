@@ -7,13 +7,22 @@
 
 ## Overview
 
-Smart, machine-readable Piping and Instrumentation Diagram (P&ID) data is key to unlocking innovation in the process industry, especially for emerging applications like Generative Artificial Intelligence (GenAI) - [see examples of GenAI for the process industry](https://www.pi-research.org/research/research_projects/). pyDEXPI helps enable this by making the DEXPI standard accessible and usable in Python.
+pyDEXPI is an open-source engineering toolkit for working with Process Flow Diagrams (PFDs) and
+Piping and Instrumentation Diagrams (P&IDs) using the [DEXPI](https://dexpi.org/) standard.
+It brings together **import/export, analysis, visualization, and validation** through a
+**Python library, command-line interface (CLI), and Model Context Protocol (MCP) server**.
 
-pyDEXPI is an open-source tool in Python that implements the [**DEXPI**](https://dexpi.org/) **data model**. Importantly, pyDEXPI includes a [**Pydantic**](https://docs.pydantic.dev/) data class model of the [DEXPI data model](https://dexpi.plants-and-bytes.de/). This allows building Python applications with the DEXPI standard. pyDEXPI further provides functions to load a Proteus .xml export of DEXPI, the current DEXPI exchange format, into the data model.
+Use pyDEXPI to integrate DEXPI models into engineering software, automate diagram workflows, or
+give AI agents structured tools to inspect models. Import diagnostics, model validation,
+and [format-fidelity tests](#format-fidelity-tests) support reliable data exchange.
 
-pyDEXPI implements a parser to a **graph representation** of Piping and Instrumentation Diagrams (P&IDs) using [NetworkX](https://networkx.org/). This allows the user to work easily with the graph data.
+The official DEXPI specification defines the engineering information model. pyDEXPI builds on
+generated [Pydantic](https://docs.pydantic.dev/) classes with the tools needed to use that model
+in applications.
 
-Supports DEXPI version 1.3.
+Implements DEXPI version 2.0.1 (`pydexpi.DEXPI_SPEC_VERSION`), and writes DEXPI 2.0.1 XML and
+JSON. DEXPI 2.0 files are read too, converted to 2.0.1 as they load.
+
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/process-intelligence-research/pyDEXPI/master/docs/pyDEXPI_graphical_overview.png" alt="pyDEXPI graphical overview" width="700">  
@@ -21,12 +30,24 @@ Supports DEXPI version 1.3.
 
 ### Features
 
-- **DEXPI data model** as [Pydantic](https://docs.pydantic.dev/) classes in Python.
-- **Load Proteus .xml** files to a pyDEXPI instance.
-- **pyDEXPI toolkit** to analyze and manipulate pyDEXPI models.
-- **Parse pyDEXPI instance to graph** in [NetworkX](https://networkx.org/).
-- **Export DEXPI diagrams to SVG** for visualisation.
-- **Synthetic DEXPI P&ID generation** for generative Artificial Intelligence (AI).
+- **Import and export:** load and save DEXPI XML and JSON, import legacy Proteus XML, and inspect
+  parsing diagnostics.
+- **Analyze and query:** find objects, inspect connectivity and paths with the
+  [Query API](docs/mkdocs/query_api.md), and work with [NetworkX](https://networkx.org/) graphs.
+- **Visualize:** render diagrams and component symbols to SVG, with optional
+  [PNG and PDF exports](docs/mkdocs/png_pdf_export.md).
+- **Automate:** use Python for integrations, the CLI for conversions and exports, and MCP tools
+  for agent-driven model workflows.
+- **Generate synthetic P&IDs:** assemble diagram patterns you provide for research and AI/ML
+  datasets.
+
+### Choose your interface
+
+| Interface | Use it for | Start here |
+| --- | --- | --- |
+| Python library | Integrations, analysis, and rendering | [Python usage](docs/mkdocs/usage.md) |
+| CLI (`pydexpi`) | Model summaries, format conversion, rendering, and table/graph exports | [Command-line usage](#command-line-usage) |
+| MCP server (`pydexpi-mcp`) | Let an LLM client load, query, validate, and export models | [MCP setup](#mcp-server) |
 
 ### Citation
 
@@ -48,20 +69,24 @@ Please reference this software package as:
 
 - [Overview](#overview)
   - [Features](#features)
+  - [Choose your interface](#choose-your-interface)
   - [Citation](#citation)
 - [Table of contents](#table-of-contents)
+- [Documentation](#documentation)
 - [Installation](#installation)
-- [Using pyDEXPI](#using-pydexpi)
-  - [pyDEXPI Python model](#pydexpi-python-model)
-  - [Proteus import](#proteus-import)
-  - [Serialization](#serialization)
-  - [Graph export](#graph-export)
-  - [SVG export](#svg-export)
-  - [Synthetic P\&ID generation](#synthetic-pid-generation)
+- [Command-line usage](#command-line-usage)
+- [MCP server](#mcp-server)
+- [Getting started with pyDEXPI](#getting-started-with-pydexpi)
+- [Development](#development)
 - [Relevant applications and references](#relevant-applications-and-references)
 - [Contributors](#contributors)
 - [Copyright and license](#copyright-and-license)
 - [Contact](#contact)
+
+## Documentation
+
+The [documentation](https://www.pydexpi.org/) covers Python workflows,
+the CLI, and MCP, with application examples and an API reference.
 
 ## Installation
 
@@ -85,137 +110,111 @@ cd pyDEXPI
 pip install .
 ```
 
-## Using pyDEXPI
+## Command-line usage
 
-The following section serves as a first guide to start using the package, illustrated with the [DEXPI reference P&ID](https://gitlab.com/dexpi/TrainingTestCases/-/tree/master/dexpi%201.3/example%20pids/C01%20DEXPI%20Reference%20P&ID?ref_type=heads) (`data/C01V04-VER.EX01.xml` &copy; DEXPI e.V.). We recommend to study the [DEXPI data model](https://dexpi.plants-and-bytes.de/) before working with the tool.
+Install the CLI extra to use the `pydexpi` command:
 
-### pyDEXPI Python model
+```bash
+pip install pydexpi[cli]
+```
 
-The [pyDEXPI Python model](pydexpi/dexpi_classes/) is derived from the [DEXPI data model](https://dexpi.plants-and-bytes.de/) and implemented using [Pydantic](https://docs.pydantic.dev/). By using Pydantic the rules of the data model are automatically enforced, for instance, a pump cannot be added as a nozzle to a tank. Each DEXPI instance gets assigned an ID in the form of an uuid, if not specified differently by the user.
+It wraps the most common pyDEXPI workflows so you can use them without writing Python.
 
-The following DEXPI data types are replaced with default Python classes:
+```bash
+# Print a model summary
+pydexpi info data/reference_pid.xml
 
-- "String", "NullableString", "AnyURI", "NullableAnyURI" -> "str"
-- "Integer", "NullableInteger", "UnsignedByte" -> "int"
-- "Double" -> "float"
-- "DateTime", "NullableDateTime" -> "datetime"
+# Convert XML to JSON (or JSON to XML)
+pydexpi convert data/reference_pid.xml -o output.json
 
-### Proteus import
+# Render a P&ID to SVG
+pydexpi svg data/reference_pid.xml -o diagram.svg
 
-The [Proteus serializer](pydexpi/loaders/proteus_serializer.py) loads a proteus .xml file to a DEXPI model. Drawing information are currently not parsed, among others.
+# Export equipment / line / instrument / valve tables to styled Excel
+pydexpi export-table data/reference_pid.xml -o tables
+
+# Same tables with German headers and sheet names
+pydexpi export-table data/reference_pid.xml -o tabellen --language de
+
+# Export the plant graph as GraphML
+pydexpi export-graph data/reference_pid.xml -o graph.graphml --level process
+```
+
+Run `pydexpi --help` or `pydexpi <command> --help` for full option details.
+See [CLI guide](docs/mkdocs/cli.md) for comprehensive documentation.
+
+## MCP server
+
+pyDEXPI includes a [Model Context Protocol](https://modelcontextprotocol.io/) server, so LLM
+clients such as Claude Desktop, Claude Code and Cursor can load, query and export DEXPI
+models. Install the `mcp` extra and register the `pydexpi-mcp` command with your client:
+
+```bash
+pip install "pydexpi[mcp]"
+claude mcp add pydexpi -- pydexpi-mcp   # Claude Code
+```
+
+The server runs over stdio by default, or over streamable HTTP / SSE with a separate session per
+client. See [docs/mkdocs/mcp.md](docs/mkdocs/mcp.md) for its tools, resources, transports and
+client configuration.
+
+## Getting started with pyDEXPI
 
 ```python
-from pydexpi.loaders import ProteusSerializer
+from pydexpi.loaders import DexpiXmlSerializer
 
 directory_path = "data"
-filename = "C01V04-VER.EX01.xml"
-my_loader = ProteusSerializer()
+filename = "reference_pid.xml"
+my_loader = DexpiXmlSerializer()
 dexpi_model = my_loader.load(directory_path, filename)
 ```
 
-### Serialization
+## Development
 
-You can load and save DEXPI Python models via the [serializer](pydexpi/loaders/serializer.py). Currently pickle `.pkl` and json `.json` are offered as file formats.
+Install the development dependencies and use the helper scripts in [`scripts/`](scripts/):
 
-For json:
+```bash
+pip install -e ".[dev,export,cli,mcp]"
 
-```python
-from pydexpi.loaders import JsonSerializer
-
-my_serializer = JsonSerializer()
+./scripts/lint    # format and lint with ruff
+./scripts/test    # run the test suite with coverage
 ```
 
-For pickle:
+Both run on every pull request. The `export`, `cli` and `mcp` extras are installed in CI as well,
+so the SVG/PNG/PDF conversion tests, the CLI suite and the MCP server suite run rather than skip.
 
-```python
-from pydexpi.loaders import PickleSerializer
+`./scripts/test` measures coverage and fails if it drops below the floor in
+`[tool.coverage.report] fail_under` in [`pyproject.toml`](pyproject.toml). The floor is seeded at
+the value measured when it was introduced, not at an aspirational number: it is there to stop
+coverage sliding backwards, so raise it as coverage improves. Set `COVERAGE=0` when running a
+subset, since a partial run measures partial coverage and would trip the floor:
 
-my_serializer = PickleSerializer()
+```bash
+COVERAGE=0 ./scripts/test -k loaders
 ```
 
-Then:
+A full run writes `htmlcov/index.html` for browsing uncovered lines, and `coverage.json`, which
+`scripts/coverage_report.py` renders as a per-package summary. CI publishes that summary to the
+workflow's **Summary** tab on every pull request and uploads both files as an artifact, including
+when the run fails.
 
-```python
-my_serializer.save(dexpi_model, "dummy_path", "dummy_filename")
-dexpi_model = my_serializer.load("dummy_path", "dummy_filename")
-```
+### Format-fidelity tests
 
-### Graph export
+[`tests/test_roundtrip/`](tests/test_roundtrip/) checks the invariant that composes the
+serializers rather than any one of them: a document that is exported and reloaded must be the same
+document, across DEXPI XML and JSON. Proteus XML takes part as a source only -- its export path
+was discontinued in v1.2.0 and raises, which the suite pins down rather than works around. It
+covers golden-file round-trips over
+`data/reference_pid.xml`, export determinism, a corpus sweep over `data/`, and property-based
+round-trips of generated models via [hypothesis](https://hypothesis.readthedocs.io/).
 
-The [graph loader](pydexpi/loaders/graph_loader.py) provides two classes for working with NetworkX graphs:
+Paths that are known to be broken carry strict `xfail` markers naming the issue that owns them, so
+an `xfail` turning into a pass is a build failure that says "delete this marker" -- each of those
+issues has an objective definition of done. Point `PYDEXPI_CORPUS_DIR` at a directory of DEXPI
+files to include them in the corpus sweep, and run a deeper property search with:
 
-- **`GraphLoader`** — converts a DEXPI model into a [NetworkX](https://networkx.org/) `MultiDiGraph`. Every `DexpiBaseModel` instance becomes a node (with data attributes embedded), and structural (`composition`) or cross-reference (`reference`) relationships become labelled directed edges.
-- **`GraphAbstractor`** — simplifies a raw plant graph by collapsing or removing nodes. Three ready-made static methods cover common use cases: `build_complete_graph` (removes only structural/metadata nodes), `build_process_graph` (collapses piping internals into equipment/segment nodes), and `build_conceptual_graph` (further abstracts instrumentation and piping into a compact process topology).
-
-```python
-from pydexpi.loaders import GraphLoader, GraphAbstractor, ProteusSerializer
-
-directory_path = "data"
-filename = "C01V04-VER.EX01.xml"
-
-# Load DEXPI model
-my_loader = ProteusSerializer()
-dexpi_model = my_loader.load(directory_path, filename)
-
-# Export full plant graph — every DEXPI instance as a node
-my_graph_loader = GraphLoader()
-plant_graph = my_graph_loader.parse_dexpi_to_graph(dexpi_model)
-
-# Simplify to a process-level topology
-process_graph = GraphAbstractor.build_process_graph(plant_graph)
-
-# Or build a compact conceptual graph (equipment + instrumentation nodes, piping as edges)
-conceptual_graph = GraphAbstractor.build_conceptual_graph(plant_graph)
-```
-
-### SVG export
-
-The [SVG loader](pydexpi/loaders/svg_loader.py) renders DEXPI graphical data to SVG format. The core engine is `SvgRenderer`, which converts DEXPI primitives (polylines, polygons, ellipses, arcs, text) to SVG elements and manages coordinate conversion (DEXPI uses a mathematical Y-up system; SVG uses Y-down). On top of this, a set of concrete `DrawSVG` subclasses handle different scopes:
-
-- **`DrawDiagram`** — renders an entire P&ID diagram to a single SVG, with an optional `pretty` mode that scales output to A3 and applies thinner line widths.
-- **`DrawRepresentationGroup`** — renders a single DEXPI component (e.g. a pump, heat exchanger). Setting `show_node_position=True` overlays crosshair markers at each nozzle/connection point.
-- **`DrawShape`** / **`DrawShapeUsage`** — renders individual symbol shapes including position, rotation, scale and mirroring.
-
-| Full P&ID | Component with node positions |
-|:---------:|:------------------------------:|
-| ![Full P&ID SVG](docs/svg_export/svg_full_pid.svg) | ![Node positions](docs/svg_export/svg_node_positions.svg) |
-
-```python
-from pydexpi.loaders import ProteusSerializer
-from pydexpi.loaders.svg_loader import DrawDiagram, DrawRepresentationGroup
-
-dexpi_model = ProteusSerializer().load("data", "C01V04-VER.EX01.xml")
-
-# Render the full P&ID to SVG
-drawer = DrawDiagram(dexpi_model.diagram, padding=5.0, pretty=True)
-drawer.save_svg("my_pid", "output/my_pid.svg")
-
-# Render a single component with node position markers
-component_group = dexpi_model.diagram.groups[2]  # e.g. a pump
-drawer = DrawRepresentationGroup(component_group, padding=10.0, show_node_position=True)
-drawer.save_svg("pump", "output/pump.svg")
-```
-
-### Synthetic P&ID generation
-
-The [synthetic data generation](pydexpi/syndata/) generation contains code for the creation of synthetic P&IDs. This method is based on the aggregation of P&ID module templates (or patterns) as described in the publication [Toward automatic generation of control structures for process flow diagrams with large language models](https://doi.org/10.1002/aic.18259). An abstraction of the generation logic allows to customize the procedure underlying the module aggregation. For this, the abstract [GeneratorFunction](pydexpi/syndata/generator_function.py) can be implemented as required. An example implementation [RandomGeneratorFunction](pydexpi/syndata/generator_function.py) is provided. This implementation selects P&ID modules at random. P&ID modules can be used in any data representation. For this, suitable abstractions of the [Pattern Class](pydexpi/syndata/pattern.py) and the [Connector Class](pydexpi/syndata/pattern.py) need to be implemented. A pattern wraps a P&ID data structure for the generation algorithm. A connector acts as a connection interface of a P&ID module. Sample implementations of patterns and connectors are provided for [pyDEXPI instances](pydexpi/syndata/dexpi_pattern.py). A UML diagram of the implementation is given [here](docs/GeneratorUML.pdf).
-
-The code below demonstrates the synthetic data generation algorithm with the RandomGeneratorFunction and the pyDEXPI/Graph patterns.
-
-```python
-import os
-from pydexpi.syndata import SyntheticPIDGenerator, PatternDistribution
-from pydexpi.syndata.generator_function import RandomGeneratorFunction
-
-# Load distributions
-the_path = "./data/dexpi_sample_patterns"
-pattern_distr_names = [name for name in os.listdir(the_path) if os.path.isdir(os.path.join(the_path, name))]
-distributions = [PatternDistribution.load(the_path, name) for name in pattern_distr_names]
-distribution_dict = {distribution.name: distribution for distribution in distributions}
-
-generator_function = RandomGeneratorFunction(distribution_range=distribution_dict)
-the_generator = SyntheticPIDGenerator(generator_function, max_steps=5)
-syn_pattern = the_generator.generate_pattern("New pattern label")
+```bash
+COVERAGE=0 ./scripts/test -k roundtrip --hypothesis-profile=thorough
 ```
 
 ## Relevant applications and references
@@ -225,25 +224,24 @@ syn_pattern = the_generator.generate_pattern("New pattern label")
 - Schweidtmann, A. M. (2024). Generative artificial intelligence in chemical engineering. Nature Chemical Engineering, 1(3), 193-193. [https://doi.org/10.1038/s44286-024-00041-5](https://doi.org/10.1038/s44286-024-00041-5)
 
 **Chat interface for P&IDs using Large Language Models (LLMs)**
-
-- Alimin, A. A., & Schweidtmann, A. M. (2026). GraphRAG for Engineering Diagrams: ChatP&ID Enables LLM Interaction with P&IDs. arXiv preprint arXiv:2603.22528. [https://doi.org/10.48550/arXiv.2603.22528]
-- Alimin, A. A., Goldstein, D. P., Balhorn, L. S., & Schweidtmann, A. M. (2025). Talking like piping and instrumentation diagrams (p&ids). Proceedings of the 35th European Symposium on Computer Aided Process Engineering (ESCAPE35), Ghent, Belgium. [https://doi.org/10.69997/sct.159477](https://doi.org/10.69997/sct.159477)
+- Alimin, A. A., & Schweidtmann, A. M. (2026). GraphRAG for Engineering Diagrams: ChatP&ID Enables LLM Interaction with P&IDs. arXiv preprint arXiv:2603.22528. [https://doi.org/10.48550/arXiv.2603.22528](https://doi.org/10.48550/arXiv.2603.22528)
+- Alimin, A. A., Goldstein, D. P., Schulze Balhorn, L., & Schweidtmann, A. M. (2025). Talking like piping and instrumentation diagrams (p&ids). Proceedings of the 35th European Symposium on Computer Aided Process Engineering (ESCAPE35), Ghent, Belgium. [https://doi.org/10.69997/sct.159477](https://doi.org/10.69997/sct.159477)
 
 **Error correction of P&IDs**
+- Schulze Balhorn, L., Seijsener, N., Dao, K., Kim, M., Goldstein, D. P., Driessen, G. H., & Schweidtmann, A. M. (2025). Rule-based autocorrection of Piping and Instrumentation Diagrams (P&IDs) on graphs. Proceedings of the 35th European Symposium on Computer Aided Process Engineering (ESCAPE35), Ghent, Belgium. [https://doi.org/10.69997/sct.150968](https://doi.org/10.69997/sct.150968)
+- Schulze Balhorn, L., Caballero, M., & Schweidtmann, A. M. (2024). Toward autocorrection of chemical process flowsheets using large language models. In Computer Aided Chemical Engineering (Vol. 53, pp. 3109-3114). Elsevier. [https://doi.org/10.1016/B978-0-443-28824-1.50519-6](https://doi.org/10.1016/B978-0-443-28824-1.50519-6)
 
-- Balhorn, L. S., Seijsener, N., Dao, K., Kim, M., Goldstein, D. P., Driessen, G. H., & Schweidtmann, A. M. (2025). Rule-based autocorrection of Piping and Instrumentation Diagrams (P&IDs) on graphs. Proceedings of the 35th European Symposium on Computer Aided Process Engineering (ESCAPE35), Ghent, Belgium. [https://doi.org/10.69997/sct.150968](https://doi.org/10.69997/sct.150968)
-- Balhorn, L. S., Caballero, M., & Schweidtmann, A. M. (2024). Toward autocorrection of chemical process flowsheets using large language models. In Computer Aided Chemical Engineering (Vol. 53, pp. 3109-3114). Elsevier. [https://doi.org/10.1016/B978-0-443-28824-1.50519-6](https://doi.org/10.1016/B978-0-443-28824-1.50519-6)
+- Schulze Balhorn, L., Seijsener, N., Dao, K., Kim, M., Goldstein, D. P., Driessen, G. H., & Schweidtmann, A. M. (2025). Rule-based autocorrection of Piping and Instrumentation Diagrams (P&IDs) on graphs. Proceedings of the 35th European Symposium on Computer Aided Process Engineering (ESCAPE35), Ghent, Belgium. [https://doi.org/10.69997/sct.150968](https://doi.org/10.69997/sct.150968)
+- Schulze Balhorn, L., Caballero, M., & Schweidtmann, A. M. (2024). Toward autocorrection of chemical process flowsheets using large language models. In Computer Aided Chemical Engineering (Vol. 53, pp. 3109-3114). Elsevier. [https://doi.org/10.1016/B978-0-443-28824-1.50519-6](https://doi.org/10.1016/B978-0-443-28824-1.50519-6)
 
 **Process development**
-
-- Vogel, G., Balhorn, L. S., & Schweidtmann, A. M. (2023). Learning from flowsheets: A generative transformer model for autocompletion of flowsheets. Computers & Chemical Engineering, 171, 108162. [https://doi.org/10.1016/j.compchemeng.2023.108162](https://doi.org/10.1016/j.compchemeng.2023.108162)
-- Balhorn, L. S., Hirtreiter, E., Luderer, L., & Schweidtmann, A. M. (2023). Data augmentation for machine learning of chemical process flowsheets. In Computer Aided Chemical Engineering (Vol. 52, pp. 2011-2016). Elsevier. [https://doi.org/10.1016/B978-0-443-15274-0.50320-6](https://doi.org/10.1016/B978-0-443-15274-0.50320-6)
+- Vogel, G., Schulze Balhorn, L., & Schweidtmann, A. M. (2023). Learning from flowsheets: A generative transformer model for autocompletion of flowsheets. Computers & Chemical Engineering, 171, 108162. [https://doi.org/10.1016/j.compchemeng.2023.108162](https://doi.org/10.1016/j.compchemeng.2023.108162)
+- Schulze Balhorn, L., Hirtreiter, E., Luderer, L., & Schweidtmann, A. M. (2023). Data augmentation for machine learning of chemical process flowsheets. In Computer Aided Chemical Engineering (Vol. 52, pp. 2011-2016). Elsevier. [https://doi.org/10.1016/B978-0-443-15274-0.50320-6](https://doi.org/10.1016/B978-0-443-15274-0.50320-6)
 - Hirtreiter, E., Schulze Balhorn, L., & Schweidtmann, A. M. (2024). Toward automatic generation of control structures for process flow diagrams with large language models. AIChE Journal, 70(1), e18259. [https://doi.org/10.1002/aic.18259](https://doi.org/10.1002/aic.18259)
-- Balhorn, L. S., Degens, K., & Schweidtmann, A. M. (2025). Graph-to-SFILES: Control structure prediction from process topologies using generative artificial intelligence. Computers & Chemical Engineering, 109121. [https://doi.org/10.1016/j.compchemeng.2025.109121](https://doi.org/10.1016/j.compchemeng.2025.109121)
+- Schulze Balhorn, L., Degens, K., & Schweidtmann, A. M. (2025). Graph-to-SFILES: Control structure prediction from process topologies using generative artificial intelligence. Computers & Chemical Engineering, 109121. [https://doi.org/10.1016/j.compchemeng.2025.109121](https://doi.org/10.1016/j.compchemeng.2025.109121)
 
 **Digitization of paper P&IDs to smartP&IDs**
-
-- Theisen, M. F., Flores, K. N., Balhorn, L. S., & Schweidtmann, A. M. (2023). Digitization of chemical process flow diagrams using deep convolutional neural networks. Digital chemical engineering, 6, 100072. [https://doi.org/10.1016/j.dche.2022.100072](https://doi.org/10.1016/j.dche.2022.100072)
+- Theisen, M. F., Flores, K. N., Schulze Balhorn, L., & Schweidtmann, A. M. (2023). Digitization of chemical process flow diagrams using deep convolutional neural networks. Digital chemical engineering, 6, 100072. [https://doi.org/10.1016/j.dche.2022.100072](https://doi.org/10.1016/j.dche.2022.100072)
 - [Digitization Companion](https://www.digitization-companion.com/)
 
 ## Contributors
@@ -259,6 +257,12 @@ syn_pattern = the_generator.generate_pattern("New pattern label")
 
 This software is released under the [OSI-approved](https://opensource.org/license) **GNU Affero General Public License (AGPL-3.0) license**  (see [license file](LICENSE) file for details). We believe in open collaboration and knowledge sharing, and encourage use by **students, researchers, open-source contributors, and industry**. You are free to use, modify, and distribute the software under the given license terms. This is a copyleft license, which means that any software based on pyDEXPI, or any modified version thereof, must be published under the same open-source license.
 
+**Third-party material.** pyDEXPI's generated DEXPI classes (`pydexpi/pydexpi_classes/`) are an
+adaptation of the DEXPI Specification 2.0.1, and `data/reference_pid.xml` contains the reference
+P&ID of the DEXPI Specification 2.0, both (c) DEXPI (DEXPI e.V.) and licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [NOTICE](NOTICE) gives their
+attribution and the changes made.
+
 **Commercial or Proprietary Use?**
 
 If you would like to:
@@ -268,9 +272,11 @@ If you would like to:
 - Obtain dedicated support or feature extensions,
 
 We’re happy to discuss a commercial or custom license on a case-by-case basis.  
-Please reach out to [a.schweidtmann@tudelft.nl](a.schweidtmann@tudelft.nl) for more information.
+Please reach out to us for more information.
 
-Copyright (C) 2025 Artur Schweidtmann.
+Technische Universiteit Delft hereby disclaims all copyright interest in the program “pyDEXPI” - a Python tool for the DEXPI standard - written by Artur M. Schweidtmann. Paulien Herder, Dean of Applied Science
+
+Copyright (C) 2025-2026 Artur Schweidtmann.
 
 ## Contact
 

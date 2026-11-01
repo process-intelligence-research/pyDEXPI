@@ -11,7 +11,7 @@ def test_connector_constructor():
     the_connector = DummyConnector("Testlabel", kwinfos={"dummy_kw": "Dummy kw value"})
     # Check if attributes are assigned correctly
     assert the_connector.label == "Testlabel"
-    assert "dummy_kw", "Dummy kw value" in the_connector.kwinfos.items()
+    assert ("dummy_kw", "Dummy kw value") in the_connector.kwinfos.items()
 
 
 def test_assess_valid_counterpart():
@@ -72,7 +72,7 @@ def test_pattern_constructor():
     )
     assert the_pattern.label == "Pattern label"
     assert the_connector in the_pattern.connectors.values()
-    assert "dummy_kw", "Dummy kw value" in the_pattern.kwinfos.items()
+    assert ("dummy_kw", "Dummy kw value") in the_pattern.kwinfos.items()
 
 
 def test_add_observer():
@@ -105,7 +105,7 @@ def test_add_observer():
     observer_connector = DummyConnector("Connector label")
     observer_pattern = DummyPattern("Pattern label", connectors=[observer_connector])
     the_pattern.add_observer("Observer tag", observer_pattern)
-    assert "Observer tag", observer_pattern in the_pattern.observer_patterns.items()
+    assert ("Observer tag", observer_pattern) in the_pattern.observer_patterns.items()
 
 
 def test_incorporate_pattern(simple_pattern_factory):
@@ -117,11 +117,11 @@ def test_incorporate_pattern(simple_pattern_factory):
     invalid_connector = DummyConnector("Some label")
     with pytest.raises(ValueError):
         pattern1.incorporate_pattern(
-            invalid_connector, pattern2, list(pattern2.connectors.values())[0]
+            invalid_connector, pattern2, next(iter(pattern2.connectors.values()))
         )
     with pytest.raises(ValueError):
         pattern1.incorporate_pattern(
-            list(pattern1.connectors.values())[0], pattern2, invalid_connector
+            next(iter(pattern1.connectors.values())), pattern2, invalid_connector
         )
 
     new_observer = simple_pattern_factory(
@@ -130,20 +130,22 @@ def test_incorporate_pattern(simple_pattern_factory):
     pattern2.add_observer("Observer_tag", new_observer)
     with pytest.raises(ValueError):
         pattern1.incorporate_pattern(
-            list(pattern1.connectors.values())[0], pattern2, list(pattern2.connectors.values())[1]
+            next(iter(pattern1.connectors.values())),
+            pattern2,
+            list(pattern2.connectors.values())[1],
         )
 
     pattern2 = simple_pattern_factory(
         "Pattern3", connector_label_prefix="Pattern3 Connector label_"
     )
     pattern1.incorporate_pattern(
-        list(pattern1.connectors.values())[0], pattern2, list(pattern2.connectors.values())[1]
+        next(iter(pattern1.connectors.values())), pattern2, list(pattern2.connectors.values())[1]
     )
     assert len(pattern1.connectors) == 2
-    assert list(pattern2.connectors.keys())[0] in pattern1.connectors
+    assert next(iter(pattern2.connectors.keys())) in pattern1.connectors
     assert len(pattern1.observer_patterns["Observer tag"].connectors) == 2
     assert (
-        list(pattern2.observer_patterns["Observer tag"].connectors.keys())[0]
+        next(iter(pattern2.observer_patterns["Observer tag"].connectors.keys()))
         in pattern1.observer_patterns["Observer tag"].connectors
     )
     assert pattern2.is_incorporated is True
@@ -159,14 +161,77 @@ def test_incorporate_pattern(simple_pattern_factory):
     )
     with pytest.raises(RuntimeError):
         pattern2.incorporate_pattern(
-            list(pattern2.connectors.keys())[0], pattern3, list(pattern3.connectors.keys())[0]
+            next(iter(pattern2.connectors.keys())), pattern3, next(iter(pattern3.connectors.keys()))
         )
+
+
+def _in_out_pattern(label: str = "Unit") -> DummyPattern:
+    """A pattern with an "In" and an "Out" connector, observed under "Observer tag"."""
+    the_pattern = DummyPattern(label, connectors=[DummyConnector("In"), DummyConnector("Out")])
+    observer = DummyPattern(label, connectors=[DummyConnector("In"), DummyConnector("Out")])
+    the_pattern.add_observer("Observer tag", observer)
+    return the_pattern
+
+
+def test_incorporate_pattern_keeps_counterpart_connector_with_own_connector_label():
+    """Connecting through "Out" keeps the counterpart's own open "Out"."""
+    host = _in_out_pattern()
+    counterpart = _in_out_pattern()
+    counterpart_out = counterpart.connectors["Out"]
+    counterpart_observer_out = counterpart.observer_patterns["Observer tag"].connectors["Out"]
+
+    host.incorporate_pattern(host.connectors["Out"], counterpart, counterpart.connectors["In"])
+
+    assert sorted(host.connectors) == ["In", "Out"]
+    assert host.connectors["Out"] is counterpart_out
+    assert counterpart_out.is_active
+    observer = host.observer_patterns["Observer tag"]
+    assert sorted(observer.connectors) == ["In", "Out"]
+    assert observer.connectors["Out"] is counterpart_observer_out
+
+
+def test_incorporate_pattern_chains_through_the_same_label():
+    """Chaining samples of an In/Out pattern through "Out" leaves the newest "Out" open."""
+    host = _in_out_pattern()
+    host_in = host.connectors["In"]
+    for _ in range(3):
+        sample = _in_out_pattern()
+        sample_out = sample.connectors["Out"]
+        host.incorporate_pattern(host.connectors["Out"], sample, sample.connectors["In"])
+        assert host.connectors == {"In": host_in, "Out": sample_out}
+        assert sorted(host.observer_patterns["Observer tag"].connectors) == ["In", "Out"]
+
+    # The open outlet is still usable, and the reverse direction works the same way.
+    upstream = _in_out_pattern()
+    upstream_in = upstream.connectors["In"]
+    host.incorporate_pattern(host.connectors["In"], upstream, upstream.connectors["Out"])
+    assert host.connectors["In"] is upstream_in
+    assert sorted(host.connectors) == ["In", "Out"]
+
+
+def test_incorporate_pattern_refuses_other_label_clashes_without_changes():
+    """A clash with a connector that stays open is refused before anything changes."""
+    host = _in_out_pattern()
+    counterpart = _in_out_pattern()
+    connectors_before = dict(host.connectors)
+    observer_connectors_before = dict(host.observer_patterns["Observer tag"].connectors)
+
+    # The dummy connectors accept any pair, so connecting "Out" to "Out" fails only because the
+    # counterpart's "In" would stay open next to the host's own "In".
+    with pytest.raises(ValueError, match="Key In already"):
+        host.incorporate_pattern(host.connectors["Out"], counterpart, counterpart.connectors["Out"])
+
+    assert host.connectors == connectors_before
+    assert host.observer_patterns["Observer tag"].connectors == observer_connectors_before
+    assert all(connector.is_active for connector in host.connectors.values())
+    assert all(connector.is_active for connector in counterpart.connectors.values())
+    assert not counterpart.is_incorporated
 
 
 def test_connect_internal(simple_pattern_factory):
     pattern1 = simple_pattern_factory("Pattern1")
     invalid_connector = DummyConnector("Some label")
-    connector1 = list(pattern1.connectors.values())[0]
+    connector1 = next(iter(pattern1.connectors.values()))
     connector2 = list(pattern1.connectors.values())[1]
     with pytest.raises(ValueError):
         pattern1.connect_internal(connector1, invalid_connector)
@@ -179,7 +244,7 @@ def test_connect_internal(simple_pattern_factory):
 
 def test_drop_connector(simple_pattern_factory):
     pattern1 = simple_pattern_factory("Pattern1")
-    the_connector = list(pattern1.connectors.values())[0]
+    the_connector = next(iter(pattern1.connectors.values()))
     no_connectors = len(pattern1.connectors)
     pattern1.drop_connector(the_connector)
     assert not the_connector._is_active
@@ -193,7 +258,7 @@ def test_relabel_connector(simple_pattern_factory):
     the_pattern = simple_pattern_factory("Pattern1")
 
     # Get the first connector and its current label
-    the_connector = list(the_pattern.connectors.values())[0]
+    the_connector = next(iter(the_pattern.connectors.values()))
     old_label = the_connector.label
 
     # Define a new label and relabel the connector
@@ -213,6 +278,54 @@ def test_relabel_connector(simple_pattern_factory):
     assert new_label in observer.connectors
     assert old_label not in observer.connectors
     assert observer.connectors[new_label].label == new_label
+
+
+def test_relabel_connector_to_its_own_label_keeps_it():
+    """Relabelling a connector to the label it already has is a no-op."""
+    the_pattern = _in_out_pattern()
+    the_connector = the_pattern.connectors["Out"]
+
+    the_pattern.relabel_connector(the_connector, "Out")
+
+    assert the_pattern.connectors["Out"] is the_connector
+    assert sorted(the_pattern.connectors) == ["In", "Out"]
+    assert sorted(the_pattern.observer_patterns["Observer tag"].connectors) == ["In", "Out"]
+
+
+def test_relabel_connector_refuses_a_taken_label_or_a_foreign_connector():
+    """Relabelling never overwrites another connector, and never touches a foreign one."""
+    the_pattern = _in_out_pattern()
+    connectors_before = dict(the_pattern.connectors)
+
+    with pytest.raises(ValueError, match="Key In already"):
+        the_pattern.relabel_connector(the_pattern.connectors["Out"], "In")
+    foreign = DummyConnector("Out")
+    with pytest.raises(ValueError, match="not in this patterns connectors"):
+        the_pattern.relabel_connector(foreign, "Elsewhere")
+
+    assert the_pattern.connectors == connectors_before
+    assert connectors_before["Out"].label == "Out"
+    assert foreign.label == "Out"
+    assert sorted(the_pattern.observer_patterns["Observer tag"].connectors) == ["In", "Out"]
+
+
+def test_relabel_connector_checks_observers_before_changing_anything():
+    """A refusal from a drifted observer leaves the subject and every observer unchanged."""
+    the_pattern = _in_out_pattern()
+    observer = the_pattern.observer_patterns["Observer tag"]
+    # Let the observer drift out of sync: its "Out" is now called "Spare".
+    observer.relabel_connector(observer.connectors["Out"], "Spare")
+    subject_before = dict(the_pattern.connectors)
+    observer_before = dict(observer.connectors)
+
+    with pytest.raises(ValueError, match="Key Spare already"):
+        the_pattern.relabel_connector(the_pattern.connectors["In"], "Spare")
+    with pytest.raises(ValueError, match="Key Out not in"):
+        the_pattern.relabel_connector(the_pattern.connectors["Out"], "Elsewhere")
+
+    assert the_pattern.connectors == subject_before
+    assert [c.label for c in subject_before.values()] == ["In", "Out"]
+    assert observer.connectors == observer_before
 
 
 def test_copy_pattern(simple_pattern_factory):
@@ -237,7 +350,7 @@ def test_save_and_load_pattern(tmp_path, simple_pattern_factory):
     connectors = the_pattern.connectors
     loaded_connectors = loaded_pattern.connectors
     assert len(connectors) == len(loaded_connectors)
-    for c, lc in zip(connectors.values(), loaded_connectors.values()):
+    for c, lc in zip(connectors.values(), loaded_connectors.values(), strict=False):
         assert c.label == lc.label
     observers = the_pattern.observer_patterns
     loaded_observers = loaded_pattern.observer_patterns

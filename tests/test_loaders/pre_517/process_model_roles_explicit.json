@@ -1,0 +1,191 @@
+{
+    "id": "EngineeringModel1",
+    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/EngineeringModel",
+    "composition": {
+        "conceptualModel": {
+            "id": "ProcessModel1",
+            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ProcessModel",
+            "composition": {
+                "persistentIdentifiers": [],
+                "metaData": null,
+                "notes": [],
+                "roles": [
+                    {
+                        "id": "RoleFeed",
+                        "uri": null,
+                        "composition": {},
+                        "reference": {},
+                        "data": {
+                            "uri": null,
+                            "description": null,
+                            "name": "Feed"
+                        }
+                    },
+                    {
+                        "id": "RoleProduct",
+                        "uri": "https://example.org/roles/product",
+                        "composition": {},
+                        "reference": {},
+                        "data": {
+                            "uri": "https://example.org/roles/product",
+                            "description": null,
+                            "name": "Product"
+                        }
+                    }
+                ],
+                "compositions": [],
+                "instrumentationSystemActivities": [],
+                "listsOfMaterialComponents": [],
+                "materialComponents": [],
+                "materialStateTypes": [],
+                "materialStates": [],
+                "materialTemplates": [],
+                "processConnections": [
+                    {
+                        "id": "Stream1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stream",
+                        "composition": {
+                            "persistentIdentifiers": [],
+                            "massFlow": [],
+                            "pressure": [],
+                            "temperature": [],
+                            "volumeFlow": []
+                        },
+                        "reference": {
+                            "performedRoles": [],
+                            "referencedNotes": [],
+                            "source": "PortOut",
+                            "target": "PortIn",
+                            "materialStateReference": null,
+                            "materialTemplateReference": null
+                        },
+                        "data": {
+                            "description": null,
+                            "identifier": "S-1",
+                            "label": null
+                        }
+                    }
+                ],
+                "processSteps": [
+                    {
+                        "id": "Mixing1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Mixing",
+                        "composition": {
+                            "persistentIdentifiers": [],
+                            "ambientPressure": [],
+                            "ambientTemperature": [],
+                            "ports": [
+                                {
+                                    "id": "PortOut",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "composition": {
+                                        "persistentIdentifiers": [],
+                                        "subReference": []
+                                    },
+                                    "reference": {
+                                        "performedRoles": [
+                                            "RoleProduct"
+                                        ],
+                                        "referencedNotes": [],
+                                        "connectorReference": "Stream1",
+                                        "superReference": null,
+                                        "materialTemplateReference": null
+                                    },
+                                    "data": {
+                                        "description": null,
+                                        "identifier": "OUT",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "OUTLET"
+                                        }
+                                    }
+                                }
+                            ],
+                            "pressure": [],
+                            "processStepDetails": [],
+                            "subProcessSteps": [],
+                            "temperature": []
+                        },
+                        "reference": {
+                            "performedRoles": [],
+                            "referencedNotes": []
+                        },
+                        "data": {
+                            "description": null,
+                            "hierarchyLevel": null,
+                            "identifier": "M-1",
+                            "label": null
+                        }
+                    },
+                    {
+                        "id": "Separating1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Separating",
+                        "composition": {
+                            "persistentIdentifiers": [],
+                            "ambientPressure": [],
+                            "ambientTemperature": [],
+                            "ports": [
+                                {
+                                    "id": "PortIn",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "composition": {
+                                        "persistentIdentifiers": [],
+                                        "subReference": []
+                                    },
+                                    "reference": {
+                                        "performedRoles": [
+                                            "RoleFeed"
+                                        ],
+                                        "referencedNotes": [],
+                                        "connectorReference": "Stream1",
+                                        "superReference": null,
+                                        "materialTemplateReference": null
+                                    },
+                                    "data": {
+                                        "description": null,
+                                        "identifier": "IN",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "INLET"
+                                        }
+                                    }
+                                }
+                            ],
+                            "pressure": [],
+                            "processStepDetails": [],
+                            "subProcessSteps": [],
+                            "temperature": [],
+                            "productRecovery": [],
+                            "separationEfficiency": [],
+                            "wasteInProduct": []
+                        },
+                        "reference": {
+                            "performedRoles": [],
+                            "referencedNotes": []
+                        },
+                        "data": {
+                            "description": null,
+                            "hierarchyLevel": null,
+                            "identifier": "SEP-1",
+                            "label": null
+                        }
+                    }
+                ]
+            },
+            "reference": {
+                "performedRoles": [],
+                "referencedNotes": []
+            },
+            "data": {}
+        },
+        "diagram": null,
+        "shapeCatalogues": []
+    },
+    "reference": {},
+    "data": {
+        "exportDateTime": null,
+        "originatingSystemName": "pyDEXPI",
+        "originatingSystemVendorName": "Process Intelligence Research, TU Delft",
+        "originatingSystemVersion": "2.0.0"
+    }
+}

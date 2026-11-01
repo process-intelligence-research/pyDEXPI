@@ -17,6 +17,10 @@ The loading process consists of three main passes:
 2. **Reference Pass**: Resolves all remaining references between objects. This is done after
    all objects have been created, allowing for a complete view of the object graph.
 3. **Control Pass**: Checks the consistency of duplicate information, e.g. object associations.
+4. **Drawing Pass**: Extracts graphical information from the XML and creates corresponding
+   graphical objects.
+5. **Drawing Reference Pass**: Resolves graphical references after all graphical objects have been
+   created.
 
 To facilitate modularity, the loader modules are instantiated by a `ParserFactory`, which is
 responsible for creating the appropriate loader module based on the XML element type and plugging
@@ -27,115 +31,28 @@ top-level model parser for a Proteus XML. It can be used to load XML strings or 
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
 from typing import IO, Any, Protocol
-from xml.etree.ElementTree import Element
 
-from defusedxml import ElementTree as ET
+from lxml import etree
 
-from pydexpi.dexpi_classes.pydantic_classes import DexpiBaseModel, DexpiModel
-
-
-class InternalParserError(Exception):
-    """Custom exception for internal parser errors.
-
-    This exception is raised when an error occurs during the parsing process that is not
-    directly related to the XML structure or data, but rather to the internal logic of the parser.
-
-    If this exception is raised, it indicates a bug in the parser code that needs to be fixed, and
-    should therefore not be caught by the parser.
-    """
-
-
-class ErrorLevels(Enum):
-    """Enumeration of error severity levels for the Proteus serializer.
-
-    This enum defines the different levels of errors that can occur
-    during the parsing and serialization process.
-
-    Levels:
-    - INFO: Informational messages. Non-critical for logging.
-    - WARNING: Indicates a potential issue or inconsistency, but no loss of DEXPI data.
-    - ERROR: Indicates an error that causes a local loss of DEXPI data, due to missing data or
-             malformed XML element.
-    - CRITICAL: Indicates a severe error that prevents loading the model entirely.
-    """
-
-    INFO = "info"
-    WARNING = "warning"
-    ERROR = "error"
-    CRITICAL = "critical"
-
-
-@dataclass
-class ErrorRegistryEntry:
-    """Data class representing an error entry in the error registry.
-
-    Parameters
-    ----------
-    message : str
-        Human-readable error message
-    level : ErrorLevels
-        Severity level of the error
-    proteus_id : str or None, optional
-        Proteus element ID associated with the error if available, by default None
-    exception : Exception or None, optional
-        The exception that caused the error, if applicable, by default None
-    """
-
-    message: str
-    level: ErrorLevels
-    proteus_id: str | None = None
-    exception: Exception | None = None
-
-
-class ErrorRegistry:
-    """Registry for collecting and managing errors during serialization.
-
-    This class provides a centralized way to collect, store, and retrieve
-    errors that occur during the parsing and serialization process.
-    """
-
-    def __init__(self) -> None:
-        """Initialize an empty error registry."""
-        self.errors = []
-
-    def register_error(self, error: ErrorRegistryEntry) -> None:
-        """Register a new error in the registry.
-
-        This method enables centralized error registration. It keeps track of all errors and
-        centrally handles InternalParserErrors, which are automatically reraised.
-
-        Parameters
-        ----------
-        error : ErrorRegistryEntry
-            The error entry to register
-        """
-        self.errors.append(error)
-        if isinstance(error.exception, InternalParserError):
-            # If the error is an InternalParserError, it should not be caught by the parser.
-            raise error.exception
-
-    def get_errors(self, levels: list[ErrorLevels] = None) -> list[ErrorRegistryEntry]:
-        """Retrieve all registered errors.
-
-        Parameters
-        ----------
-        levels : list[ErrorLevels] or None, optional
-            If provided, filter errors by their severity level. If None, return all errors.
-            Defaults to None.
-
-        Returns
-        -------
-        list[ErrorRegistryEntry]
-            List of all error entries in the registry
-        """
-        if levels is None:
-            return self.errors
-        else:
-            return [error for error in self.errors if error.level in levels]
+from pydexpi.loaders.error_registry import (
+    ErrorLevels,
+    ErrorRegistry,
+    ErrorRegistryEntry,
+    SourceLocation,
+)
+from pydexpi.loaders.proteus_serializer.proteus_parser.drawing_normalization import (
+    normalize_drawing_orientation,
+)
+from pydexpi.loaders.source_location import (
+    source_location_from_xml_element,
+    source_location_from_xml_syntax_error,
+)
+from pydexpi.loaders.xml_parsing import parse_xml_bytes, parse_xml_string
+from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel, PyDexpiBaseModel
 
 
 class ObjectRegistry:
@@ -201,12 +118,12 @@ class ModuleContext:
     error_registry: ErrorRegistry
     object_registry: ObjectRegistry
 
-    def get_updated_context(self, element: Element) -> "ModuleContext":
+    def get_updated_context(self, element: etree._Element) -> "ModuleContext":
         """Create a new ModuleContext with the current element and ID appended to the stacks.
 
         Parameters
         ----------
-        element : Element
+        element : etree._Element
             The XML element being processed
 
         Returns
@@ -215,8 +132,8 @@ class ModuleContext:
             A new ModuleContext instance with updated element and ID stacks.
         """
         return ModuleContext(
-            element_stack=self.element_stack + [element.tag],
-            id_stack=self.id_stack + [element.get("ID", None)],
+            element_stack=[*self.element_stack, element.tag],
+            id_stack=[*self.id_stack, element.get("ID", None)],
             error_registry=self.error_registry,
             object_registry=self.object_registry,
         )
@@ -235,7 +152,12 @@ class ModuleContext:
         raise ValueError("ID stack is empty or contains only None values.")
 
     def register_error(
-        self, message: str, level: ErrorLevels, proteus_id: str = None, exception: Exception = None
+        self,
+        message: str,
+        level: ErrorLevels,
+        proteus_id: str | None = None,
+        exception: Exception | None = None,
+        element: etree._Element | None = None,
     ) -> None:
         """Register an error with the error registry.
 
@@ -250,19 +172,31 @@ class ModuleContext:
             the last ID from the context's ID stack is used.
         exception : Exception
             Optional exception instance related to the error
+        element : etree._Element or None, optional
+            The XML element the error originated from, so that the entry can report where in the
+            source document it came from. Errors that belong to no particular element leave this
+            unset and carry no location, by default None
         """
         if proteus_id is None:
             try:
                 proteus_id = self.get_last_id()
             except ValueError:
                 proteus_id = None
+
+        location = (
+            source_location_from_xml_element(element) if element is not None else SourceLocation()
+        )
         new_error = ErrorRegistryEntry(
             message=message,
             level=level,
-            proteus_id=proteus_id,
+            object_id=proteus_id,
             exception=exception,
+            element=location.element,
+            xpath=location.xpath,
+            line=location.line,
+            column=location.column,
         )
-        self.error_registry.register_error(new_error)
+        self.error_registry.register_registry_entry(new_error)
 
 
 class ParserModule(ABC):
@@ -275,11 +209,14 @@ class ParserModule(ABC):
     ----------
     context : ModuleContext
         The context containing the ID-, and element stack, error-, and object registry.
+    element : etree._Element
+        The XML element this module parses. Errors registered by the module are located by it.
     """
 
     def __init__(
         self,
         context: ModuleContext,
+        element: etree._Element,
     ) -> None:
         """Initialize a loader module.
 
@@ -287,8 +224,11 @@ class ParserModule(ABC):
         ----------
         context : ModuleContext
             The context containing the ID-, and element stack, error-, and object registry.
+        element : etree._Element
+            The XML element this module parses.
         """
         self.context = context
+        self.element = element
         self.submodules: list[ParserModule] = []
 
     @abstractmethod
@@ -383,7 +323,11 @@ class ParserModule(ABC):
             self.register_submodule(submodule)
 
     def register_error(
-        self, message: str, level: ErrorLevels, proteus_id: str = None, exception: Exception = None
+        self,
+        message: str,
+        level: ErrorLevels,
+        proteus_id: str | None = None,
+        exception: Exception | None = None,
     ) -> None:
         """Register an error with the error registry.
 
@@ -407,9 +351,10 @@ class ParserModule(ABC):
             level=level,
             proteus_id=proteus_id,
             exception=exception,
+            element=self.element,
         )
 
-    def register_object(self, proteus_id: str, obj: DexpiBaseModel) -> None:
+    def register_object(self, proteus_id: str, obj: PyDexpiBaseModel) -> None:
         """Register an object with the object registry.
 
         This method allows subclasses to register objects that are created during the loading
@@ -426,7 +371,7 @@ class ParserModule(ABC):
         """
         self.context.object_registry.register_object(proteus_id=proteus_id, obj=obj)
 
-    def get_object_from_registry(self, proteus_id: str) -> DexpiBaseModel | None:
+    def get_object_from_registry(self, proteus_id: str) -> PyDexpiBaseModel | None:
         """Retrieve an object from the object registry by its Proteus ID.
 
         This method allows subclasses to access objects that have been registered
@@ -439,7 +384,7 @@ class ParserModule(ABC):
 
         Returns
         -------
-        DexpiBaseModel | None
+        PyDexpiBaseModel | None
             The object associated with the ID, or None if not found
         """
         return self.context.object_registry.get_object(proteus_id)
@@ -452,12 +397,12 @@ class PlantModelParserProtocol(Protocol):
     in a Proteus XML file. It includes methods for the compositional, reference, and control passes.
     """
 
-    def compositional_pass(self) -> DexpiModel:
+    def compositional_pass(self) -> EngineeringModel:
         """Perform the compositional pass of loading the plant model.
 
         Returns
         -------
-        DexpiModel
+        EngineeringModel
             The created DEXPI model object
         """
 
@@ -482,7 +427,7 @@ class ParserFactoryProtocol(Protocol):
     """
 
     def make_plant_model_parser(
-        self, context: ModuleContext, element: Element
+        self, context: ModuleContext, element: etree._Element
     ) -> PlantModelParserProtocol:
         """Create a PlantModelParser for the given XML element and context.
 
@@ -490,7 +435,7 @@ class ParserFactoryProtocol(Protocol):
         ----------
         context : ModuleContext
             The context in which the parser operates
-        element : Element
+        element : etree._Element
             The XML element to parse
 
 
@@ -520,7 +465,7 @@ class ProteusLoader:
         self.error_registry = None
         self.object_registry = None
 
-    def load_xmlstring(self, xml_string: str) -> DexpiModel:
+    def load_xmlstring(self, xml_string: str) -> EngineeringModel:
         """Load and process an XML string.
 
         This method performs a three-pass loading process:
@@ -537,14 +482,56 @@ class ProteusLoader:
 
         Returns
         -------
-        DexpiModel
+        EngineeringModel
+            The loaded DEXPI model object
+
+        Raises
+        ------
+        etree.XMLSyntaxError
+            If the content is not well-formed XML. A critical entry is registered before the error
+            is re-raised, so consumers can read the failure position from the error registry.
+        """
+        return self._load_parsed(parse_xml_string, xml_string)
+
+    def _load_parsed(
+        self,
+        parse: Callable[[Any], etree._Element],
+        data: str | bytes,
+    ) -> EngineeringModel:
+        """Reset the registries, parse the given content and run all loading passes over it.
+
+        Parameters
+        ----------
+        parse : Callable
+            The parse function to apply to the data, selected by the caller so that string and byte
+            input are decoded correctly.
+        data : str or bytes
+            The XML content to parse and load.
+
+        Returns
+        -------
+        EngineeringModel
             The loaded DEXPI model object
         """
         # Make a new error registry and object registry
         self.reset_registries()
 
-        # Make a root context element for the xml
-        root_element = ET.fromstring(xml_string)
+        # Make a root context element for the xml. Well-formedness errors are recorded before being
+        # re-raised, which is only sound because the registry outlives this call and stays readable
+        # through get_error_registry.
+        try:
+            root_element = parse(data)
+        except etree.XMLSyntaxError as e:
+            location = source_location_from_xml_syntax_error(e)
+            self.error_registry.register_error(
+                message=f"XML is not well-formed and cannot be parsed: {e}",
+                level=ErrorLevels.CRITICAL,
+                exception=e,
+                line=location.line,
+                column=location.column,
+            )
+            raise
+
         root_id = None
         root_context = ModuleContext(
             element_stack=[root_element.tag],
@@ -559,9 +546,14 @@ class ProteusLoader:
         plant_model_parser.drawing_pass()
         plant_model_parser.drawing_reference_pass()
 
+        # Proteus drawing coordinates are Y-up; flip them into pyDEXPI's canonical
+        # Y-down diagram space.
+        if depxi_model is not None:
+            normalize_drawing_orientation(depxi_model)
+
         return depxi_model
 
-    def load_xml_as_bytes(self, xml_bytes: bytes) -> DexpiModel:
+    def load_xml_as_bytes(self, xml_bytes: bytes) -> EngineeringModel:
         """Load and process XML from bytes.
 
         This method performs a multi-pass loading process:
@@ -578,13 +570,20 @@ class ProteusLoader:
 
         Returns
         -------
-        DexpiModel
+        EngineeringModel
             The loaded DEXPI model object
-        """
-        xml_string = xml_bytes.decode("utf-8")
-        return self.load_xmlstring(xml_string)
 
-    def load_xml_from_stream(self, stream: IO[bytes]) -> DexpiModel:
+        Raises
+        ------
+        etree.XMLSyntaxError
+            If the content is not well-formed XML. A critical entry is registered before the error
+            is re-raised, so consumers can read the failure position from the error registry.
+        """
+        # Bytes are parsed directly rather than decoded first, so that the encoding declared by the
+        # document is respected.
+        return self._load_parsed(parse_xml_bytes, xml_bytes)
+
+    def load_xml_from_stream(self, stream: IO[bytes]) -> EngineeringModel:
         """Load and process XML from a byte stream.
 
         This method performs a multi-pass loading process:
@@ -601,7 +600,7 @@ class ProteusLoader:
 
         Returns
         -------
-        DexpiModel
+        EngineeringModel
             The loaded DEXPI model object
         """
         xml_bytes = stream.read()
@@ -626,11 +625,19 @@ class ProteusLoader:
         -------
         Any
             The loaded DEXPI model object
-        """
-        with open(xml_file) as file:
-            xml_string = file.read()
 
-        return self.load_xmlstring(xml_string)
+        Raises
+        ------
+        etree.XMLSyntaxError
+            If the content is not well-formed XML. A critical entry is registered before the error
+            is re-raised, so consumers can read the failure position from the error registry.
+        """
+        # Read as bytes so that the encoding declared by the document is respected, rather than
+        # assuming the platform default.
+        with open(xml_file, "rb") as file:
+            xml_bytes = file.read()
+
+        return self.load_xml_as_bytes(xml_bytes)
 
     def get_error_registry(self) -> ErrorRegistry:
         """Get the error registry containing any errors from the loading process.

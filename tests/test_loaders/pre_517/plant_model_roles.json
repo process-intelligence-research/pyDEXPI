@@ -1,0 +1,49 @@
+{
+    "id": "EngineeringModel1",
+    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/EngineeringModel",
+    "composition": {
+        "conceptualModel": {
+            "id": "PlantModel1",
+            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PlantModel",
+            "composition": {
+                "roles": [
+                    {
+                        "id": "RoleFeed",
+                        "uri": null,
+                        "data": {
+                            "name": "Feed"
+                        }
+                    },
+                    {
+                        "id": "RoleProduct",
+                        "uri": "https://example.org/roles/product",
+                        "data": {
+                            "uri": "https://example.org/roles/product",
+                            "name": "Product"
+                        }
+                    }
+                ],
+                "taggedPlantItems": [
+                    {
+                        "id": "Tank1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Tank",
+                        "reference": {
+                            "performedRoles": [
+                                "RoleFeed",
+                                "RoleProduct"
+                            ]
+                        },
+                        "data": {
+                            "tagName": "T-1"
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "data": {
+        "originatingSystemName": "pyDEXPI",
+        "originatingSystemVendorName": "Process Intelligence Research, TU Delft",
+        "originatingSystemVersion": "2.0.0"
+    }
+}

@@ -1,11 +1,11 @@
 repos:
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.9.1
+  rev: v0.17.3
   hooks:
   - id: ruff-format
     description: Format code using Ruff, the Python formatter
-    files: ^(pydexpi|tests)/
+    files: ^(pydexpi|tests|scripts|\.claude)/
   - id: ruff
     description: Lint code using Ruff, the Python linter
-    files: ^(pydexpi|tests)/
+    files: ^(pydexpi|tests|scripts|\.claude)/
     args: [--fix]

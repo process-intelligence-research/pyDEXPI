@@ -1,0 +1,62 @@
+# pydexpi-projection 2
+
+## (document)
+
+EngineeringModel@e1eeb775d03d
+  conceptualModel = PlantModel@c8ae0f09d336
+  exportDateTime = 2019-07-08T03:02:01
+  originatingSystemName = "P&ID Toolbox"
+  originatingSystemVendorName = "pnb plants & bytes GmbH, Aachen, Germany"
+  originatingSystemVersion = "0.9"
+
+## conceptualModel
+
+PlantModel@c8ae0f09d336
+  pipingNetworkSystems = [PipingNetworkSystem@503ef0958fd0]
+  taggedPlantItems = [CentrifugalPump@d4d4e5ad4860, PlateHeatExchanger@2c393e9bf91f]
+
+## conceptualModel.pipingNetworkSystems
+
+PipingNetworkSystem@503ef0958fd0  48122
+  fluidCode = "M"
+  lineNumber = "48122"
+  nominalDiameterNumericalValueRepresentation = "80"
+  pipingClassCode = "75HB"
+  segments = [PipingNetworkSegment@758eb4aff283]
+
+PipingNetworkSegment@758eb4aff283
+  connections = [Pipe@de11050185be]
+  sourceItem -> Nozzle@4ee07a0fc5c5
+  sourceNode -> PipingNode@1218361c56b9
+  targetItem -> Nozzle@bb77dc341f46
+  targetNode -> PipingNode@4489c0480572
+
+Pipe@de11050185be
+  sourceItem -> Nozzle@4ee07a0fc5c5
+  sourceNode -> PipingNode@1218361c56b9
+  targetItem -> Nozzle@bb77dc341f46
+  targetNode -> PipingNode@4489c0480572
+
+## conceptualModel.taggedPlantItems
+
+CentrifugalPump@d4d4e5ad4860  P4712
+  nozzles = [Nozzle@4ee07a0fc5c5]
+  tagName = "P4712"
+  tagNamePrefix = "P"
+  tagNameSequenceNumber = "4712"
+
+Nozzle@4ee07a0fc5c5
+  nodes = [PipingNode@1218361c56b9]
+
+PipingNode@1218361c56b9
+
+PlateHeatExchanger@2c393e9bf91f  H1008
+  nozzles = [Nozzle@bb77dc341f46]
+  tagName = "H1008"
+  tagNamePrefix = "H"
+  tagNameSequenceNumber = "1008"
+
+Nozzle@bb77dc341f46
+  nodes = [PipingNode@4489c0480572]
+
+PipingNode@4489c0480572

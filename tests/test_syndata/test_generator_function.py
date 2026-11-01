@@ -44,7 +44,7 @@ class TestGeneratorFunction(GeneratorFunction):
         Initialize a pattern using the first pattern from the "Distr1" distribution.
         """
         the_distribution = self.distribution_range["Distr1"]
-        the_pattern = list(the_distribution.patterns.values())[0]
+        the_pattern = next(iter(the_distribution.patterns.values()))
         return InitializationStep(the_pattern, the_distribution.name)
 
     def get_next_step(self, pattern: Pattern) -> GeneratorStep:
@@ -54,15 +54,15 @@ class TestGeneratorFunction(GeneratorFunction):
         if self.test_connect_internal:
             # If test_connect_internal is True, create an InternalConnectionStep
             return InternalConnectionStep(
-                list(pattern.connectors.values())[0], list(pattern.connectors.values())[1]
+                next(iter(pattern.connectors.values())), list(pattern.connectors.values())[1]
             )
         else:
             the_distribution = self.distribution_range["Distr1"]
-            next_pattern = list(the_distribution.patterns.values())[0]
+            next_pattern = next(iter(the_distribution.patterns.values()))
             return AddPatternStep(
-                list(pattern.connectors.values())[0],
+                next(iter(pattern.connectors.values())),
                 next_pattern,
-                list(next_pattern.connectors.values())[0],
+                next(iter(next_pattern.connectors.values())),
                 the_distribution.name,
             )
 

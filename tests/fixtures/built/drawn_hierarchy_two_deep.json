@@ -1,0 +1,1667 @@
+{
+    "dexpiVersion": "2.0.1",
+    "id": "id_1b284445a8c147fea617efdcd81202f5",
+    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/EngineeringModel",
+    "composition": {
+        "conceptualModel": {
+            "id": "id_69e222f086464f03bb38b48192feedb5",
+            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ProcessModel",
+            "composition": {
+                "metaData": {
+                    "id": "id_450020147fba4bdebb465267ddfc70b3",
+                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MetaData",
+                    "data": {
+                        "lastModificationDateRepresentation": "2026-01-01",
+                        "projectName": "BFD"
+                    }
+                },
+                "roles": [
+                    {
+                        "id": "id_84bf84f54d4f42a2a5600d74bb5281ed",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Role",
+                        "data": {
+                            "name": "Product"
+                        }
+                    },
+                    {
+                        "id": "id_e5095e22440f478ca3a0420c26faa9d7",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Role",
+                        "data": {
+                            "name": "Feed"
+                        }
+                    },
+                    {
+                        "id": "id_7ab2b4da766a4d77a2be22584715b276",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Role",
+                        "data": {
+                            "name": "TopProduct"
+                        }
+                    },
+                    {
+                        "id": "id_a39681c9679348d08090d322cb7984f0",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Role",
+                        "data": {
+                            "name": "Inlet"
+                        }
+                    }
+                ],
+                "listsOfMaterialComponents": [
+                    {
+                        "id": "id_aeaf85deabc046c192a4bc19b62fd37d",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ListOfMaterialComponents",
+                        "reference": {
+                            "component": [
+                                "id_b663dd59739e4e178c41a8e7d82bdf55",
+                                "id_b902e0c0a617494d8443f5b0f0a59dd4"
+                            ]
+                        }
+                    }
+                ],
+                "materialComponents": [
+                    {
+                        "id": "id_b663dd59739e4e178c41a8e7d82bdf55",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PureMaterialComponent",
+                        "data": {
+                            "identifier": "H2O",
+                            "label": "Water",
+                            "chEBI_identifier": "CHEBI:15377"
+                        }
+                    },
+                    {
+                        "id": "id_b902e0c0a617494d8443f5b0f0a59dd4",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PureMaterialComponent",
+                        "data": {
+                            "identifier": "EtOH",
+                            "label": "Ethanol",
+                            "chEBI_identifier": "CHEBI:16236"
+                        }
+                    },
+                    {
+                        "id": "id_39d1612f666947e59e6dd0d3d500f951",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PureMaterialComponent",
+                        "data": {
+                            "identifier": "MeOH",
+                            "label": "Methanol",
+                            "chEBI_identifier": "CHEBI:17790"
+                        }
+                    }
+                ],
+                "materialStates": [
+                    {
+                        "id": "id_ee869e80599a43a69917561e25fc98b0",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialState",
+                        "composition": {
+                            "phases": [
+                                {
+                                    "id": "id_c58762fd168f435581b31f3eeb38166b",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialStateType",
+                                    "composition": {
+                                        "composition": {
+                                            "id": "id_30bba16a2fed468f99b9fd05ab26b8c3",
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Composition",
+                                            "composition": {
+                                                "moleFractions": [
+                                                    {
+                                                        "id": "id_e448e9fab1c6437782685caec09a1455",
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/QualifiedValue",
+                                                        "data": {
+                                                            "value": {
+                                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PhysicalQuantityVector",
+                                                                "data": {
+                                                                    "unit": {
+                                                                        "__enum__": "RatioUnit",
+                                                                        "name": "FRACTION"
+                                                                    },
+                                                                    "values": [
+                                                                        0.8,
+                                                                        0.2
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "data": {
+                                        "description": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MultiLanguageString",
+                                            "data": {
+                                                "singleLanguageStrings": [
+                                                    {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/SingleLanguageString",
+                                                        "data": {
+                                                            "language": "en",
+                                                            "value": "Liquid of the reactor effluent"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "identifier": "Liquid",
+                                        "label": "Liquid"
+                                    }
+                                }
+                            ],
+                            "state": {
+                                "id": "id_e3b06cd1fe274ecab5cccf55c9dd7c92",
+                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialStateType",
+                                "composition": {
+                                    "composition": {
+                                        "id": "id_1015ab71eeca45a99bea847e2f30d365",
+                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Composition",
+                                        "composition": {
+                                            "moleFractions": [
+                                                {
+                                                    "id": "id_c0d66897afb54003bbfb848ce02c69d7",
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/QualifiedValue",
+                                                    "data": {
+                                                        "value": {
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PhysicalQuantityVector",
+                                                            "data": {
+                                                                "unit": {
+                                                                    "__enum__": "RatioUnit",
+                                                                    "name": "FRACTION"
+                                                                },
+                                                                "values": [
+                                                                    0.8,
+                                                                    0.2
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                "data": {
+                                    "description": {
+                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MultiLanguageString",
+                                        "data": {
+                                            "singleLanguageStrings": [
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/SingleLanguageString",
+                                                    "data": {
+                                                        "language": "en",
+                                                        "value": "Overall of the reactor effluent"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "identifier": "Overall",
+                                    "label": "Overall"
+                                }
+                            }
+                        },
+                        "data": {
+                            "description": "The reactor effluent",
+                            "identifier": "MS-1",
+                            "label": "Effluent"
+                        }
+                    }
+                ],
+                "materialTemplates": [
+                    {
+                        "id": "id_d3a24ab20b114b6abed9162d73de1d13",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialTemplate",
+                        "reference": {
+                            "listOfComponents": "id_aeaf85deabc046c192a4bc19b62fd37d"
+                        },
+                        "data": {
+                            "description": {
+                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MultiLanguageString",
+                                "data": {
+                                    "singleLanguageStrings": [
+                                        {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/SingleLanguageString",
+                                            "data": {
+                                                "language": "en",
+                                                "value": "Water and ethanol"
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                            "identifier": "MT-1",
+                            "label": "Water/ethanol",
+                            "numberOfMaterialComponents": 2,
+                            "numberOfPhases": 1
+                        }
+                    }
+                ],
+                "processConnections": [
+                    {
+                        "id": "id_f7bb949c5cb54cb2bdbd1538d6fc2e06",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stream",
+                        "composition": {
+                            "massFlow": [
+                                {
+                                    "id": "id_92e49efb1c0a4b9bbde249b6956a0a59",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/QualifiedValue",
+                                    "data": {
+                                        "value": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PhysicalQuantity",
+                                            "data": {
+                                                "unit": {
+                                                    "__enum__": "MassFlowRateUnit",
+                                                    "name": "KILOGRAMPERHOUR"
+                                                },
+                                                "value": 100.0
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "reference": {
+                            "source": "id_3a2e48e7c8824b8bac7165fd3ffb135e",
+                            "target": "id_3ce112fdef3a4d6e81f5fb0d0bd854b8",
+                            "materialStateReference": "id_ee869e80599a43a69917561e25fc98b0",
+                            "materialTemplateReference": "id_d3a24ab20b114b6abed9162d73de1d13"
+                        },
+                        "data": {
+                            "identifier": "F-1",
+                            "label": "Reactor effluent"
+                        }
+                    },
+                    {
+                        "id": "id_c8f62ad1542f4bd88533549afa23b75b",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stream",
+                        "reference": {
+                            "source": "id_3d3273723df94528810a13a3f9738f75",
+                            "target": "id_85ba4c06b7bf497f9923b40ba3d5846d"
+                        },
+                        "data": {
+                            "identifier": "F-2",
+                            "label": "Separator product"
+                        }
+                    }
+                ],
+                "processSteps": [
+                    {
+                        "id": "id_16a01bdb95094824899cac1092122686",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ReactingChemicals",
+                        "composition": {
+                            "ports": [
+                                {
+                                    "id": "id_3a2e48e7c8824b8bac7165fd3ffb135e",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "id_84bf84f54d4f42a2a5600d74bb5281ed"
+                                        ],
+                                        "connectorReference": "id_f7bb949c5cb54cb2bdbd1538d6fc2e06",
+                                        "subReference": [
+                                            "id_cf63d3267a53456bb8115a2a3c6b6e6f"
+                                        ]
+                                    },
+                                    "data": {
+                                        "identifier": "R-101-Product",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "OUTLET"
+                                        }
+                                    }
+                                }
+                            ],
+                            "subProcessSteps": [
+                                {
+                                    "id": "id_7f5886cd644c4a0d844d8c4d4a92a9e6",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Mixing",
+                                    "composition": {
+                                        "ports": [
+                                            {
+                                                "id": "id_cf63d3267a53456bb8115a2a3c6b6e6f",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                                "reference": {
+                                                    "performedRoles": [
+                                                        "id_84bf84f54d4f42a2a5600d74bb5281ed"
+                                                    ],
+                                                    "connectorReference": "id_f7bb949c5cb54cb2bdbd1538d6fc2e06",
+                                                    "subReference": [
+                                                        "id_36322b3ac044413ab25a9ca47130283a"
+                                                    ],
+                                                    "superReference": "id_3a2e48e7c8824b8bac7165fd3ffb135e"
+                                                },
+                                                "data": {
+                                                    "identifier": "M-1-Product",
+                                                    "nominalDirection": {
+                                                        "__enum__": "PortDirection",
+                                                        "name": "OUTLET"
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "subProcessSteps": [
+                                            {
+                                                "id": "id_31b77773d030460bbd48ea6a171e58f9",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Mixing",
+                                                "composition": {
+                                                    "ports": [
+                                                        {
+                                                            "id": "id_36322b3ac044413ab25a9ca47130283a",
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                                            "reference": {
+                                                                "performedRoles": [
+                                                                    "id_84bf84f54d4f42a2a5600d74bb5281ed"
+                                                                ],
+                                                                "connectorReference": "id_f7bb949c5cb54cb2bdbd1538d6fc2e06",
+                                                                "superReference": "id_cf63d3267a53456bb8115a2a3c6b6e6f"
+                                                            },
+                                                            "data": {
+                                                                "identifier": "M-2-Product",
+                                                                "nominalDirection": {
+                                                                    "__enum__": "PortDirection",
+                                                                    "name": "OUTLET"
+                                                                }
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "data": {
+                                                    "identifier": "M-2",
+                                                    "label": "Mixer"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "data": {
+                                        "identifier": "M-1",
+                                        "label": "Mixing section"
+                                    }
+                                }
+                            ],
+                            "temperature": [
+                                {
+                                    "id": "id_eb99d1b583c74aaab2c57438eb343c18",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/QualifiedValue",
+                                    "data": {
+                                        "value": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PhysicalQuantity",
+                                            "data": {
+                                                "unit": {
+                                                    "__enum__": "TemperatureUnit",
+                                                    "name": "KELVIN"
+                                                },
+                                                "value": 350.0
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "identifier": "R-101",
+                            "label": "Reactor",
+                            "method": {
+                                "__enum__": "ReactionProcessType",
+                                "name": "TANK"
+                            }
+                        }
+                    },
+                    {
+                        "id": "id_a06c850201864779952583d784c2de07",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Separating",
+                        "composition": {
+                            "ports": [
+                                {
+                                    "id": "id_3ce112fdef3a4d6e81f5fb0d0bd854b8",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "id_e5095e22440f478ca3a0420c26faa9d7"
+                                        ],
+                                        "connectorReference": "id_f7bb949c5cb54cb2bdbd1538d6fc2e06"
+                                    },
+                                    "data": {
+                                        "identifier": "S-101-Feed",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "INLET"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "id_3d3273723df94528810a13a3f9738f75",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "id_7ab2b4da766a4d77a2be22584715b276"
+                                        ],
+                                        "connectorReference": "id_c8f62ad1542f4bd88533549afa23b75b"
+                                    },
+                                    "data": {
+                                        "identifier": "S-101-TopProduct",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "OUTLET"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "identifier": "S-101",
+                            "label": "Separator"
+                        }
+                    },
+                    {
+                        "id": "id_f8022999c56e48a0bf7b33b19d0228b1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Sink",
+                        "composition": {
+                            "ports": [
+                                {
+                                    "id": "id_85ba4c06b7bf497f9923b40ba3d5846d",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "id_a39681c9679348d08090d322cb7984f0"
+                                        ],
+                                        "connectorReference": "id_c8f62ad1542f4bd88533549afa23b75b"
+                                    },
+                                    "data": {
+                                        "identifier": "SNK-1-Inlet",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "INLET"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "identifier": "SNK-1",
+                            "label": "Product"
+                        }
+                    }
+                ]
+            }
+        },
+        "diagram": {
+            "id": "id_a7525d8b2d86444cb876eff3299500ae",
+            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Diagram",
+            "composition": {
+                "groups": [
+                    {
+                        "id": "id_79a465deaf3e40b986162316c878aa0c",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Border",
+                        "composition": {
+                            "elements": [
+                                {
+                                    "id": "id_662f9b1f13ce46f88bfa058365ba0e17",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PolyLine",
+                                    "data": {
+                                        "points": [
+                                            {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                "data": {
+                                                    "x": 1.0,
+                                                    "y": 296.0
+                                                }
+                                            },
+                                            {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                "data": {
+                                                    "x": 419.0,
+                                                    "y": 296.0
+                                                }
+                                            },
+                                            {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                "data": {
+                                                    "x": 419.0,
+                                                    "y": 1.0
+                                                }
+                                            },
+                                            {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                "data": {
+                                                    "x": 1.0,
+                                                    "y": 1.0
+                                                }
+                                            },
+                                            {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                "data": {
+                                                    "x": 1.0,
+                                                    "y": 296.0
+                                                }
+                                            }
+                                        ],
+                                        "stroke": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stroke",
+                                            "data": {
+                                                "color": {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                    "data": {
+                                                        "b": 0,
+                                                        "g": 0,
+                                                        "r": 0
+                                                    }
+                                                },
+                                                "dashStyle": {
+                                                    "__enum__": "DashStyle",
+                                                    "name": "SOLID"
+                                                },
+                                                "width": 0.3
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "id_fd50f6e75eaf46aebe359dc16d9a4c44",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PolyLine",
+                                    "data": {
+                                        "points": [
+                                            {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                "data": {
+                                                    "x": 4.0,
+                                                    "y": 293.0
+                                                }
+                                            },
+                                            {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                "data": {
+                                                    "x": 416.0,
+                                                    "y": 293.0
+                                                }
+                                            },
+                                            {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                "data": {
+                                                    "x": 416.0,
+                                                    "y": 4.0
+                                                }
+                                            },
+                                            {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                "data": {
+                                                    "x": 4.0,
+                                                    "y": 4.0
+                                                }
+                                            },
+                                            {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                "data": {
+                                                    "x": 4.0,
+                                                    "y": 293.0
+                                                }
+                                            }
+                                        ],
+                                        "stroke": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stroke",
+                                            "data": {
+                                                "color": {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                    "data": {
+                                                        "b": 0,
+                                                        "g": 0,
+                                                        "r": 0
+                                                    }
+                                                },
+                                                "dashStyle": {
+                                                    "__enum__": "DashStyle",
+                                                    "name": "SOLID"
+                                                },
+                                                "width": 0.6
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "id_5c0f68e6384f4970bd7ae723d50e88af",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/RepresentationGroup",
+                        "composition": {
+                            "groups": [
+                                {
+                                    "id": "id_595d0fb4f9224b569f4104de7e1288dd",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Static",
+                                    "composition": {
+                                        "elements": [
+                                            {
+                                                "id": "id_8fccf02a76f944e0aefd5898dc200767",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ShapeUsage",
+                                                "reference": {
+                                                    "shape": "pyDEXPI_ProcessBlock_120x80"
+                                                },
+                                                "data": {
+                                                    "isMirrored": false,
+                                                    "position": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                        "data": {
+                                                            "x": 100.0,
+                                                            "y": 100.0
+                                                        }
+                                                    },
+                                                    "rotation": 0.0,
+                                                    "scaleX": 1.0,
+                                                    "scaleY": 1.0
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "id": "id_dc05ffa886964f92ae9871e6edd6b63b",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Label",
+                                    "composition": {
+                                        "elements": [
+                                            {
+                                                "id": "id_2e4b9f047ad74fffa4dda617468b0e68",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Text",
+                                                "composition": {
+                                                    "template": {
+                                                        "id": "id_6d96965f804043cdacdf3449d44fcdbf",
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/TextTemplate",
+                                                        "composition": {
+                                                            "fragments": [
+                                                                {
+                                                                    "id": "id_72f3274ba723490b977a9c114c0c6d13",
+                                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/AttributeRepresentation",
+                                                                    "reference": {
+                                                                        "object": "id_16a01bdb95094824899cac1092122686"
+                                                                    },
+                                                                    "data": {
+                                                                        "attributeName": "Label",
+                                                                        "type": {
+                                                                            "__enum__": "AttributeRepresentationType",
+                                                                            "name": "VALUE"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "data": {
+                                                    "alignment": {
+                                                        "__enum__": "TextAlignment",
+                                                        "name": "CENTERTOP"
+                                                    },
+                                                    "color": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                        "data": {
+                                                            "b": 0,
+                                                            "g": 0,
+                                                            "r": 0
+                                                        }
+                                                    },
+                                                    "font": "Calibri",
+                                                    "position": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                        "data": {
+                                                            "x": 100.0,
+                                                            "y": 61.0
+                                                        }
+                                                    },
+                                                    "rotation": 0.0,
+                                                    "size": 3.0,
+                                                    "text": "Reactor"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "id": "id_28384c1917924d50ba659940b6ab64a6",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/RepresentationGroup",
+                                    "composition": {
+                                        "groups": [
+                                            {
+                                                "id": "id_eac56e07521e4d28a05942e8ac85afb0",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Static",
+                                                "composition": {
+                                                    "elements": [
+                                                        {
+                                                            "id": "id_7e81b927e48b417bb8e9feafa9b9441d",
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ShapeUsage",
+                                                            "reference": {
+                                                                "shape": "pyDEXPI_ProcessBlock_60x40"
+                                                            },
+                                                            "data": {
+                                                                "isMirrored": false,
+                                                                "position": {
+                                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                                    "data": {
+                                                                        "x": 100.0,
+                                                                        "y": 100.0
+                                                                    }
+                                                                },
+                                                                "rotation": 0.0,
+                                                                "scaleX": 1.0,
+                                                                "scaleY": 1.0
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "id": "id_6f2f9150afa64bf89eb59837cb8ef034",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Label",
+                                                "composition": {
+                                                    "elements": [
+                                                        {
+                                                            "id": "id_95237e2c13dd406899cd767a37010c56",
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Text",
+                                                            "composition": {
+                                                                "template": {
+                                                                    "id": "id_daab4a4b4a4e46f486142d371d049f5d",
+                                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/TextTemplate",
+                                                                    "composition": {
+                                                                        "fragments": [
+                                                                            {
+                                                                                "id": "id_b0b8ecd08e2f4e59b2c35be7081d7222",
+                                                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/AttributeRepresentation",
+                                                                                "reference": {
+                                                                                    "object": "id_7f5886cd644c4a0d844d8c4d4a92a9e6"
+                                                                                },
+                                                                                "data": {
+                                                                                    "attributeName": "Label",
+                                                                                    "type": {
+                                                                                        "__enum__": "AttributeRepresentationType",
+                                                                                        "name": "VALUE"
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "data": {
+                                                                "alignment": {
+                                                                    "__enum__": "TextAlignment",
+                                                                    "name": "CENTERTOP"
+                                                                },
+                                                                "color": {
+                                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                                    "data": {
+                                                                        "b": 0,
+                                                                        "g": 0,
+                                                                        "r": 0
+                                                                    }
+                                                                },
+                                                                "font": "Calibri",
+                                                                "position": {
+                                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                                    "data": {
+                                                                        "x": 100.0,
+                                                                        "y": 81.0
+                                                                    }
+                                                                },
+                                                                "rotation": 0.0,
+                                                                "size": 3.0,
+                                                                "text": "Mixing section"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        ],
+                                        "nodePositions": [
+                                            {
+                                                "id": "id_45c4b9f9b9734da3a5c7879a932b1205",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PortNodePosition",
+                                                "reference": {
+                                                    "port": "id_cf63d3267a53456bb8115a2a3c6b6e6f"
+                                                },
+                                                "data": {
+                                                    "position": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                        "data": {
+                                                            "x": 130.0,
+                                                            "y": 100.0
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "reference": {
+                                        "represents": "id_7f5886cd644c4a0d844d8c4d4a92a9e6"
+                                    }
+                                }
+                            ],
+                            "nodePositions": [
+                                {
+                                    "id": "id_dc8c036ad9cf45d5aeffdf825b7f8fe5",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PortNodePosition",
+                                    "reference": {
+                                        "port": "id_3a2e48e7c8824b8bac7165fd3ffb135e"
+                                    },
+                                    "data": {
+                                        "position": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                            "data": {
+                                                "x": 160.0,
+                                                "y": 100.0
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "reference": {
+                            "represents": "id_16a01bdb95094824899cac1092122686"
+                        }
+                    },
+                    {
+                        "id": "id_a882a944b4e14fa0bfc5b2328f995c8f",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/RepresentationGroup",
+                        "composition": {
+                            "groups": [
+                                {
+                                    "id": "id_7e51eda00e784e33ae0475e0f2b1899f",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Static",
+                                    "composition": {
+                                        "elements": [
+                                            {
+                                                "id": "id_4f17737b62864af18ecade7001dec7a1",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ShapeUsage",
+                                                "reference": {
+                                                    "shape": "pyDEXPI_ProcessBlock_30x50"
+                                                },
+                                                "data": {
+                                                    "isMirrored": false,
+                                                    "position": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                        "data": {
+                                                            "x": 200.0,
+                                                            "y": 140.0
+                                                        }
+                                                    },
+                                                    "rotation": 0.0,
+                                                    "scaleX": 1.0,
+                                                    "scaleY": 1.0
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "id": "id_818f9647a31e45b7853f35267e754762",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Label",
+                                    "composition": {
+                                        "elements": [
+                                            {
+                                                "id": "id_84ee58c0fe844926925cba289ff99eb4",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Text",
+                                                "composition": {
+                                                    "template": {
+                                                        "id": "id_fe73a22fedaa481fad1227b87e2d96aa",
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/TextTemplate",
+                                                        "composition": {
+                                                            "fragments": [
+                                                                {
+                                                                    "id": "id_ec3a30b1a03a4ffe8a7b6456ddb37b9e",
+                                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/AttributeRepresentation",
+                                                                    "reference": {
+                                                                        "object": "id_a06c850201864779952583d784c2de07"
+                                                                    },
+                                                                    "data": {
+                                                                        "attributeName": "Label",
+                                                                        "type": {
+                                                                            "__enum__": "AttributeRepresentationType",
+                                                                            "name": "VALUE"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "data": {
+                                                    "alignment": {
+                                                        "__enum__": "TextAlignment",
+                                                        "name": "CENTERCENTER"
+                                                    },
+                                                    "color": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                        "data": {
+                                                            "b": 0,
+                                                            "g": 0,
+                                                            "r": 0
+                                                        }
+                                                    },
+                                                    "font": "Calibri",
+                                                    "position": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                        "data": {
+                                                            "x": 200.0,
+                                                            "y": 140.0
+                                                        }
+                                                    },
+                                                    "rotation": 0.0,
+                                                    "size": 3.0,
+                                                    "text": "Separator"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            ],
+                            "nodePositions": [
+                                {
+                                    "id": "id_e286497f99ab497cb131d1591ba5772a",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PortNodePosition",
+                                    "reference": {
+                                        "port": "id_3ce112fdef3a4d6e81f5fb0d0bd854b8"
+                                    },
+                                    "data": {
+                                        "position": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                            "data": {
+                                                "x": 185.0,
+                                                "y": 140.0
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "id_724f30c3eb9243879eed2d6a7c0e3fb8",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PortNodePosition",
+                                    "reference": {
+                                        "port": "id_3d3273723df94528810a13a3f9738f75"
+                                    },
+                                    "data": {
+                                        "position": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                            "data": {
+                                                "x": 215.0,
+                                                "y": 140.0
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "reference": {
+                            "represents": "id_a06c850201864779952583d784c2de07"
+                        }
+                    },
+                    {
+                        "id": "id_bfffd1677317466cbda52f95e8734a6b",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/RepresentationGroup",
+                        "composition": {
+                            "groups": [
+                                {
+                                    "id": "id_4800bf2495a2466f9fbcd7872fbfabbc",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Static",
+                                    "composition": {
+                                        "elements": [
+                                            {
+                                                "id": "id_5f4d9125c2474251aa2d9e5cb141a328",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ShapeUsage",
+                                                "reference": {
+                                                    "shape": "pyDEXPI_ProcessBlock_40x20"
+                                                },
+                                                "data": {
+                                                    "isMirrored": false,
+                                                    "position": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                        "data": {
+                                                            "x": 300.0,
+                                                            "y": 140.0
+                                                        }
+                                                    },
+                                                    "rotation": 0.0,
+                                                    "scaleX": 1.0,
+                                                    "scaleY": 1.0
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "id": "id_5a44ffb9055740e398abf1c7dcd87851",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Label",
+                                    "composition": {
+                                        "elements": [
+                                            {
+                                                "id": "id_ec06986650ad4d2ebad1e79074f14f84",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Text",
+                                                "composition": {
+                                                    "template": {
+                                                        "id": "id_21c8f7c0064d44f695d6c08e738703c5",
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/TextTemplate",
+                                                        "composition": {
+                                                            "fragments": [
+                                                                {
+                                                                    "id": "id_9d761180ad184f14a3f166216619031e",
+                                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/AttributeRepresentation",
+                                                                    "reference": {
+                                                                        "object": "id_f8022999c56e48a0bf7b33b19d0228b1"
+                                                                    },
+                                                                    "data": {
+                                                                        "attributeName": "Label",
+                                                                        "type": {
+                                                                            "__enum__": "AttributeRepresentationType",
+                                                                            "name": "VALUE"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "data": {
+                                                    "alignment": {
+                                                        "__enum__": "TextAlignment",
+                                                        "name": "CENTERCENTER"
+                                                    },
+                                                    "color": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                        "data": {
+                                                            "b": 0,
+                                                            "g": 0,
+                                                            "r": 0
+                                                        }
+                                                    },
+                                                    "font": "Calibri",
+                                                    "position": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                        "data": {
+                                                            "x": 300.0,
+                                                            "y": 140.0
+                                                        }
+                                                    },
+                                                    "rotation": 0.0,
+                                                    "size": 3.0,
+                                                    "text": "Product"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            ],
+                            "nodePositions": [
+                                {
+                                    "id": "id_24f8338adf0c45b6bb4bdf441cf6619b",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PortNodePosition",
+                                    "reference": {
+                                        "port": "id_85ba4c06b7bf497f9923b40ba3d5846d"
+                                    },
+                                    "data": {
+                                        "position": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                            "data": {
+                                                "x": 280.0,
+                                                "y": 140.0
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "reference": {
+                            "represents": "id_f8022999c56e48a0bf7b33b19d0228b1"
+                        }
+                    },
+                    {
+                        "id": "id_d463db8bfbe144c58650dceffaa1df7c",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/RepresentationGroup",
+                        "composition": {
+                            "groups": [
+                                {
+                                    "id": "id_3fc15066ed8e4b18a65cbc772bd2a35b",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Static",
+                                    "composition": {
+                                        "elements": [
+                                            {
+                                                "id": "id_2f2b2928c1d943a089e98d425c917a84",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ConnectorLine",
+                                                "reference": {
+                                                    "source": "id_dc8c036ad9cf45d5aeffdf825b7f8fe5",
+                                                    "target": "id_e286497f99ab497cb131d1591ba5772a"
+                                                },
+                                                "data": {
+                                                    "innerPoints": [
+                                                        {
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                            "data": {
+                                                                "x": 172.5,
+                                                                "y": 100.0
+                                                            }
+                                                        },
+                                                        {
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                            "data": {
+                                                                "x": 172.5,
+                                                                "y": 140.0
+                                                            }
+                                                        }
+                                                    ],
+                                                    "stroke": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stroke",
+                                                        "data": {
+                                                            "color": {
+                                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                                "data": {
+                                                                    "b": 0,
+                                                                    "g": 0,
+                                                                    "r": 0
+                                                                }
+                                                            },
+                                                            "dashStyle": {
+                                                                "__enum__": "DashStyle",
+                                                                "name": "SOLID"
+                                                            },
+                                                            "width": 0.25
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "id": "id_c45d5fc3a27c4a3ea787307f31bd6047",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipeFlowArrow",
+                                    "composition": {
+                                        "elements": [
+                                            {
+                                                "id": "id_cf7d9b59cf7149f28fc0012c7576d3f6",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ShapeUsage",
+                                                "reference": {
+                                                    "shape": "pyDEXPI_FlowArrowhead"
+                                                },
+                                                "data": {
+                                                    "isMirrored": false,
+                                                    "position": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                        "data": {
+                                                            "x": 185.0,
+                                                            "y": 140.0
+                                                        }
+                                                    },
+                                                    "rotation": 0.0,
+                                                    "scaleX": 1.0,
+                                                    "scaleY": 1.0
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        "reference": {
+                            "represents": "id_f7bb949c5cb54cb2bdbd1538d6fc2e06"
+                        }
+                    },
+                    {
+                        "id": "id_9b34094419da45d79e1a36f2418dcf62",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/RepresentationGroup",
+                        "composition": {
+                            "groups": [
+                                {
+                                    "id": "id_cc64faf484a6421eb285318aa4e9e07e",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Static",
+                                    "composition": {
+                                        "elements": [
+                                            {
+                                                "id": "id_2819eef609f14d2ca4b25493091d3311",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ConnectorLine",
+                                                "reference": {
+                                                    "source": "id_724f30c3eb9243879eed2d6a7c0e3fb8",
+                                                    "target": "id_24f8338adf0c45b6bb4bdf441cf6619b"
+                                                },
+                                                "data": {
+                                                    "stroke": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stroke",
+                                                        "data": {
+                                                            "color": {
+                                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                                "data": {
+                                                                    "b": 0,
+                                                                    "g": 0,
+                                                                    "r": 0
+                                                                }
+                                                            },
+                                                            "dashStyle": {
+                                                                "__enum__": "DashStyle",
+                                                                "name": "SOLID"
+                                                            },
+                                                            "width": 0.25
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "id": "id_d325533ad452406abd417ee9a352f4a5",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PipeFlowArrow",
+                                    "composition": {
+                                        "elements": [
+                                            {
+                                                "id": "id_b33d129222f44902910233de248bee05",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ShapeUsage",
+                                                "reference": {
+                                                    "shape": "pyDEXPI_FlowArrowhead"
+                                                },
+                                                "data": {
+                                                    "isMirrored": false,
+                                                    "position": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                        "data": {
+                                                            "x": 280.0,
+                                                            "y": 140.0
+                                                        }
+                                                    },
+                                                    "rotation": 0.0,
+                                                    "scaleX": 1.0,
+                                                    "scaleY": 1.0
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        "reference": {
+                            "represents": "id_c8f62ad1542f4bd88533549afa23b75b"
+                        }
+                    }
+                ]
+            },
+            "reference": {
+                "represents": "id_69e222f086464f03bb38b48192feedb5"
+            },
+            "data": {
+                "backgroundColor": {
+                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                    "data": {
+                        "b": 255,
+                        "g": 255,
+                        "r": 255
+                    }
+                },
+                "maxX": 420.0,
+                "maxY": 297.0,
+                "minX": 0.0,
+                "minY": 0.0,
+                "name": "BFD"
+            }
+        },
+        "shapeCatalogues": [
+            {
+                "id": "id_c593ec06b4a34899868d08b5ced604a0",
+                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ShapeCatalogue",
+                "composition": {
+                    "shapes": [
+                        {
+                            "id": "pyDEXPI_ProcessBlock_120x80",
+                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Shape",
+                            "composition": {
+                                "primitives": [
+                                    {
+                                        "id": "id_115394b7e64c45a894e89786ae508fb0",
+                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PolyLine",
+                                        "data": {
+                                            "points": [
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -60.0,
+                                                        "y": -40.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": 60.0,
+                                                        "y": -40.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": 60.0,
+                                                        "y": 40.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -60.0,
+                                                        "y": 40.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -60.0,
+                                                        "y": -40.0
+                                                    }
+                                                }
+                                            ],
+                                            "stroke": {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stroke",
+                                                "data": {
+                                                    "color": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                        "data": {
+                                                            "b": 0,
+                                                            "g": 0,
+                                                            "r": 0
+                                                        }
+                                                    },
+                                                    "dashStyle": {
+                                                        "__enum__": "DashStyle",
+                                                        "name": "SOLID"
+                                                    },
+                                                    "width": 0.25
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            "data": {
+                                "name": "ProcessBlock_120x80",
+                                "symbolRegistrationNumber": "pyDEXPI process block"
+                            }
+                        },
+                        {
+                            "id": "pyDEXPI_ProcessBlock_60x40",
+                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Shape",
+                            "composition": {
+                                "primitives": [
+                                    {
+                                        "id": "id_381f00b3615a4fe5a5ff020aa6953798",
+                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PolyLine",
+                                        "data": {
+                                            "points": [
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -30.0,
+                                                        "y": -20.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": 30.0,
+                                                        "y": -20.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": 30.0,
+                                                        "y": 20.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -30.0,
+                                                        "y": 20.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -30.0,
+                                                        "y": -20.0
+                                                    }
+                                                }
+                                            ],
+                                            "stroke": {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stroke",
+                                                "data": {
+                                                    "color": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                        "data": {
+                                                            "b": 0,
+                                                            "g": 0,
+                                                            "r": 0
+                                                        }
+                                                    },
+                                                    "dashStyle": {
+                                                        "__enum__": "DashStyle",
+                                                        "name": "SOLID"
+                                                    },
+                                                    "width": 0.25
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            "data": {
+                                "name": "ProcessBlock_60x40",
+                                "symbolRegistrationNumber": "pyDEXPI process block"
+                            }
+                        },
+                        {
+                            "id": "pyDEXPI_ProcessBlock_30x50",
+                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Shape",
+                            "composition": {
+                                "primitives": [
+                                    {
+                                        "id": "id_c9b004539e5d47ca980a39e7e0530405",
+                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PolyLine",
+                                        "data": {
+                                            "points": [
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -15.0,
+                                                        "y": -25.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": 15.0,
+                                                        "y": -25.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": 15.0,
+                                                        "y": 25.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -15.0,
+                                                        "y": 25.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -15.0,
+                                                        "y": -25.0
+                                                    }
+                                                }
+                                            ],
+                                            "stroke": {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stroke",
+                                                "data": {
+                                                    "color": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                        "data": {
+                                                            "b": 0,
+                                                            "g": 0,
+                                                            "r": 0
+                                                        }
+                                                    },
+                                                    "dashStyle": {
+                                                        "__enum__": "DashStyle",
+                                                        "name": "SOLID"
+                                                    },
+                                                    "width": 0.25
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            "data": {
+                                "name": "ProcessBlock_30x50",
+                                "symbolRegistrationNumber": "pyDEXPI process block"
+                            }
+                        },
+                        {
+                            "id": "pyDEXPI_ProcessBlock_40x20",
+                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Shape",
+                            "composition": {
+                                "primitives": [
+                                    {
+                                        "id": "id_b888fc7393ba49018aaf3f92e3eb6bab",
+                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PolyLine",
+                                        "data": {
+                                            "points": [
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -20.0,
+                                                        "y": -10.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": 20.0,
+                                                        "y": -10.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": 20.0,
+                                                        "y": 10.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -20.0,
+                                                        "y": 10.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -20.0,
+                                                        "y": -10.0
+                                                    }
+                                                }
+                                            ],
+                                            "stroke": {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stroke",
+                                                "data": {
+                                                    "color": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                        "data": {
+                                                            "b": 0,
+                                                            "g": 0,
+                                                            "r": 0
+                                                        }
+                                                    },
+                                                    "dashStyle": {
+                                                        "__enum__": "DashStyle",
+                                                        "name": "SOLID"
+                                                    },
+                                                    "width": 0.25
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            "data": {
+                                "name": "ProcessBlock_40x20",
+                                "symbolRegistrationNumber": "pyDEXPI process block"
+                            }
+                        },
+                        {
+                            "id": "pyDEXPI_FlowArrowhead",
+                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Shape",
+                            "composition": {
+                                "primitives": [
+                                    {
+                                        "id": "id_da84987be2e444b288533e1260a2ef2f",
+                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Polygon",
+                                        "data": {
+                                            "fillStyle": {
+                                                "__enum__": "FillStyle",
+                                                "name": "SOLID"
+                                            },
+                                            "points": [
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": 0.0,
+                                                        "y": 0.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -3.0,
+                                                        "y": -1.0
+                                                    }
+                                                },
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Point",
+                                                    "data": {
+                                                        "x": -3.0,
+                                                        "y": 1.0
+                                                    }
+                                                }
+                                            ],
+                                            "stroke": {
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stroke",
+                                                "data": {
+                                                    "color": {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Color",
+                                                        "data": {
+                                                            "b": 0,
+                                                            "g": 0,
+                                                            "r": 0
+                                                        }
+                                                    },
+                                                    "dashStyle": {
+                                                        "__enum__": "DashStyle",
+                                                        "name": "SOLID"
+                                                    },
+                                                    "width": 0.25
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            "data": {
+                                "name": "FlowArrowhead",
+                                "symbolRegistrationNumber": "pyDEXPI flow arrowhead"
+                            }
+                        }
+                    ]
+                },
+                "data": {
+                    "name": "pyDEXPI shapes"
+                }
+            }
+        ]
+    },
+    "data": {
+        "originatingSystemName": "pyDEXPI",
+        "originatingSystemVendorName": "Process Intelligence Research, TU Delft",
+        "originatingSystemVersion": "test-fixture"
+    }
+}

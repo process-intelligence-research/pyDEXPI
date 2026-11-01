@@ -1,0 +1,37 @@
+# pydexpi-projection 2
+
+## (document)
+
+EngineeringModel@e1eeb775d03d
+  conceptualModel = PlantModel@c8ae0f09d336
+  exportDateTime = 2019-07-08T03:02:01
+  originatingSystemName = "P&ID Toolbox"
+  originatingSystemVendorName = "pnb plants & bytes GmbH, Aachen, Germany"
+  originatingSystemVersion = "0.9"
+
+## conceptualModel
+
+PlantModel@c8ae0f09d336
+  taggedPlantItems = [CentrifugalPump@d4d4e5ad4860]
+
+## conceptualModel.taggedPlantItems
+
+CentrifugalPump@d4d4e5ad4860  P-4713
+  chambers = [Chamber@c3db73ef6cf7]
+  nozzles = [Nozzle@4ee07a0fc5c5]
+  tagName = "P-4713"
+  tagNamePrefix = "P"
+  tagNameSequenceNumber = "4713"
+
+Chamber@c3db73ef6cf7
+  lowerLimitDesignPressure = -0.5 PressureGaugeUnit.Bar
+  lowerLimitDesignTemperature = -45.0 TemperatureUnit.DegreeCelsius
+  materialOfConstructionCode = "1.4306/8"
+  upperLimitDesignPressure = 60.0 PressureGaugeUnit.Bar
+  upperLimitDesignTemperature = 80.0 TemperatureUnit.DegreeCelsius
+
+Nozzle@4ee07a0fc5c5  N-1
+  nodes = [PipingNode@1218361c56b9]
+  subTagName = "N-1"
+
+PipingNode@1218361c56b9

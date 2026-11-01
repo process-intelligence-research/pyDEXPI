@@ -2,12 +2,14 @@ from decimal import Decimal
 
 import pytest
 
-from pydexpi.dexpi_classes import (
-    dexpiModel,
-    equipment,
-    physicalQuantities,
-)
 from pydexpi.loaders.serializer import PickleSerializer
+from pydexpi.pydexpi_classes import (
+    EngineeringModel,
+    PhysicalQuantity,
+    PlantModel,
+    PressureGaugeUnit,
+)
+from pydexpi.pydexpi_classes.plant import processEquipment
 
 
 @pytest.fixture
@@ -19,15 +21,15 @@ def reactor_model():
     nx.DiGraph
         NetworkX graph of a reactor dexpi model.
     """
-    return dexpiModel.DexpiModel(
-        conceptualModel=dexpiModel.ConceptualModel(
+    return EngineeringModel(
+        conceptualModel=PlantModel(
             taggedPlantItems=[
-                equipment.PressureVessel(
+                processEquipment.PressureVessel(
                     tagName="R-1",
                     chambers=[
-                        equipment.Chamber(
-                            upperLimitDesignPressure=physicalQuantities.PressureGauge(
-                                unit=physicalQuantities.PressureGaugeUnit("bar"),
+                        processEquipment.Chamber(
+                            upperLimitDesignPressure=PhysicalQuantity(
+                                unit=PressureGaugeUnit.BAR,
                                 value=Decimal(1),
                             )
                         )

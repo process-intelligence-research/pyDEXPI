@@ -73,11 +73,11 @@ class PatternDistribution:
         if set(patterns.keys()) != set(probabilities.keys()):
             msg = "Dictionaries for patterns and probabilities must have the same keys."
             raise ValueError(msg)
-        for the_label in patterns.keys():
-            if patterns[the_label].label != the_label:
+        for the_label, the_pattern in patterns.items():
+            if the_pattern.label != the_label:
                 msg = "Pattern labels dont match label keys"
                 raise ValueError(msg)
-            if not self.check_pattern_compatibility(patterns[the_label]):
+            if not self.check_pattern_compatibility(the_pattern):
                 raise ValueError("Not all patterns in passed distribution compatible")
             if probabilities[the_label] < 0:
                 raise ValueError("Probabilities may not be negative.")
@@ -184,12 +184,12 @@ class PatternDistribution:
 
     @classmethod
     def load(cls, dir_path: Path, name: str):
-        """Loads a distribution in the directory specified in path_dir with the
+        """Loads a distribution in the directory specified in dir_path with the
         name given in name, as previously saved by the save_distribution method.
 
         Parameters
         ----------
-        path_dir : Path
+        dir_path : Path
             The directory the distribution is saved in.
         name : str
             The name of the distribution.
@@ -203,7 +203,7 @@ class PatternDistribution:
         patterns = []
         for filename in os.listdir(distribution_directory):
             if filename == f"{name}.json":
-                with open(distribution_directory / filename) as json_file:
+                with open(distribution_directory / filename, encoding="utf-8") as json_file:
                     load_dict = json.load(json_file)
                     connector_labels = set(load_dict["Connector labels"])
                     new_probabilities_dict = load_dict["Probabilities"]
@@ -224,7 +224,7 @@ class PatternDistribution:
 
         Parameters
         ----------
-        path_dir : str
+        dir_path : str
             The path of the directory the pattern is stored in
         """
         # Make a directory for the distribution
@@ -241,7 +241,7 @@ class PatternDistribution:
             "Connector labels": list(self.connector_labels),
             "Probabilities": self.probabilities,
         }
-        with open(distribution_directory / f"{self.name}.json", "w") as json_file:
+        with open(distribution_directory / f"{self.name}.json", "w", encoding="utf-8") as json_file:
             json.dump(save_dict, json_file, indent=4)
 
         for pattern in self.patterns.values():

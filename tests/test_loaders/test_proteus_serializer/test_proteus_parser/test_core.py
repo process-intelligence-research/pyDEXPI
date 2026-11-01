@@ -1,155 +1,24 @@
 """Tests for the core module of the proteus serializer."""
 
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from unittest.mock import Mock
 
 import pytest
+from lxml import etree
 
-from pydexpi.dexpi_classes.pydantic_classes import DexpiBaseModel, DexpiModel
-from pydexpi.loaders.proteus_serializer.proteus_parser.core import (
+from pydexpi.loaders.error_registry import (
     ErrorLevels,
     ErrorRegistry,
-    ErrorRegistryEntry,
-    InternalParserError,
+)
+from pydexpi.loaders.proteus_serializer.proteus_parser.core import (
     ModuleContext,
     ObjectRegistry,
     ParserModule,
     ProteusLoader,
 )
-
-
-class TestInternalParserError:
-    """Test the InternalParserError exception class."""
-
-    def test_creation(self) -> None:
-        """Test creating an InternalParserError."""
-        error = InternalParserError("Test error message")
-        assert str(error) == "Test error message"
-        assert isinstance(error, Exception)
-
-
-class TestErrorLevels:
-    """Test the ErrorLevels enumeration."""
-
-    def test_all_levels_exist(self) -> None:
-        """Test that all expected error levels exist."""
-        assert ErrorLevels.INFO.value == "info"
-        assert ErrorLevels.WARNING.value == "warning"
-        assert ErrorLevels.ERROR.value == "error"
-        assert ErrorLevels.CRITICAL.value == "critical"
-
-    def test_enum_comparison(self) -> None:
-        """Test that enum values can be compared."""
-        assert ErrorLevels.INFO == ErrorLevels.INFO
-        assert ErrorLevels.INFO != ErrorLevels.ERROR
-
-
-class TestErrorRegistryEntry:
-    """Test the ErrorRegistryEntry dataclass."""
-
-    def test_minimal_entry(self) -> None:
-        """Test creating an entry with minimal parameters."""
-        entry = ErrorRegistryEntry(message="Test message", level=ErrorLevels.WARNING)
-        assert entry.message == "Test message"
-        assert entry.level == ErrorLevels.WARNING
-        assert entry.proteus_id is None
-        assert entry.exception is None
-
-    def test_full_entry(self) -> None:
-        """Test creating an entry with all parameters."""
-        exception = ValueError("Test exception")
-        entry = ErrorRegistryEntry(
-            message="Test message",
-            level=ErrorLevels.ERROR,
-            proteus_id="test-id-123",
-            exception=exception,
-        )
-        assert entry.message == "Test message"
-        assert entry.level == ErrorLevels.ERROR
-        assert entry.proteus_id == "test-id-123"
-        assert entry.exception == exception
-
-
-class TestErrorRegistry:
-    """Test the ErrorRegistry class."""
-
-    def test_initialization(self) -> None:
-        """Test that ErrorRegistry initializes with empty error list."""
-        registry = ErrorRegistry()
-        assert registry.errors == []
-
-    def test_register_error(self) -> None:
-        """Test registering a normal error."""
-        registry = ErrorRegistry()
-        entry = ErrorRegistryEntry(
-            message="Test error", level=ErrorLevels.WARNING, proteus_id="test-id"
-        )
-
-        registry.register_error(entry)
-
-        assert len(registry.errors) == 1
-        assert registry.errors[0] == entry
-
-    def test_register_internal_parser_error(self) -> None:
-        """Test that InternalParserError is reraised."""
-        registry = ErrorRegistry()
-        internal_error = InternalParserError("Internal error")
-        entry = ErrorRegistryEntry(
-            message="Internal error occurred", level=ErrorLevels.CRITICAL, exception=internal_error
-        )
-
-        with pytest.raises(InternalParserError, match="Internal error"):
-            registry.register_error(entry)
-
-        # Error should still be registered
-        assert len(registry.errors) == 1
-
-    def test_get_errors_all(self) -> None:
-        """Test getting all errors without filter."""
-        registry = ErrorRegistry()
-        entries = [
-            ErrorRegistryEntry("Info message", ErrorLevels.INFO),
-            ErrorRegistryEntry("Warning message", ErrorLevels.WARNING),
-            ErrorRegistryEntry("Error message", ErrorLevels.ERROR),
-        ]
-
-        for entry in entries:
-            registry.register_error(entry)
-
-        all_errors = registry.get_errors()
-        assert len(all_errors) == 3
-        assert all_errors == entries
-
-    def test_get_errors_filtered(self) -> None:
-        """Test getting errors filtered by level."""
-        registry = ErrorRegistry()
-        entries = [
-            ErrorRegistryEntry("Info message", ErrorLevels.INFO),
-            ErrorRegistryEntry("Warning message", ErrorLevels.WARNING),
-            ErrorRegistryEntry("Error message", ErrorLevels.ERROR),
-            ErrorRegistryEntry("Critical message", ErrorLevels.CRITICAL),
-        ]
-
-        for entry in entries:
-            registry.register_error(entry)
-
-        # Test filtering for ERROR and CRITICAL
-        filtered_errors = registry.get_errors([ErrorLevels.ERROR, ErrorLevels.CRITICAL])
-        assert len(filtered_errors) == 2
-        assert all(
-            error.level in [ErrorLevels.ERROR, ErrorLevels.CRITICAL] for error in filtered_errors
-        )
-
-    def test_get_errors_empty_filter(self) -> None:
-        """Test getting errors with empty filter list."""
-        registry = ErrorRegistry()
-        entry = ErrorRegistryEntry("Test message", ErrorLevels.INFO)
-        registry.register_error(entry)
-
-        filtered_errors = registry.get_errors([])
-        assert len(filtered_errors) == 0
+from pydexpi.loaders.xml_parsing import parse_xml_string
+from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel, PyDexpiBaseModel
 
 
 class TestObjectRegistry:
@@ -164,11 +33,11 @@ class TestObjectRegistry:
         """Test registering and retrieving an object."""
         registry = ObjectRegistry()
         test_object = {"test": "data"}
-        proteus_id = "test-id-123"
+        object_id = "test-id-123"
 
-        registry.register_object(proteus_id, test_object)
+        registry.register_object(object_id, test_object)
 
-        retrieved = registry.get_object(proteus_id)
+        retrieved = registry.get_object(object_id)
         assert retrieved == test_object
 
     def test_get_nonexistent_object(self) -> None:
@@ -187,22 +56,22 @@ class TestObjectRegistry:
             "id3": {"data": "object3"},
         }
 
-        for proteus_id, obj in objects.items():
-            registry.register_object(proteus_id, obj)
+        for object_id, obj in objects.items():
+            registry.register_object(object_id, obj)
 
-        for proteus_id, expected_obj in objects.items():
-            retrieved = registry.get_object(proteus_id)
+        for object_id, expected_obj in objects.items():
+            retrieved = registry.get_object(object_id)
             assert retrieved == expected_obj
 
     def test_overwrite_object(self) -> None:
         """Test overwriting an existing object."""
         registry = ObjectRegistry()
-        proteus_id = "test-id"
+        object_id = "test-id"
 
-        registry.register_object(proteus_id, {"version": 1})
-        registry.register_object(proteus_id, {"version": 2})
+        registry.register_object(object_id, {"version": 1})
+        registry.register_object(object_id, {"version": 2})
 
-        retrieved = registry.get_object(proteus_id)
+        retrieved = registry.get_object(object_id)
         assert retrieved == {"version": 2}
 
 
@@ -240,7 +109,7 @@ class TestModuleContext:
         )
 
         # Create XML element with ID
-        element = ET.Element("child")
+        element = etree.Element("child")
         element.set("ID", "child-id")
 
         updated_context = context.get_updated_context(element)
@@ -260,7 +129,7 @@ class TestModuleContext:
             object_registry=self.object_registry,
         )
 
-        element = ET.Element("child")  # No ID attribute
+        element = etree.Element("child")  # No ID attribute
 
         updated_context = context.get_updated_context(element)
 
@@ -307,7 +176,7 @@ class TestModuleContext:
             context.get_last_id()
 
     def test_register_error_with_explicit_id(self) -> None:
-        """Test registering error with explicit proteus_id."""
+        """Test registering error with explicit object_id."""
         self.setUp()
         context = ModuleContext(
             element_stack=["root"],
@@ -320,7 +189,7 @@ class TestModuleContext:
 
         errors = self.error_registry.get_errors()
         assert len(errors) == 1
-        assert errors[0].proteus_id == "explicit-id"
+        assert errors[0].object_id == "explicit-id"
 
     def test_register_error_with_inferred_id(self) -> None:
         """Test registering error with ID inferred from context."""
@@ -336,7 +205,7 @@ class TestModuleContext:
 
         errors = self.error_registry.get_errors()
         assert len(errors) == 1
-        assert errors[0].proteus_id == "child-id"
+        assert errors[0].object_id == "child-id"
 
     def test_register_error_no_id_available(self) -> None:
         """Test registering error when no ID is available."""
@@ -352,13 +221,60 @@ class TestModuleContext:
 
         errors = self.error_registry.get_errors()
         assert len(errors) == 1
-        assert errors[0].proteus_id is None
+        assert errors[0].object_id is None
+
+    def test_register_error_without_an_element_has_no_location(self) -> None:
+        """Test that an error that belongs to no element carries no location at all."""
+        self.setUp()
+        context = ModuleContext(
+            element_stack=["PlantModel", "Equipment", "Nozzle"],
+            id_stack=["root-id", None, None],
+            error_registry=self.error_registry,
+            object_registry=self.object_registry,
+        )
+
+        context.register_error("Test error", ErrorLevels.WARNING)
+
+        error = self.error_registry.get_errors()[0]
+        assert error.element is None
+        assert error.xpath is None
+        assert error.line is None
+        assert error.column is None
+
+    def test_register_error_reports_line_and_exact_xpath(self) -> None:
+        """Test that an error registered against an element reports where it came from."""
+        self.setUp()
+        root = parse_xml_string(
+            "<PlantModel>\n<Equipment/>\n<Equipment ID='e2'><Nozzle ID='n1'/></Equipment>\n"
+            "</PlantModel>"
+        )
+        root_context = ModuleContext(
+            element_stack=[root.tag],
+            id_stack=[None],
+            error_registry=self.error_registry,
+            object_registry=self.object_registry,
+        )
+        nozzle = root[1][0]
+        nozzle_context = root_context.get_updated_context(root[1]).get_updated_context(nozzle)
+
+        nozzle_context.register_error("Test error", ErrorLevels.ERROR, element=nozzle)
+
+        error = self.error_registry.get_errors()[0]
+        assert error.object_id == "n1"
+        assert error.element == "Nozzle"
+        assert error.xpath == "/PlantModel/Equipment[2]/Nozzle"
+        assert error.line == 3
 
 
 class ConcreteParserModule(ParserModule):
     """Concrete implementation of ParserModule for testing."""
 
-    def __init__(self, context: ModuleContext, return_value: str = "test_result") -> None:
+    def __init__(
+        self,
+        context: ModuleContext,
+        return_value: str = "test_result",
+        element: etree._Element | None = None,
+    ) -> None:
         """Initialize concrete parser module.
 
         Parameters
@@ -367,8 +283,11 @@ class ConcreteParserModule(ParserModule):
             The module context
         return_value : str, optional
             Value to return from compositional_pass, by default "test_result"
+        element : etree._Element or None, optional
+            The element the module parses. A standalone element is built when none is given, by
+            default None
         """
-        super().__init__(context)
+        super().__init__(context, element if element is not None else etree.Element("TestElement"))
         self.return_value = return_value
 
     def compositional_pass(self) -> str:
@@ -492,11 +411,24 @@ class TestParserModule:
         assert errors[0].message == "Module error"
         assert errors[0].level == ErrorLevels.ERROR
 
+    def test_register_error_locates_the_error_at_the_modules_element(self) -> None:
+        """Test that a module stamps the element it parses onto the errors it registers."""
+        self.setUp()
+        root = parse_xml_string("<PlantModel>\n<Equipment/>\n<Equipment/>\n</PlantModel>")
+        module = ConcreteParserModule(self.context, element=root[1])
+
+        module.register_error("Module error", ErrorLevels.ERROR)
+
+        error = self.error_registry.get_errors()[0]
+        assert error.element == "Equipment"
+        assert error.xpath == "/PlantModel/Equipment[2]"
+        assert error.line == 3
+
     def test_register_object(self) -> None:
         """Test registering an object through the module."""
         self.setUp()
         module = ConcreteParserModule(self.context)
-        test_object = Mock(spec=DexpiBaseModel)
+        test_object = Mock(spec=PyDexpiBaseModel)
 
         module.register_object("test-id", test_object)
 
@@ -507,7 +439,7 @@ class TestParserModule:
         """Test getting an object from registry through the module."""
         self.setUp()
         module = ConcreteParserModule(self.context)
-        test_object = Mock(spec=DexpiBaseModel)
+        test_object = Mock(spec=PyDexpiBaseModel)
 
         self.object_registry.register_object("test-id", test_object)
 
@@ -552,7 +484,7 @@ class TestProteusLoader:
         # Create mock factory and parser
         factory = Mock()
         parser = Mock()
-        expected_model = Mock(spec=DexpiModel)
+        expected_model = Mock(spec=EngineeringModel)
 
         factory.make_plant_model_parser.return_value = parser
         parser.compositional_pass.return_value = expected_model
@@ -579,15 +511,30 @@ class TestProteusLoader:
 
         invalid_xml = "<root><unclosed>"
 
-        with pytest.raises(ET.ParseError):
+        with pytest.raises(etree.XMLSyntaxError):
             loader.load_xmlstring(invalid_xml)
+
+    def test_load_xmlstring_invalid_xml_registers_position(self) -> None:
+        """Test that a well-formedness error is registered with its position before re-raising."""
+        factory = Mock()
+        loader = ProteusLoader(factory)
+
+        with pytest.raises(etree.XMLSyntaxError):
+            loader.load_xmlstring("<root>\n<unclosed>")
+
+        # The registry outlives the failed call, so consumers can still read the position out.
+        errors = loader.get_error_registry().get_errors()
+        assert len(errors) == 1
+        assert errors[0].level == ErrorLevels.CRITICAL
+        assert errors[0].line == 2
+        assert errors[0].column is not None
 
     def test_load_xml_file_success(self) -> None:
         """Test successful XML file loading."""
         # Create mock factory and parser
         factory = Mock()
         parser = Mock()
-        expected_model = Mock(spec=DexpiModel)
+        expected_model = Mock(spec=EngineeringModel)
 
         factory.make_plant_model_parser.return_value = parser
         parser.compositional_pass.return_value = expected_model
@@ -647,7 +594,7 @@ class TestProteusLoader:
         """Test that proper context is created during XML string loading."""
         factory = Mock()
         parser = Mock()
-        expected_model = Mock(spec=DexpiModel)
+        expected_model = Mock(spec=EngineeringModel)
 
         factory.make_plant_model_parser.return_value = parser
         parser.compositional_pass.return_value = expected_model
@@ -673,7 +620,7 @@ class TestProteusLoader:
         """Test successful loading from bytes."""
         factory = Mock()
         parser = Mock()
-        expected_model = Mock(spec=DexpiModel)
+        expected_model = Mock(spec=EngineeringModel)
 
         factory.make_plant_model_parser.return_value = parser
         parser.compositional_pass.return_value = expected_model
@@ -699,7 +646,7 @@ class TestProteusLoader:
         """Test loading bytes with UTF-8 encoding."""
         factory = Mock()
         parser = Mock()
-        expected_model = Mock(spec=DexpiModel)
+        expected_model = Mock(spec=EngineeringModel)
 
         factory.make_plant_model_parser.return_value = parser
         parser.compositional_pass.return_value = expected_model
@@ -719,7 +666,7 @@ class TestProteusLoader:
 
         invalid_xml_bytes = b"<root><unclosed>"
 
-        with pytest.raises(ET.ParseError):
+        with pytest.raises(etree.XMLSyntaxError):
             loader.load_xml_as_bytes(invalid_xml_bytes)
 
     def test_load_xml_from_stream_success(self) -> None:
@@ -728,7 +675,7 @@ class TestProteusLoader:
 
         factory = Mock()
         parser = Mock()
-        expected_model = Mock(spec=DexpiModel)
+        expected_model = Mock(spec=EngineeringModel)
 
         factory.make_plant_model_parser.return_value = parser
         parser.compositional_pass.return_value = expected_model
@@ -758,7 +705,7 @@ class TestProteusLoader:
 
         factory = Mock()
         parser = Mock()
-        expected_model = Mock(spec=DexpiModel)
+        expected_model = Mock(spec=EngineeringModel)
 
         factory.make_plant_model_parser.return_value = parser
         parser.compositional_pass.return_value = expected_model
@@ -789,14 +736,14 @@ class TestProteusLoader:
         invalid_xml = b"<root><unclosed>"
         stream = io.BytesIO(invalid_xml)
 
-        with pytest.raises(ET.ParseError):
+        with pytest.raises(etree.XMLSyntaxError):
             loader.load_xml_from_stream(stream)
 
     def test_load_xml_as_bytes_vs_xmlstring_consistency(self) -> None:
         """Test that load_xml_as_bytes produces same result as load_xmlstring."""
         factory = Mock()
         parser = Mock()
-        expected_model = Mock(spec=DexpiModel)
+        expected_model = Mock(spec=EngineeringModel)
 
         factory.make_plant_model_parser.return_value = parser
         parser.compositional_pass.return_value = expected_model
@@ -818,7 +765,7 @@ class TestProteusLoader:
 
         factory = Mock()
         parser = Mock()
-        expected_model = Mock(spec=DexpiModel)
+        expected_model = Mock(spec=EngineeringModel)
 
         factory.make_plant_model_parser.return_value = parser
         parser.compositional_pass.return_value = expected_model
@@ -858,8 +805,8 @@ class TestCoreIntegration:
         module = ConcreteParserModule(context)
 
         # Register some test objects
-        test_obj1 = Mock(spec=DexpiBaseModel)
-        test_obj2 = Mock(spec=DexpiBaseModel)
+        test_obj1 = Mock(spec=PyDexpiBaseModel)
+        test_obj2 = Mock(spec=PyDexpiBaseModel)
 
         module.register_object("obj1", test_obj1)
         module.register_object("obj2", test_obj2)
@@ -876,9 +823,9 @@ class TestCoreIntegration:
         errors = error_registry.get_errors()
         assert len(errors) == 2
         assert errors[0].level == ErrorLevels.WARNING
-        assert errors[0].proteus_id == "root-id"  # Inferred from context
+        assert errors[0].object_id == "root-id"  # Inferred from context
         assert errors[1].level == ErrorLevels.ERROR
-        assert errors[1].proteus_id == "custom-id"  # Explicit ID
+        assert errors[1].object_id == "custom-id"  # Explicit ID
 
         # Test compositional pass
         result = module.compositional_pass()
@@ -898,10 +845,10 @@ class TestCoreIntegration:
         )
 
         # Create XML elements to simulate hierarchy
-        child_element = ET.Element("child")
+        child_element = etree.Element("child")
         child_element.set("ID", "child-id")
 
-        grandchild_element = ET.Element("grandchild")
+        grandchild_element = etree.Element("grandchild")
         # No ID for grandchild
 
         # Update context through hierarchy

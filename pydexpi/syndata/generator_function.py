@@ -61,8 +61,8 @@ class GeneratorFunction(ABC):
             If the names of the distributions don't match the keys of the
             distribution_range dictionary argument.
         """
-        for the_name in distribution_range.keys():
-            if distribution_range[the_name].name != the_name:
+        for the_name, the_distribution in distribution_range.items():
+            if the_distribution.name != the_name:
                 msg = "Distribution names dont match range keys"
                 raise ValueError(msg)
 
@@ -115,7 +115,7 @@ class CappingFunction:
         """
         if distribution_range:
             for distribution in distribution_range.values():
-                if not len(distribution.connector_labels) == 1:
+                if len(distribution.connector_labels) != 1:
                     msg = "CappingFunction should only use distributions with one connector label"
                     raise ValueError(msg)
 
@@ -320,9 +320,8 @@ class RandomGeneratorFunction(GeneratorFunction):
             visited_connectors.add(own_connector_key)
             own_connector = current_pattern.connectors[own_connector_key]
 
-            if "Connectable" in own_connector.kwinfos:
-                if not own_connector.kwinfos["Connectable"]:
-                    continue
+            if "Connectable" in own_connector.kwinfos and not own_connector.kwinfos["Connectable"]:
+                continue
 
             pattern_found = False
             visited_distributions = set()
@@ -396,9 +395,11 @@ class RandomGeneratorFunction(GeneratorFunction):
             visited_connectors.add(first_connector_key)
             first_connector = current_pattern.connectors[first_connector_key]
 
-            if "Connectable" in first_connector.kwinfos:
-                if not first_connector.kwinfos["Connectable"]:
-                    continue
+            if (
+                "Connectable" in first_connector.kwinfos
+                and not first_connector.kwinfos["Connectable"]
+            ):
+                continue
 
             scnd_conn_choices = [
                 label
@@ -501,25 +502,27 @@ class ReconstructionGeneratorFunction(GeneratorFunction):
                 # Retrieve the pattern
                 try:
                     the_distribution = self.distribution_range[sampled_distribution_name]
-                except KeyError:
-                    raise RuntimeError(f"Unknown distribution name: {sampled_distribution_name}")
+                except KeyError as exc:
+                    raise RuntimeError(
+                        f"Unknown distribution name: {sampled_distribution_name}"
+                    ) from exc
                 try:
                     next_pattern = the_distribution.patterns[next_pattern_label]
-                except KeyError:
-                    raise RuntimeError(f"Unknown pattern label: {next_pattern_label}")
+                except KeyError as exc:
+                    raise RuntimeError(f"Unknown pattern label: {next_pattern_label}") from exc
                 # Retrieve the connectors
                 try:
                     own_connector = current_pattern.connectors[own_connector_label]
-                except KeyError:
+                except KeyError as exc:
                     raise RuntimeError(
                         f"Unknown connector label in current_pattern: {own_connector_label}"
-                    )
+                    ) from exc
                 try:
                     next_connector = next_pattern.connectors[next_connector_label]
-                except KeyError:
+                except KeyError as exc:
                     raise RuntimeError(
                         f"Unknown connector label in next_pattern: {next_connector_label}"
-                    )
+                    ) from exc
                 the_step = AddPatternStep(
                     own_connector=own_connector,
                     next_pattern=next_pattern,
@@ -530,16 +533,16 @@ class ReconstructionGeneratorFunction(GeneratorFunction):
                 # Retrieve the connectors
                 try:
                     own_connector = current_pattern.connectors[own_connector_label]
-                except KeyError:
+                except KeyError as exc:
                     raise RuntimeError(
                         f"Unknown connector label in current_pattern: {own_connector_label}"
-                    )
+                    ) from exc
                 try:
                     next_connector = current_pattern.connectors[next_connector_label]
-                except KeyError:
+                except KeyError as exc:
                     raise RuntimeError(
                         f"Unknown connector label in current_pattern: {next_connector_label}"
-                    )
+                    ) from exc
                 the_step = InternalConnectionStep(
                     own_connector=own_connector,
                     next_connector=next_connector,
@@ -575,14 +578,14 @@ class ReconstructionGeneratorFunction(GeneratorFunction):
         # Create the initialization step
         try:
             the_distribution = self.distribution_range[first_step["sampled_distribution_name"]]
-        except KeyError:
+        except KeyError as exc:
             raise RuntimeError(
                 f"Unknown distribution name: {first_step['sampled_distribution_name']}"
-            )
+            ) from exc
         try:
             init_pattern = the_distribution.patterns[first_step["next_pattern"]]
-        except KeyError:
-            raise RuntimeError(f"Unknown pattern label: {first_step['next_pattern']}")
+        except KeyError as exc:
+            raise RuntimeError(f"Unknown pattern label: {first_step['next_pattern']}") from exc
         # Create the initialization step
         the_step = InitializationStep(
             init_pattern=init_pattern,
@@ -671,20 +674,20 @@ class ReconstructionCappingFunction(CappingFunction):
                         the_distribution = self.distribution_range[i["sampled_distribution_name"]]
                         try:
                             next_pattern = the_distribution.patterns[next_pattern]
-                        except KeyError:
-                            raise RuntimeError(f"Unknown pattern label: {next_pattern}")
+                        except KeyError as exc:
+                            raise RuntimeError(f"Unknown pattern label: {next_pattern}") from exc
                         try:
                             own_connector = current_pattern.connectors[own_connector_label]
-                        except KeyError:
+                        except KeyError as exc:
                             raise RuntimeError(
                                 f"Unknown connector label in current_pattern: {own_connector_label}"
-                            )
+                            ) from exc
                         try:
                             next_connector = next_pattern.connectors[next_connector_label]
-                        except KeyError:
+                        except KeyError as exc:
                             raise RuntimeError(
                                 f"Unknown connector label in next_pattern: {next_connector_label}"
-                            )
+                            ) from exc
 
                         the_step = CappingStep(
                             own_connector=own_connector,
@@ -697,10 +700,10 @@ class ReconstructionCappingFunction(CappingFunction):
                 else:
                     try:
                         own_connector = current_pattern.connectors[own_connector_label]
-                    except KeyError:
+                    except KeyError as exc:
                         raise RuntimeError(
                             f"Unknown connector label in current_pattern: {own_connector_label}"
-                        )
+                        ) from exc
                     the_step = CappingStep(
                         own_connector=own_connector,
                     )

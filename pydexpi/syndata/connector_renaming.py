@@ -15,7 +15,7 @@ class ConnectorRenamingConvention:
         self.encountered_pattern_counter = defaultdict(int)
 
     def rename_connectors(
-        self, pattern_to_rename: Pattern, connectors_to_skip: list[Connector] = None
+        self, pattern_to_rename: Pattern, connectors_to_skip: list[Connector] | None = None
     ) -> None:
         """Rename connectors in the given pattern to unique labels accross patterns.
 

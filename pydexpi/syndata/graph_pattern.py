@@ -48,7 +48,7 @@ class GraphConnector(Connector):
         label: str,
         reference_node_id: str,
         is_inlet: bool,
-        kwinfos: dict = None,
+        kwinfos: dict | None = None,
     ) -> None:
         """
         Initializes a GraphConnector.
@@ -102,7 +102,6 @@ class GraphConnector(Connector):
         """Empty implementation of _implement_connection. The implementation
         is empty, because connection is performed on pattern level via
         _connect_via_pattern."""
-        pass
 
 
 class GraphBasicPipingConnector(GraphConnector):
@@ -160,8 +159,8 @@ class GraphPattern(Pattern):
         label: str,
         the_graph: nx.DiGraph,
         connectors: dict[str, GraphConnector],
-        observer_patterns: dict[str, Pattern] = None,
-        kwinfos: dict = None,
+        observer_patterns: dict[str, Pattern] | None = None,
+        kwinfos: dict | None = None,
     ) -> None:
         """
         Initializes a GraphPattern with the given label, connectors, and graph.
@@ -273,6 +272,6 @@ class GraphPattern(Pattern):
         }
         copied_pattern.the_graph = nx.relabel_nodes(copied_pattern.the_graph, new_label_map)
 
-        for key, connector in copied_pattern.connectors.items():
+        for connector in copied_pattern.connectors.values():
             connector.reference_node_id = new_label_map[connector.reference_node_id]
         return copied_pattern

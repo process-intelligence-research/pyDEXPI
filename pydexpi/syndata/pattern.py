@@ -9,6 +9,7 @@ import copy
 import pickle
 from abc import ABC, abstractmethod
 from pathlib import Path
+from typing import Self
 
 
 class Connector(ABC):
@@ -33,7 +34,7 @@ class Connector(ABC):
         has been connected or deactivated.
     """
 
-    def __init__(self, label: str, kwinfos: dict = None) -> None:
+    def __init__(self, label: str, kwinfos: dict | None = None) -> None:
         """
         Initializes the connector object with a label and additional information
         as kwargs.
@@ -137,7 +138,6 @@ class Connector(ABC):
         bool
             True if counterpart is suitable for connection, False otherwise
         """
-        pass
 
     @abstractmethod
     def _implement_connection(self, counterpart: Connector) -> None:
@@ -156,11 +156,12 @@ class Connector(ABC):
         counterpart : Connector
             The counterpart connector instance to be connected to.
         """
-        pass
 
-    def _implement_deactivation(self) -> None:
-        """Optional abstract method executed when the connector is deactivated without connection."""
-        pass
+    def _implement_deactivation(self) -> None:  # noqa: B027
+        """Optional hook executed when the connector is deactivated without connection.
+
+        Deliberately concrete and empty: a subclass overrides it only if it needs to.
+        """
 
 
 class Pattern(ABC):
@@ -196,8 +197,8 @@ class Pattern(ABC):
         self,
         label: str,
         connectors: dict[str, Connector],
-        observer_patterns: dict[str, Pattern] = None,
-        kwinfos: dict = None,
+        observer_patterns: dict[str, Pattern] | None = None,
+        kwinfos: dict | None = None,
     ) -> None:
         self.label = label
 
@@ -311,8 +312,18 @@ class Pattern(ABC):
         the alternative connection on pattern level defined in
         _connect_via_pattern. Once the connections are completed, the
         connectors involved in the connection (`own_connector` and
-        `counterpart_connector`) are removed from the pattern. After
-        incorporation, the observers are notified to do the same.
+        `counterpart_connector`) are removed from the pattern, and every other
+        open connector of the counterpart is added to this pattern under its
+        label. After incorporation, the observers are notified to do the same.
+
+        Connector labels key `connectors`, so they must stay unique. The label
+        of `own_connector` is freed by the connection, so the counterpart may
+        bring an open connector with that same label: it takes over the key.
+        Any other clash between a remaining connector of this pattern
+        and one of the counterpart is refused with a `ValueError` before
+        anything is changed; nothing is renamed implicitly. To incorporate
+        patterns whose labels clash, relabel first, for example with
+        `ConnectorRenamingConvention`.
 
         Parameters
         ----------
@@ -329,8 +340,10 @@ class Pattern(ABC):
         ------
         ValueError
             If the connectors for the connection are not associated to the
-            respective patterns, or if the observers of the counterpart doesn't
-            match with this object's observers.
+            respective patterns, if the observers of the counterpart doesn't
+            match with this object's observers, or if an open connector of the
+            counterpart shares its label with a remaining connector of this
+            pattern other than `own_connector`.
         ValueError
             From connector arguments: If the types of the connectors are an
             invalid combination.
@@ -341,14 +354,14 @@ class Pattern(ABC):
             raise RuntimeError("Pattern is already incorporated")
 
         # Make sure that all counterpart connector keys are not already in the pattern connectors,
-        # except for the own_connector and the counterpart_connector. that are removed in this
-        # operation.
+        # except for the own_connector and the counterpart_connector, that are removed in this
+        # operation. A counterpart connector may therefore reuse the own_connector's label.
         for key, connector in counterpart.connectors.items():
             if connector == counterpart_connector:
                 continue
             if key == own_connector.label:
                 continue
-            if key in self.connectors.keys():
+            if key in self.connectors:
                 raise ValueError(f"Key {key} already in this pattern's connectors.")
 
         # Make sure that connectors are correctly associated and valid
@@ -372,13 +385,14 @@ class Pattern(ABC):
         own_connector.connect_to_counterpart(counterpart_connector)
         self._connect_via_pattern(own_connector, counterpart_connector)
 
-        # Manage connectors. Add all connectors of the counterpart that are not the
-        # counterpart_connector. Then, remove the own_connector from the pattern.
+        # Manage connectors. First remove the own_connector from the pattern, then add all
+        # connectors of the counterpart that are not the counterpart_connector. The order matters:
+        # a counterpart connector that shares the own_connector's label would otherwise be
+        # written over it and then deleted with it.
+        del self.connectors[own_connector.label]
         for key, connector in counterpart.connectors.items():
             if connector != counterpart_connector:
                 self.connectors[key] = connector
-
-        del self.connectors[own_connector.label]
 
         # Inform observers
         for tag, observer in self.observer_patterns.items():
@@ -488,10 +502,28 @@ class Pattern(ABC):
         connector : Connector
             The connector to be relabeled.
         new_label : str
-            The new label for the connector.
+            The new label for the connector. Relabelling a connector to the
+            label it already has changes nothing.
+
+        Raises
+        ------
+        ValueError
+            If the connector is not in this pattern's connectors, if another
+            connector of this pattern, or of one of its observers, already has
+            `new_label`, or if an observer has no connector with the connector's
+            current label. Nothing is changed in this pattern or its observers in
+            any of these cases.
         """
-        # Change label of the connector
+        if connector not in self.connectors.values():
+            raise ValueError("Connector argument not in this patterns connectors")
         old_label = connector.label
+        if new_label == old_label:
+            # Writing and then deleting the same key would drop the connector.
+            return
+        # Check the whole observer tree first, so a refusal leaves everything as it was.
+        self._check_relabel(old_label, new_label)
+
+        # Change label of the connector
         connector.label = new_label
         self.connectors[new_label] = connector
         del self.connectors[old_label]
@@ -501,29 +533,51 @@ class Pattern(ABC):
             observer_connector = observer.connectors[old_label]
             observer.relabel_connector(observer_connector, new_label)
 
-    def copy_pattern(self) -> Pattern:
+    def _check_relabel(self, old_label: str, new_label: str) -> None:
+        """Check that this pattern and all its observers can relabel `old_label`.
+
+        Parameters
+        ----------
+        old_label : str
+            The label of the connector to be relabelled.
+        new_label : str
+            The label the connector is to receive.
+
+        Raises
+        ------
+        ValueError
+            If this pattern or an observer, at any depth, has no connector labelled
+            `old_label`, or already has a connector labelled `new_label`.
+        """
+        if old_label not in self.connectors:
+            raise ValueError(f"Key {old_label} not in this pattern's connectors.")
+        if new_label in self.connectors:
+            raise ValueError(f"Key {new_label} already in this pattern's connectors.")
+        for observer in self.observer_patterns.values():
+            observer._check_relabel(old_label, new_label)
+
+    def copy_pattern(self) -> Self:
         """Make a copy of the pattern.
 
-        Copy operation to be applied when sampling and incorporating a
-        Pattern, so that the template pattern can be sampled and used
-        multple times during generation.
+        Copy operation to be applied when sampling and incorporating a Pattern, so that the
+        template pattern can be sampled and used multiple times during generation.
 
-        By default, patterns are deepcopied with copy.deepcopy, and
-        `copy_pattern()` is invoked on the observers. If more or more complex
-        operations are required for this, such as reassigning ids, the method
-        should be overridden appropriately.
+        By default, patterns are deepcopied with copy.deepcopy, and `copy_pattern()` is invoked on
+        the observers. If more or more complex operations are required for this, such as
+        reassigning ids, the method, or copy_content, should be overridden appropriately.
 
         Returns
         -------
         Pattern
-            The copied pattern"""
+            The copied pattern
+        """
         # Temporarily detach observers
         temp_observer_patterns = self.observer_patterns
         self.observer_patterns = {}
 
         # Copy pattern, but make sure to reattach observers in case of a problem
         try:
-            the_copied_pattern = copy.deepcopy(self)
+            the_copied_pattern = self._copy_content()
         finally:
             self.observer_patterns = temp_observer_patterns
 
@@ -535,6 +589,14 @@ class Pattern(ABC):
             the_copied_pattern.add_observer(observer_tag, copied_observer)
 
         return the_copied_pattern
+
+    def _copy_content(self) -> Self:
+        """Copy the content of the pattern without observers.
+
+        This method can be overridden if the copy mechanism for the pattern should change but the
+        mechanism of detatching and reattaching observers should remain the same. By default, this
+        method deepcopies the Pattern."""
+        return copy.deepcopy(self)
 
     def change_label(self, new_label: str) -> None:
         """This method updates the label of the object and notifies
@@ -641,9 +703,8 @@ class Pattern(ABC):
         counterpart : Pattern
             The counterpart pattern instance which will be incorporated.
         """
-        pass
 
-    def _connect_via_pattern(
+    def _connect_via_pattern(  # noqa: B027  -- optional hook, deliberately concrete
         self,
         connector: Connector,
         counterpart_connector: Connector,
@@ -660,4 +721,3 @@ class Pattern(ABC):
         counterpart_connector : Connector
             The connector instance that should be connected to connector.
         """
-        pass

@@ -14,10 +14,10 @@ class MockStep:
     def __init__(
         self,
         step_type: str,
-        own_connector: str = None,
-        next_pattern: str = None,
-        next_connector: str = None,
-        sampled_distribution_name: str = None,
+        own_connector: str | None = None,
+        next_pattern: str | None = None,
+        next_connector: str | None = None,
+        sampled_distribution_name: str | None = None,
     ):
         """Initialize the mock step."""
         self.step_type = step_type

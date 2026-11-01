@@ -1,9 +1,10 @@
-import copy
+import logging
 
 import pytest
 
-from pydexpi.dexpi_classes import piping
+from pydexpi.pydexpi_classes.plant import piping
 from pydexpi.toolkits import piping_toolkit as pt
+from pydexpi.toolkits.model_toolkit import clone_model
 
 
 def test_segment_ends_in_connection(simple_pns_factory):
@@ -32,7 +33,7 @@ def test_connect_piping_network_segment(simple_pns_factory):
     check"""
     segment = simple_pns_factory()
     new_destination_1 = piping.BallValve(nodes=[piping.PipingNode() for i in range(2)])
-    new_destination_2 = copy.deepcopy(new_destination_1)
+    new_destination_2 = clone_model(new_destination_1)
     # Cant reconnect segment that ends in an Item
     with pytest.raises(ValueError):
         pt.connect_piping_network_segment(segment, new_destination_1, connector_node_index=0)
@@ -67,273 +68,6 @@ def test_connect_piping_network_segment(simple_pns_factory):
     assert pt.piping_network_segment_validity_check(segment)[0] == pt.PipingValidityCode.VALID
 
 
-def test_construct_new_segment():
-    """Construct simple piping network segment with three pipes and valves and
-    see if some of the connections are implemented correctly.
-
-    """
-    valves = [piping.BallValve(nodes=[piping.PipingNode() for i in range(2)]) for j in range(3)]
-    pipes = [piping.Pipe() for i in range(3)]
-    segment = pt.construct_new_segment(
-        valves,
-        pipes,
-        target_connector_item=valves[-1],
-        target_connector_node_index=1,
-    )
-    valves_use_items = [
-        piping.BallValve(nodes=[piping.PipingNode() for i in range(2)]) for j in range(3)
-    ]
-    pipes_use_items = [piping.Pipe() for i in range(3)]
-    segment_use_items = pt.construct_new_segment(
-        valves_use_items,
-        pipes_use_items,
-        target_connector_item=valves_use_items[-1],
-        connectivity_convention=pt.PipingConnectionConvention.USE_ITEMS,
-    )
-    # See if the second pipe has the right destination
-    assert segment.connections[1].targetItem == segment.items[1]
-    assert segment.connections[1].targetNode == segment.items[1].nodes[0]
-    # See if the second pipe has the right source
-    assert segment_use_items.connections[1].sourceItem == segment_use_items.items[0]
-    assert segment_use_items.connections[1].sourceNode is None
-    # See if the final pipe has the right destination
-    assert segment.connections[-1].targetItem == segment.items[-1]
-    assert segment.connections[-1].targetNode == segment.items[-1].nodes[0]
-    assert segment_use_items.connections[-1].targetItem == segment_use_items.items[-1]
-    assert segment_use_items.connections[-1].targetNode is None
-
-    # See if the segment references the right object as destination
-    assert segment.targetItem == valves[-1]
-    assert segment.targetNode == valves[-1].nodes[1]
-    assert segment_use_items.targetItem == valves_use_items[-1]
-    assert segment_use_items.targetNode is None
-
-
-def test_construct_new_segment_already_connected():
-    """Test constructing a new segment with items that are already connected."""
-    # Create test components
-    valves = [piping.BallValve(nodes=[piping.PipingNode() for i in range(2)]) for j in range(3)]
-    pipes = [piping.Pipe() for i in range(3)]
-
-    # Pre-connect components using nodes
-    pipes[0].sourceItem = valves[0]
-    pipes[0].sourceNode = valves[0].nodes[1]
-    pipes[0].targetItem = valves[1]
-    pipes[0].targetNode = valves[1].nodes[0]
-
-    pipes[1].sourceItem = valves[1]
-    pipes[1].sourceNode = valves[1].nodes[1]
-    pipes[1].targetItem = valves[2]
-    pipes[1].targetNode = valves[2].nodes[0]
-
-    # Test with USE_NODES convention
-    segment = pt.construct_new_segment_already_connected(
-        valves,
-        pipes[:2],  # Only use first two pipes
-        target_connector_item=valves[-1],
-        target_connector_node_index=1,
-    )
-
-    # Verify connections are preserved
-    assert segment.connections[0].sourceItem == valves[0]
-    assert segment.connections[0].sourceNode == valves[0].nodes[1]
-    assert segment.connections[0].targetItem == valves[1]
-    assert segment.connections[0].targetNode == valves[1].nodes[0]
-
-    assert segment.connections[1].sourceItem == valves[1]
-    assert segment.connections[1].sourceNode == valves[1].nodes[1]
-    assert segment.connections[1].targetItem == valves[2]
-    assert segment.connections[1].targetNode == valves[2].nodes[0]
-
-    # Test with USE_ITEMS convention
-    valves_use_items = [piping.BallValve() for j in range(3)]
-    pipes_use_items = [piping.Pipe() for i in range(3)]
-
-    # Pre-connect components without nodes
-    pipes_use_items[0].sourceItem = valves_use_items[0]
-    pipes_use_items[0].targetItem = valves_use_items[1]
-
-    pipes_use_items[1].sourceItem = valves_use_items[1]
-    pipes_use_items[1].targetItem = valves_use_items[2]
-
-    segment_use_items = pt.construct_new_segment_already_connected(
-        valves_use_items,
-        pipes_use_items[:2],
-        target_connector_item=valves_use_items[-1],
-        connectivity_convention=pt.PipingConnectionConvention.USE_ITEMS,
-    )
-
-    # Verify USE_ITEMS connections
-    assert segment_use_items.connections[0].sourceItem == valves_use_items[0]
-    assert segment_use_items.connections[0].sourceNode is None
-    assert segment_use_items.connections[0].targetItem == valves_use_items[1]
-    assert segment_use_items.connections[0].targetNode is None
-
-    # Test error cases
-    # Case 1: Disconnected items
-    bad_pipes = copy.deepcopy(pipes[:2])
-    bad_pipes[1].targetItem = None
-    with pytest.raises(ValueError):
-        pt.construct_new_segment_already_connected(
-            valves,
-            bad_pipes,
-            target_connector_item=valves[-1],
-        )
-
-    # Case 2: Wrong connection order
-    bad_pipes = copy.deepcopy(pipes[:2])
-    bad_pipes[0].sourceItem = valves[1]
-    bad_pipes[0].targetItem = valves[2]
-    with pytest.raises(ValueError):
-        pt.construct_new_segment_already_connected(
-            valves,
-            bad_pipes,
-            target_connector_item=valves[-1],
-        )
-
-
-def test_insert_item_to_segment(simple_pns_factory):
-    """Test inserting an item to a simple piping network segment"""
-    segment = simple_pns_factory()
-    # Insert an item into an empty segment
-    new_item = piping.BallValve(nodes=[piping.PipingNode() for i in range(2)])
-    new_connection = piping.Pipe()
-    the_segment = piping.PipingNetworkSegment()
-    pt.insert_item_to_segment(
-        the_segment,
-        0,
-        new_item,
-        new_connection,
-        item_target_node_index=0,
-        item_source_node_index=1,
-        insert_before=True,
-    )
-    assert pt.piping_network_segment_validity_check(the_segment)[0] == pt.PipingValidityCode.VALID
-    new_item = piping.FlowInPipeOffPageConnector()
-    new_connection = piping.Pipe()
-    the_segment = piping.PipingNetworkSegment()
-    pt.insert_item_to_segment(the_segment, 0, new_item, new_connection, insert_before=True)
-    assert pt.piping_network_segment_validity_check(the_segment)[0] == pt.PipingValidityCode.VALID
-    new_item = piping.FlowInPipeOffPageConnector()
-    # Insert an item into a segment with just one item
-    new_item = piping.BallValve(nodes=[piping.PipingNode() for i in range(2)])
-    new_connection = piping.Pipe()
-    the_segment = piping.PipingNetworkSegment()
-    pt.append_item_to_unconnected_segment(the_segment, piping.BallValve())
-    pt.insert_item_to_segment(
-        the_segment,
-        0,
-        new_item,
-        new_connection,
-        item_target_node_index=0,
-        item_source_node_index=1,
-        insert_before=True,
-    )
-    assert pt.piping_network_segment_validity_check(the_segment)[0] == pt.PipingValidityCode.VALID
-    # Insert an item into a segment with just one connection
-    new_item = piping.BallValve(nodes=[piping.PipingNode() for i in range(2)])
-    new_connection = piping.Pipe()
-    the_segment = piping.PipingNetworkSegment()
-    pt.append_connection_to_unconnected_segment(the_segment, piping.Pipe())
-    pt.insert_item_to_segment(
-        the_segment,
-        0,
-        new_item,
-        new_connection,
-        item_target_node_index=0,
-        item_source_node_index=1,
-    )
-    assert pt.piping_network_segment_validity_check(the_segment)[0] == pt.PipingValidityCode.VALID
-    # Try inserting after a connection not yet in the segment
-    with pytest.raises(ValueError):
-        pt.insert_item_to_segment(
-            segment,
-            copy.deepcopy(new_item),
-            new_item,
-            new_connection,
-            item_target_node_index=0,
-            item_source_node_index=1,
-        )
-    # Try inserting in some different positions
-    pt.insert_item_to_segment(
-        segment,
-        1,
-        new_item,
-        new_connection,
-        item_target_node_index=0,
-        item_source_node_index=1,
-        insert_before=True,
-    )
-    assert pt.piping_network_segment_validity_check(segment)[0] == pt.PipingValidityCode.VALID
-    pt.insert_item_to_segment(segment, -2, copy.deepcopy(new_item), copy.deepcopy(new_connection))
-    assert pt.piping_network_segment_validity_check(segment)[0] == pt.PipingValidityCode.VALID
-    pt.insert_item_to_segment(
-        segment,
-        new_item,
-        copy.deepcopy(new_item),
-        copy.deepcopy(new_connection),
-        item_target_node_index=0,
-        item_source_node_index=1,
-    )
-    assert pt.piping_network_segment_validity_check(segment)[0] == pt.PipingValidityCode.VALID
-    # Try adding objects that are already part of the segment
-    with pytest.raises(ValueError):
-        pt.insert_item_to_segment(
-            segment,
-            1,
-            new_item,
-            new_connection,
-            item_target_node_index=0,
-            item_source_node_index=1,
-        )
-    # Try adding items to some invalid segments
-    invalid_segment = simple_pns_factory()
-    del invalid_segment.connections[1]
-    new_item = piping.BallValve()
-    new_connection = piping.Pipe()
-    with pytest.raises(pt.DexpiCorruptPipingSegmentException):
-        pt.insert_item_to_segment(invalid_segment, 1, new_item, new_connection, insert_before=True)
-
-
-def test_append_item_to_unconnected_segment(simple_pns_factory):
-    """Test appending an item to a simple piping network segment"""
-    segment = simple_pns_factory()
-    # Append an item to an empty segment
-    new_item = piping.BallValve(nodes=[piping.PipingNode() for i in range(2)])
-    new_segment = piping.PipingNetworkSegment()
-    pt.append_item_to_unconnected_segment(new_segment, new_item, 1)
-    assert pt.piping_network_segment_validity_check(segment)[0] == pt.PipingValidityCode.VALID
-    # Try appending an internal item, which is not allowed
-    with pytest.raises(ValueError):
-        pt.append_item_to_unconnected_segment(segment, segment.items[0], 1, insert_before=True)
-    # Try appending a pipe at an end that already has a pipe
-    new_item = piping.BallValve(nodes=[piping.PipingNode() for i in range(2)])
-    with pytest.raises(ValueError):
-        pt.append_item_to_unconnected_segment(segment, new_item, 0)
-    # Append an item normally and see if the resulting segment is valid
-    pt.append_item_to_unconnected_segment(segment, new_item, 1, 0, insert_before=True)
-    assert pt.piping_network_segment_validity_check(segment)[0] == pt.PipingValidityCode.VALID
-
-
-def test_append_connection_to_unconnected_segment(simple_pns_factory):
-    """Test appending a connection to a simple piping network segment"""
-    segment = simple_pns_factory()
-    # Append a connection to an empty segment
-    new_connection = piping.Pipe()
-    new_segment = piping.PipingNetworkSegment()
-    pt.append_connection_to_unconnected_segment(new_segment, new_connection, 1)
-    assert pt.piping_network_segment_validity_check(segment)[0] == pt.PipingValidityCode.VALID
-    # Try appending an internal connection, which is not allowed
-    with pytest.raises(ValueError):
-        pt.append_connection_to_unconnected_segment(segment, segment.connections[0], 1)
-    # Try appending a pipe at an end that already has a pipe
-    with pytest.raises(ValueError):
-        pt.append_connection_to_unconnected_segment(segment, piping.Pipe(), 0, insert_before=True)
-    # Append a pipe normally and see if the resulting segment is valid
-    pt.append_connection_to_unconnected_segment(segment, piping.Pipe(), 1)
-    assert pt.piping_network_segment_validity_check(segment)[0] == pt.PipingValidityCode.VALID
-
-
 def test_find_final_connection(simple_pns_factory):
     """Test if the final (first) connection can be found on the simple pns"""
     segment = simple_pns_factory()
@@ -349,10 +83,10 @@ def test_find_final_connection(simple_pns_factory):
         pt.find_final_connection(segment)
 
 
-def test_get_unconnected_piping_segments(simple_conceptual_model_factory):
+def test_get_unconnected_piping_segments(simple_plant_model_factory):
     """Construct a simple Conceptual model and see if unconnected connections
     are identified"""
-    model = simple_conceptual_model_factory()
+    model = simple_plant_model_factory()
     outlets = pt.get_unconnected_piping_segments(model)
     inlets = pt.get_unconnected_piping_segments(model, as_source=True)
     assert len(outlets) == 1
@@ -470,10 +204,7 @@ def test_traverse_items_and_connections():
 
     # Case 3: A little more complex end condition
     def end_condition(x):
-        if isinstance(x, piping.PipingConnection):
-            if x.targetItem not in items:
-                return True
-        return False
+        return bool(isinstance(x, piping.PipingConnection) and x.targetItem not in items)
 
     traversal = pt.traverse_items_and_connections(items, connections, connections[0], end_condition)
     assert traversal == [
@@ -517,7 +248,7 @@ def test_traverse_items_and_connections():
         list(pt.traverse_items_and_connections(items, connections, connections[0], lambda x: False))
 
     # Case 5: Disconnected items
-    bad_connections = copy.deepcopy(connections)
+    bad_connections = [clone_model(conn) for conn in connections]
     bad_connections[2].targetItem = None
     with pytest.raises(pt.PipingTraversalException):
         list(
@@ -527,7 +258,7 @@ def test_traverse_items_and_connections():
         )
 
     # Case 6: Loop in connections
-    loop_connections = copy.deepcopy(connections)
+    loop_connections = [clone_model(conn) for conn in connections]
     loop_connections[3].targetItem = items[0]
     loop_connections[3].targetNode = items[0].nodes[0]
     with pytest.raises(pt.PipingTraversalException):
@@ -538,7 +269,7 @@ def test_traverse_items_and_connections():
         )
 
     # Case 7: Multiple paths to same destination
-    fork_connections = copy.deepcopy(connections)
+    fork_connections = [clone_model(conn) for conn in connections]
     fork_connections[3].targetItem = items[2]
     fork_connections[3].targetNode = items[2].nodes[0]
     with pytest.raises(pt.PipingTraversalException):
@@ -628,28 +359,36 @@ def test_sort_connected_items_and_connections():
         pt.sort_connected_items_and_connections(items, loop_connections)
 
 
-def test_sort_segment_connections_and_items(simple_pns_factory):
-    """Test sorting connections and items within a piping network segment."""
-    shuffled_pns = simple_pns_factory()
+def test_sort_connected_items_and_connections_scales_to_a_long_segment():
+    """A long segment sorts into exactly the order it was built in.
 
-    # Shuffle the lists (but keep the connections valid)
-    original_items = copy.copy(shuffled_pns.items)
-    original_connections = copy.copy(shuffled_pns.connections)
+    This guards the *correctness* of the identity rewrite at a length the rest of the
+    suite never reaches: the fixtures use three items, and the largest segment in the
+    whole vendored DEXPI corpus has four. Sorting 200 is what would expose an ordering
+    or start/end-element bug that a three-item chain cannot.
 
-    if len(shuffled_pns.items) > 1:
-        shuffled_pns.items.reverse()
-    if len(shuffled_pns.connections) > 1:
-        shuffled_pns.connections.reverse()
+    It is deliberately **not** a performance regression test, and would not act as one:
+    the old quadratic implementation also passes it, in about 0.4 s. Asserting a
+    wall-clock bound instead would be flaky in CI, so the complexity claim is measured
+    in the PR body rather than pinned here.
+    """
+    length = 200
+    items = [piping.BallValve(nodes=[piping.PipingNode() for _ in range(2)]) for _ in range(length)]
+    connections = [
+        piping.Pipe(
+            sourceItem=items[index],
+            sourceNode=items[index].nodes[1],
+            targetItem=items[index + 1],
+            targetNode=items[index + 1].nodes[0],
+        )
+        for index in range(length - 1)
+    ]
 
-    # Sort the segment
-    pt.sort_segment_items_and_connections(shuffled_pns)
+    sorted_items, sorted_connections = pt.sort_connected_items_and_connections(items, connections)
 
-    # Check if items and connections are in the original order
-    assert shuffled_pns.items == original_items
-    assert shuffled_pns.connections == original_connections
-
-    # Verify that the segment is still valid after sorting
-    assert pt.piping_network_segment_validity_check(shuffled_pns)[0] == pt.PipingValidityCode.VALID
+    # Identity, so a field-equal twin could not stand in for the object itself.
+    assert [id(item) for item in sorted_items] == [id(item) for item in items]
+    assert [id(con) for con in sorted_connections] == [id(con) for con in connections]
 
 
 def test_piping_network_segment_validity_check(simple_pns_factory):
@@ -719,43 +458,69 @@ def test_piping_network_segment_validity_check(simple_pns_factory):
     assert check_pns(simple_pns_factory())[0] == pt.PipingValidityCode.VALID
 
 
-def test_add_system_attributes_to_segment_sets_missing_values():
-    # System has attributes, segments have same attributes set to None
-    attrs = {"fluidCode": "W", "insulationType": "test", "pipingClassCode": "123"}
-    system = piping.PipingNetworkSystem(
-        **attrs, segments=[piping.PipingNetworkSegment() for _ in range(2)]
-    )
-    # Segments start with None
-    for segment in system.segments:
-        for k in attrs:
-            assert getattr(segment, k) is None
-    # Call function
-    pt.add_system_attributes_to_segment(system)
-    # After call, segments should have system values
-    for segment in system.segments:
-        for k, v in attrs.items():
-            assert getattr(segment, k) == v
+def _branching_network():
+    """A network whose only branch point is a PipeTee with two dead-end outlets."""
+    items = [piping.BallValve(nodes=[piping.PipingNode() for _ in range(2)]) for _ in range(2)]
+    connections = [piping.Pipe() for _ in range(5)]
+    items.append(piping.PipeTee(nodes=[piping.PipingNode() for _ in range(3)]))
+
+    connections[0].targetItem = items[0]
+    connections[0].targetNode = items[0].nodes[0]
+
+    connections[1].sourceItem = items[0]
+    connections[1].sourceNode = items[0].nodes[1]
+    connections[1].targetItem = items[1]
+    connections[1].targetNode = items[1].nodes[0]
+
+    connections[2].sourceItem = items[1]
+    connections[2].sourceNode = items[1].nodes[1]
+    connections[2].targetItem = items[2]
+    connections[2].targetNode = items[2].nodes[0]
+
+    # The two branches out of the tee, neither of which leads anywhere.
+    connections[3].sourceItem = items[2]
+    connections[3].sourceNode = items[2].nodes[1]
+    connections[4].sourceItem = items[2]
+    connections[4].sourceNode = items[2].nodes[2]
+
+    return items, connections
 
 
-def test_add_system_attributes_to_segment_does_not_override_existing():
-    attrs = {"fluidCode": "W", "insulationType": "test"}
-    system = piping.PipingNetworkSystem(
-        **attrs, segments=[piping.PipingNetworkSegment() for _ in range(2)]
-    )
-    # Set one segment attribute to a value
-    system.segments[0].fluidCode = "X"
-    pt.add_system_attributes_to_segment(system)
-    # Should not override existing value
-    assert system.segments[0].fluidCode == "X"
-    # Should set missing values
-    assert system.segments[0].insulationType == "test"
-    assert system.segments[1].fluidCode == "W"
-    assert system.segments[1].insulationType == "test"
+class TestFailedBranchDiagnostics:
+    """Why each branch was rejected must survive the traversal that discards it.
 
+    `traverse_items_and_connections` tries each branch out of a fitting and swallows the
+    PipingTraversalException from every one that fails, then raises a single generic error.
+    Without the DEBUG records the only explanation of the failure is destroyed, and the
+    caller is told "no valid branch found" with nothing about what was attempted.
+    """
 
-def test_add_system_attributes_to_segment_empty_segments():
-    attrs = {"fluidCode": "W"}
-    system = piping.PipingNetworkSystem(**attrs)
-    # Should not raise, should return system unchanged
-    result = pt.add_system_attributes_to_segment(system)
-    assert result is system
+    def test_error_message_reports_how_many_branches_were_tried(self):
+        """The exception itself carries the count and points at DEBUG for the detail."""
+        items, connections = _branching_network()
+
+        with pytest.raises(pt.PipingTraversalException) as excinfo:
+            pt.traverse_items_and_connections(items, connections, connections[0], lambda x: False)
+
+        message = str(excinfo.value)
+        assert "No valid branch found" in message
+        assert "2 branch(es) were tried and rejected" in message
+        assert "DEBUG" in message
+
+    def test_each_rejected_branch_is_logged_at_debug(self, caplog):
+        """One DEBUG record per rejected branch, and nothing louder."""
+        items, connections = _branching_network()
+
+        with (
+            caplog.at_level(logging.DEBUG, logger="pydexpi"),
+            pytest.raises(pt.PipingTraversalException),
+        ):
+            pt.traverse_items_and_connections(items, connections, connections[0], lambda x: False)
+
+        records = [r for r in caplog.records if r.name.startswith("pydexpi")]
+
+        # Nothing a consuming application would see at its default level.
+        assert [r for r in records if r.levelno >= logging.WARNING] == []
+
+        rejected = [r for r in records if "rejected" in r.getMessage()]
+        assert len(rejected) == 2

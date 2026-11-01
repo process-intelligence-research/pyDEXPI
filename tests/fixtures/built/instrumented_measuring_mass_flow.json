@@ -1,0 +1,667 @@
+{
+    "dexpiVersion": "2.0.1",
+    "id": "id_7d0a50031a5844acbf7d8f40078e230b",
+    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/EngineeringModel",
+    "composition": {
+        "conceptualModel": {
+            "id": "id_8feca4f309314f94b4b7f8413dbddde9",
+            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ProcessModel",
+            "composition": {
+                "metaData": {
+                    "id": "id_3662a90c8aeb42458781563255760e06",
+                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MetaData",
+                    "data": {
+                        "lastModificationDateRepresentation": "2026-01-01",
+                        "projectName": "BFD"
+                    }
+                },
+                "roles": [
+                    {
+                        "id": "id_6818c7679fab48c190f49025f77e4233",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Role",
+                        "data": {
+                            "name": "Product"
+                        }
+                    },
+                    {
+                        "id": "id_77aeb2f5e1b842ca9eb5d09003bbec83",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Role",
+                        "data": {
+                            "name": "Feed"
+                        }
+                    },
+                    {
+                        "id": "id_1d0e7ee413fe4d218587132e9446749b",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Role",
+                        "data": {
+                            "name": "TopProduct"
+                        }
+                    },
+                    {
+                        "id": "id_e548cfee192343698f4568cacd2ddb8b",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Role",
+                        "data": {
+                            "name": "Inlet"
+                        }
+                    },
+                    {
+                        "id": "id_09714a119e6c4b1ea30516a837137b19",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Role",
+                        "data": {
+                            "name": "Output"
+                        }
+                    },
+                    {
+                        "id": "id_c4a4f567394b4cfd9882240676ba5ecb",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Role",
+                        "data": {
+                            "name": "Input"
+                        }
+                    }
+                ],
+                "instrumentationSystemActivities": [
+                    {
+                        "id": "id_c2f67f20f329448db0958e96135f55cb",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/InstrumentationSystemActivity",
+                        "composition": {
+                            "instrumentationActivities": [
+                                {
+                                    "id": "id_6dfbbe5df1e3465b9021996c06128407",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MeasuringProcessVariable",
+                                    "composition": {
+                                        "informationPorts": [
+                                            {
+                                                "id": "id_bff400df45204cb8bc61417cec0b2536",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/InformationPort",
+                                                "reference": {
+                                                    "performedRoles": [
+                                                        "id_09714a119e6c4b1ea30516a837137b19"
+                                                    ],
+                                                    "connectorReference": "id_33be39bc5fc442b8840afa214ceb7d7f"
+                                                },
+                                                "data": {
+                                                    "identifier": "TI-101-Output",
+                                                    "nominalDirection": {
+                                                        "__enum__": "PortDirection",
+                                                        "name": "OUTLET"
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "reference": {
+                                        "measuredVariableReference": "id_1b77a447c30549ce8dbdb9d70d423996",
+                                        "processStepReference": "id_4f0cc20d31b94af99367ebd938360029"
+                                    },
+                                    "data": {
+                                        "description": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MultiLanguageString",
+                                            "data": {
+                                                "singleLanguageStrings": [
+                                                    {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/SingleLanguageString",
+                                                        "data": {
+                                                            "language": "en",
+                                                            "value": "Reactor temperature"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "identifier": "TI-101",
+                                        "label": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Undefined"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "id_5362c25ff01a4e0f85395c9e7a12c192",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ControllingProcessVariable",
+                                    "composition": {
+                                        "informationPorts": [
+                                            {
+                                                "id": "id_2fb6cf9fc5f34022ae1c6398995ba4fa",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/InformationPort",
+                                                "reference": {
+                                                    "performedRoles": [
+                                                        "id_c4a4f567394b4cfd9882240676ba5ecb"
+                                                    ],
+                                                    "connectorReference": "id_33be39bc5fc442b8840afa214ceb7d7f"
+                                                },
+                                                "data": {
+                                                    "identifier": "TC-101-Input",
+                                                    "nominalDirection": {
+                                                        "__enum__": "PortDirection",
+                                                        "name": "INLET"
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "id": "id_70ee01bf134a4661a2da2fea7d3270b6",
+                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/InformationPort",
+                                                "reference": {
+                                                    "performedRoles": [
+                                                        "id_09714a119e6c4b1ea30516a837137b19"
+                                                    ],
+                                                    "connectorReference": "id_fbed3b96e22c42fcbf819c3010dd8be5"
+                                                },
+                                                "data": {
+                                                    "identifier": "TC-101-Output",
+                                                    "nominalDirection": {
+                                                        "__enum__": "PortDirection",
+                                                        "name": "OUTLET"
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "data": {
+                                        "description": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MultiLanguageString",
+                                            "data": {
+                                                "singleLanguageStrings": [
+                                                    {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/SingleLanguageString",
+                                                        "data": {
+                                                            "language": "en",
+                                                            "value": "Reactor temperature controller"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "identifier": "TC-101",
+                                        "label": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Undefined"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "description": {
+                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MultiLanguageString",
+                                "data": {
+                                    "singleLanguageStrings": [
+                                        {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/SingleLanguageString",
+                                            "data": {
+                                                "language": "en",
+                                                "value": "Reactor temperature control"
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                            "identifier": "TIC-101",
+                            "label": "TIC-101"
+                        }
+                    }
+                ],
+                "listsOfMaterialComponents": [
+                    {
+                        "id": "id_129f6bd261d04ab7976cf790aa4a798d",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ListOfMaterialComponents",
+                        "reference": {
+                            "component": [
+                                "id_aa415248e6af40dab13b2792db188439",
+                                "id_3d4f406768e64c2f93d337b3a207ed3f"
+                            ]
+                        }
+                    }
+                ],
+                "materialComponents": [
+                    {
+                        "id": "id_aa415248e6af40dab13b2792db188439",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PureMaterialComponent",
+                        "data": {
+                            "identifier": "H2O",
+                            "label": "Water",
+                            "chEBI_identifier": "CHEBI:15377"
+                        }
+                    },
+                    {
+                        "id": "id_3d4f406768e64c2f93d337b3a207ed3f",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PureMaterialComponent",
+                        "data": {
+                            "identifier": "EtOH",
+                            "label": "Ethanol",
+                            "chEBI_identifier": "CHEBI:16236"
+                        }
+                    },
+                    {
+                        "id": "id_400a2a82a9114284a98da2b2b4135aea",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PureMaterialComponent",
+                        "data": {
+                            "identifier": "MeOH",
+                            "label": "Methanol",
+                            "chEBI_identifier": "CHEBI:17790"
+                        }
+                    }
+                ],
+                "materialStates": [
+                    {
+                        "id": "id_d458e874b1df42bc9000581db7d8efd3",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialState",
+                        "composition": {
+                            "phases": [
+                                {
+                                    "id": "id_715441b163e444f78b7d46d37bd3f647",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialStateType",
+                                    "composition": {
+                                        "composition": {
+                                            "id": "id_da73d5a978604bc6b3c98801938c3f0c",
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Composition",
+                                            "composition": {
+                                                "moleFractions": [
+                                                    {
+                                                        "id": "id_c57a430494ba4e059c50d7867939590b",
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/QualifiedValue",
+                                                        "data": {
+                                                            "value": {
+                                                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PhysicalQuantityVector",
+                                                                "data": {
+                                                                    "unit": {
+                                                                        "__enum__": "RatioUnit",
+                                                                        "name": "FRACTION"
+                                                                    },
+                                                                    "values": [
+                                                                        0.8,
+                                                                        0.2
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "data": {
+                                        "description": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MultiLanguageString",
+                                            "data": {
+                                                "singleLanguageStrings": [
+                                                    {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/SingleLanguageString",
+                                                        "data": {
+                                                            "language": "en",
+                                                            "value": "Liquid of the reactor effluent"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "identifier": "Liquid",
+                                        "label": "Liquid"
+                                    }
+                                }
+                            ],
+                            "state": {
+                                "id": "id_1004aa81301240deabc6149872b9e617",
+                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialStateType",
+                                "composition": {
+                                    "composition": {
+                                        "id": "id_a54e43f572bc458084cb89c037ccbca8",
+                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Composition",
+                                        "composition": {
+                                            "moleFractions": [
+                                                {
+                                                    "id": "id_ad59542ecb6b45fb912e112dc06320c1",
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/QualifiedValue",
+                                                    "data": {
+                                                        "value": {
+                                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PhysicalQuantityVector",
+                                                            "data": {
+                                                                "unit": {
+                                                                    "__enum__": "RatioUnit",
+                                                                    "name": "FRACTION"
+                                                                },
+                                                                "values": [
+                                                                    0.8,
+                                                                    0.2
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                "data": {
+                                    "description": {
+                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MultiLanguageString",
+                                        "data": {
+                                            "singleLanguageStrings": [
+                                                {
+                                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/SingleLanguageString",
+                                                    "data": {
+                                                        "language": "en",
+                                                        "value": "Overall of the reactor effluent"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "identifier": "Overall",
+                                    "label": "Overall"
+                                }
+                            }
+                        },
+                        "data": {
+                            "description": "The reactor effluent",
+                            "identifier": "MS-1",
+                            "label": "Effluent"
+                        }
+                    }
+                ],
+                "materialTemplates": [
+                    {
+                        "id": "id_383d84c84578471badf42db734932209",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialTemplate",
+                        "reference": {
+                            "listOfComponents": "id_129f6bd261d04ab7976cf790aa4a798d"
+                        },
+                        "data": {
+                            "description": {
+                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MultiLanguageString",
+                                "data": {
+                                    "singleLanguageStrings": [
+                                        {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/SingleLanguageString",
+                                            "data": {
+                                                "language": "en",
+                                                "value": "Water and ethanol"
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                            "identifier": "MT-1",
+                            "label": "Water/ethanol",
+                            "numberOfMaterialComponents": 2,
+                            "numberOfPhases": 1
+                        }
+                    }
+                ],
+                "processConnections": [
+                    {
+                        "id": "id_c8393bb313464748b81597478186ce0f",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stream",
+                        "composition": {
+                            "massFlow": [
+                                {
+                                    "id": "id_1b77a447c30549ce8dbdb9d70d423996",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/QualifiedValue",
+                                    "data": {
+                                        "value": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PhysicalQuantity",
+                                            "data": {
+                                                "unit": {
+                                                    "__enum__": "MassFlowRateUnit",
+                                                    "name": "KILOGRAMPERHOUR"
+                                                },
+                                                "value": 100.0
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "reference": {
+                            "source": "id_97a1e2feb4ba470db7ec3eebbf172ad9",
+                            "target": "id_ba3296d87f9a4a62b3781f165f267c42",
+                            "materialStateReference": "id_d458e874b1df42bc9000581db7d8efd3",
+                            "materialTemplateReference": "id_383d84c84578471badf42db734932209"
+                        },
+                        "data": {
+                            "identifier": "F-1",
+                            "label": "Reactor effluent"
+                        }
+                    },
+                    {
+                        "id": "id_c9f9a6622985417ca3bc9c2b4d2d65ad",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stream",
+                        "reference": {
+                            "source": "id_0c04cc9e26434615929ac9c341fb8e47",
+                            "target": "id_21ac1a263fbd434c90fb99e044209e57"
+                        },
+                        "data": {
+                            "identifier": "F-2",
+                            "label": "Separator product"
+                        }
+                    },
+                    {
+                        "id": "id_33be39bc5fc442b8840afa214ceb7d7f",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/InformationFlow",
+                        "composition": {
+                            "informationValue": {
+                                "id": "id_8468c01593574fbeb5ef5b54ab0c9176",
+                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/InformationVariant",
+                                "data": {
+                                    "booleanValue": false,
+                                    "doubleValue": 0.0,
+                                    "integerValue": 0,
+                                    "variantType": {
+                                        "__enum__": "InformationVariantType",
+                                        "name": "DOUBLE"
+                                    },
+                                    "vectorSize": 1
+                                }
+                            }
+                        },
+                        "reference": {
+                            "source": "id_bff400df45204cb8bc61417cec0b2536",
+                            "target": "id_2fb6cf9fc5f34022ae1c6398995ba4fa"
+                        },
+                        "data": {
+                            "identifier": "I-101"
+                        }
+                    },
+                    {
+                        "id": "id_fbed3b96e22c42fcbf819c3010dd8be5",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/InformationFlow",
+                        "composition": {
+                            "informationValue": {
+                                "id": "id_54387a01d99f4a698e546d6e0b64ba44",
+                                "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/InformationVariant",
+                                "data": {
+                                    "booleanValue": false,
+                                    "doubleValue": 0.0,
+                                    "integerValue": 0,
+                                    "variantType": {
+                                        "__enum__": "InformationVariantType",
+                                        "name": "DOUBLE"
+                                    },
+                                    "vectorSize": 1
+                                }
+                            }
+                        },
+                        "reference": {
+                            "source": "id_70ee01bf134a4661a2da2fea7d3270b6",
+                            "target": "id_bd21033bd7ed4404b17db7b19d4d7bc4"
+                        },
+                        "data": {
+                            "identifier": "I-102"
+                        }
+                    }
+                ],
+                "processSteps": [
+                    {
+                        "id": "id_4f0cc20d31b94af99367ebd938360029",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ReactingChemicals",
+                        "composition": {
+                            "ports": [
+                                {
+                                    "id": "id_97a1e2feb4ba470db7ec3eebbf172ad9",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "id_6818c7679fab48c190f49025f77e4233"
+                                        ],
+                                        "connectorReference": "id_c8393bb313464748b81597478186ce0f"
+                                    },
+                                    "data": {
+                                        "identifier": "R-101-Product",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "OUTLET"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "id_bd21033bd7ed4404b17db7b19d4d7bc4",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/InformationPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "id_c4a4f567394b4cfd9882240676ba5ecb"
+                                        ],
+                                        "connectorReference": "id_fbed3b96e22c42fcbf819c3010dd8be5"
+                                    },
+                                    "data": {
+                                        "identifier": "R-101-Input",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "INLET"
+                                        }
+                                    }
+                                }
+                            ],
+                            "processStepDetails": [
+                                {
+                                    "id": "id_d24d8655b4c344d9aa73b55e7903bb76",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Agitating",
+                                    "data": {
+                                        "description": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MultiLanguageString",
+                                            "data": {
+                                                "singleLanguageStrings": [
+                                                    {
+                                                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/SingleLanguageString",
+                                                        "data": {
+                                                            "language": "en",
+                                                            "value": "Agitation of the reactor"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "identifier": "R-101.A",
+                                        "label": "Agitator"
+                                    }
+                                }
+                            ],
+                            "temperature": [
+                                {
+                                    "id": "id_9af0a12dea0f43078a9391280f3c9540",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/QualifiedValue",
+                                    "data": {
+                                        "value": {
+                                            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/PhysicalQuantity",
+                                            "data": {
+                                                "unit": {
+                                                    "__enum__": "TemperatureUnit",
+                                                    "name": "KELVIN"
+                                                },
+                                                "value": 350.0
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "identifier": "R-101",
+                            "label": "Reactor",
+                            "method": {
+                                "__enum__": "ReactionProcessType",
+                                "name": "TANK"
+                            }
+                        }
+                    },
+                    {
+                        "id": "id_9a88c3fe59c24bcc9d0c670cac45cea8",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Separating",
+                        "composition": {
+                            "ports": [
+                                {
+                                    "id": "id_ba3296d87f9a4a62b3781f165f267c42",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "id_77aeb2f5e1b842ca9eb5d09003bbec83"
+                                        ],
+                                        "connectorReference": "id_c8393bb313464748b81597478186ce0f"
+                                    },
+                                    "data": {
+                                        "identifier": "S-101-Feed",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "INLET"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "id_0c04cc9e26434615929ac9c341fb8e47",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "id_1d0e7ee413fe4d218587132e9446749b"
+                                        ],
+                                        "connectorReference": "id_c9f9a6622985417ca3bc9c2b4d2d65ad"
+                                    },
+                                    "data": {
+                                        "identifier": "S-101-TopProduct",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "OUTLET"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "identifier": "S-101",
+                            "label": "Separator"
+                        }
+                    },
+                    {
+                        "id": "id_7ff49bd1a5434dd7a8f5b9e7dd8605eb",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Sink",
+                        "composition": {
+                            "ports": [
+                                {
+                                    "id": "id_21ac1a263fbd434c90fb99e044209e57",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "id_e548cfee192343698f4568cacd2ddb8b"
+                                        ],
+                                        "connectorReference": "id_c9f9a6622985417ca3bc9c2b4d2d65ad"
+                                    },
+                                    "data": {
+                                        "identifier": "SNK-1-Inlet",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "INLET"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "identifier": "SNK-1",
+                            "label": "Product"
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "data": {
+        "originatingSystemName": "pyDEXPI",
+        "originatingSystemVendorName": "Process Intelligence Research, TU Delft",
+        "originatingSystemVersion": "test-fixture"
+    }
+}

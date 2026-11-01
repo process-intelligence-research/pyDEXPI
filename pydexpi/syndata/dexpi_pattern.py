@@ -3,8 +3,8 @@ the synthetic data generator on DEXPI data."""
 
 from __future__ import annotations
 
-from pydexpi.dexpi_classes import piping
-from pydexpi.dexpi_classes.dexpiModel import DexpiModel
+from pydexpi.pydexpi_classes import EngineeringModel
+from pydexpi.pydexpi_classes.plant import piping
 from pydexpi.syndata.pattern import Connector, Pattern
 from pydexpi.toolkits import model_toolkit as mt, piping_toolkit as pt
 
@@ -34,8 +34,8 @@ class BasicPipingInConnector(Connector):
         self,
         label: str,
         target_item: piping.PipingTargetItem,
-        target_node_index: int = None,
-        kwinfos: dict = None,
+        target_node_index: int | None = None,
+        kwinfos: dict | None = None,
     ) -> None:
         """
         Initializes a BasicPipingInConnector.
@@ -62,9 +62,8 @@ class BasicPipingInConnector(Connector):
         """
         if not isinstance(target_item, piping.PipingTargetItem):
             raise TypeError("Reference object must be a DEPXI PipingTargetItem")
-        if target_node_index is not None:
-            if target_node_index >= len(target_item.nodes):
-                raise IndexError("Target node index is out of range")
+        if target_node_index is not None and target_node_index >= len(target_item.nodes):
+            raise IndexError("Target node index is out of range")
         super().__init__(label, kwinfos)
         self.target_item = target_item
         self.target_node_index = target_node_index
@@ -128,7 +127,7 @@ class BasicPipingOutConnector(Connector):
         self,
         label: str,
         piping_network_segment: piping.PipingNetworkSegment,
-        kwinfos: dict = None,
+        kwinfos: dict | None = None,
     ) -> None:
         """
         Initializes a BasicPipingOutConnector.
@@ -213,7 +212,7 @@ class DexpiPattern(Pattern):
 
     Attributes
     ----------
-    dexpi_model : DexpiModel
+    dexpi_model : EngineeringModel
         The DEXPI model associated with this pattern.
     """
 
@@ -221,9 +220,9 @@ class DexpiPattern(Pattern):
         self,
         label: str,
         connectors: dict[str, Connector],
-        dexpi_model: DexpiModel,
-        observer_patterns: dict[str, Pattern] = None,
-        kwinfos: dict = None,
+        dexpi_model: EngineeringModel,
+        observer_patterns: dict[str, Pattern] | None = None,
+        kwinfos: dict | None = None,
     ) -> None:
         """
         Initializes a DexpiPattern with the given label, connectors, and DEXPI
@@ -235,7 +234,7 @@ class DexpiPattern(Pattern):
             The label for the pattern.
         connectors : dict[str, Connector]
             A list of connectors associated with this pattern.
-        dexpi_model : DexpiModel
+        dexpi_model : EngineeringModel
             The DEXPI model associated with this pattern.
         observer_patterns : dict[str, Pattern], optional
             A dictionary of observer Pattern objects. If None, no observer
@@ -284,3 +283,18 @@ class DexpiPattern(Pattern):
             raise TypeError("Counterpart must be a DexpiPattern")
         super()._implement_incorporation(counterpart)
         mt.import_model_contents_into_model(self.dexpi_model, [counterpart.dexpi_model])
+
+    def _copy_content(self) -> DexpiPattern:
+        """
+        Creates a deep copy of this DexpiPattern, including its DEXPI model.
+
+        Returns
+        -------
+        DexpiPattern
+            A deep copy of this DexpiPattern, with fresh ids for every object in its model.
+        """
+        pattern = super()._copy_content()
+
+        # Reassign ids
+        mt.reassign_ids_in_model(pattern.dexpi_model)
+        return pattern

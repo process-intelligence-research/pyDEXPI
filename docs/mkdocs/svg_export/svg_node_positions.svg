@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="116.0" height="311.0" viewBox="-10.0 -10.0 116.0 311.0">
+  <rect x="-10.0" y="-10.0" width="116.0" height="311.0" fill="#f0f0f0"/>
+  <metadata>DEXPI RepresentationGroup representing: CentrifugalPump1</metadata>
+  <g id="CentrifugalPump1" class="representation-group">
+    <g class="static">
+      <g>
+        <g id="CENTRIFUGAL_PUMP_SHAPE" transform="translate(84.00,154.00) scale(0.70,0.70)">
+          <ellipse cx="0.0" cy="-0.0" rx="7.5" ry="7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+          <polyline points="-7.5,-0.0 7.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+          <polyline points="0.0,7.5 7.5,-0.0 0.0,-7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+        </g>
+      </g>
+    </g>
+    <g class="equipmenttagnamelabel">
+      <text x="84.0" y="144.235" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="4.5" fill="rgb(0,0,0)">P4711</text>
+    </g>
+    <g class="equipmentbarlabel">
+      <polyline points="6.0,265.0 96.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>
+      <polyline points="6.0,291.0 6.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>
+      <polyline points="96.0,291.0 96.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>
+      <polyline points="66.0,291.0 66.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+      <polyline points="6.0,268.25 96.0,268.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+      <text x="6.8" y="267.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Ident</text>
+      <text x="81.0" y="267.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">P4711</text>
+      <polyline points="6.0,271.5 96.0,271.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+      <text x="6.8" y="270.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. Casing min.</text>
+      <text x="81.0" y="270.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-0.5 barg</text>
+      <polyline points="6.0,274.75 96.0,274.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+      <text x="6.8" y="273.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. Casing max.</text>
+      <text x="81.0" y="273.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">60 barg</text>
+      <polyline points="6.0,278.0 96.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+      <text x="6.8" y="277.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. Casing min.</text>
+      <text x="81.0" y="277.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-45 °C</text>
+      <polyline points="6.0,281.25 96.0,281.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+      <text x="6.8" y="280.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. Casing max.</text>
+      <text x="81.0" y="280.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">80 °C</text>
+      <polyline points="6.0,284.5 96.0,284.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+      <text x="6.8" y="283.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Capacity / Design Press. Head</text>
+      <text x="73.5" y="283.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">200 m³/h</text>
+      <text x="88.5" y="283.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">10 m</text>
+      <polyline points="6.0,287.75 96.0,287.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+      <text x="6.8" y="286.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Speed / Design Power max. Diam. Wheel</text>
+      <text x="73.5" y="286.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">600 1/min</text>
+      <text x="88.5" y="286.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">60 kW</text>
+      <polyline points="6.0,291.0 96.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>
+      <text x="6.8" y="290.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Material Case Press. Side / Material Impeller</text>
+      <text x="73.5" y="290.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4306</text>
+      <text x="88.5" y="290.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4308</text>
+      <polyline points="81.0,281.25 81.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.3" vector-effect="non-scaling-stroke"/>
+    </g>
+    <g id="Nozzle1" class="representation-group">
+      <g id="PipingNode2" class="representation-group">
+        <g class="node-position">
+          <polyline points="73.75,154.0 75.75,154.0" fill="none" stroke="rgb(0,0,0)" stroke-width="1.0" vector-effect="non-scaling-stroke"/>
+          <polyline points="74.75,153.0 74.75,155.0" fill="none" stroke="rgb(0,0,0)" stroke-width="1.0" vector-effect="non-scaling-stroke"/>
+        </g>
+      </g>
+      <g class="static">
+        <g>
+          <g id="NOZZLE_SHAPE" transform="translate(78.75,154.00) rotate(180.00) scale(0.80,0.40)">
+            <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.4" vector-effect="non-scaling-stroke"/>
+            <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.4" vector-effect="non-scaling-stroke"/>
+          </g>
+        </g>
+      </g>
+      <g class="nozzlestandardlabel">
+        <text x="75.95" y="150.64" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="3.0" fill="rgb(0,0,0)">N1</text>
+        <text x="75.95" y="156.34" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="3.0" fill="rgb(0,0,0)">80</text>
+      </g>
+      <g class="node-position">
+        <polyline points="73.75,154.0 75.75,154.0" fill="none" stroke="rgb(0,0,0)" stroke-width="1.0" vector-effect="non-scaling-stroke"/>
+        <polyline points="74.75,153.0 74.75,155.0" fill="none" stroke="rgb(0,0,0)" stroke-width="1.0" vector-effect="non-scaling-stroke"/>
+      </g>
+    </g>
+    <g id="Nozzle2" class="representation-group">
+      <g id="PipingNode3" class="representation-group">
+        <g class="node-position">
+          <polyline points="92.25,154.0 94.25,154.0" fill="none" stroke="rgb(0,0,0)" stroke-width="1.0" vector-effect="non-scaling-stroke"/>
+          <polyline points="93.25,153.0 93.25,155.0" fill="none" stroke="rgb(0,0,0)" stroke-width="1.0" vector-effect="non-scaling-stroke"/>
+        </g>
+      </g>
+      <g class="static">
+        <g>
+          <g id="NOZZLE_SHAPE" transform="translate(89.25,154.00) scale(0.80,0.40)">
+            <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.4" vector-effect="non-scaling-stroke"/>
+            <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.4" vector-effect="non-scaling-stroke"/>
+          </g>
+        </g>
+      </g>
+      <g class="nozzlestandardlabel">
+        <text x="92.05" y="150.64" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="3.0" fill="rgb(0,0,0)">N2</text>
+        <text x="92.05" y="156.34" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="3.0" fill="rgb(0,0,0)">80</text>
+      </g>
+      <g class="node-position">
+        <polyline points="92.25,154.0 94.25,154.0" fill="none" stroke="rgb(0,0,0)" stroke-width="1.0" vector-effect="non-scaling-stroke"/>
+        <polyline points="93.25,153.0 93.25,155.0" fill="none" stroke="rgb(0,0,0)" stroke-width="1.0" vector-effect="non-scaling-stroke"/>
+      </g>
+    </g>
+  </g>
+</svg>

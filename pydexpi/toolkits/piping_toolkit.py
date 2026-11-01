@@ -1,18 +1,21 @@
 """
 Dexpi Piping Toolkit
 --------------------
-This module contains functions and tools to manipulate the main piping
-concepts of a dexpi model. This includes mainly manipulations of piping network
-segments.
+This module contains functions and tools for the main piping concepts of a
+dexpi model, mainly reading and checking piping network segments.
 
 """
 
-import warnings
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Iterable
 from enum import Enum
+from typing import Any, NamedTuple
 
-from pydexpi.dexpi_classes import dexpiModel, piping
-from pydexpi.toolkits.base_model_utils import get_data_attributes
+from pydexpi.pydexpi_classes import EngineeringModel, PlantModel, PyDexpiBaseModel
+from pydexpi.pydexpi_classes.plant import piping
+from pydexpi.toolkits.model_toolkit import get_objects_referencing
+
+logger = logging.getLogger(__name__)
 
 
 class DexpiConnectionException(Exception):
@@ -21,26 +24,20 @@ class DexpiConnectionException(Exception):
     Raised if a connection or reconnection is attempted that is invalid or may cause corrupt
     segments"""
 
-    pass
-
 
 class DexpiCorruptPipingSegmentException(Exception):
     """Exception raised if a segment is encountered that violates piping network segment convention."""
 
-    pass
-
 
 class PipingTraversalException(Exception):
     """Raised if an error occurs during traversal of connected piping components/items/segments."""
-
-    pass
 
 
 class PipingValidityCode(Enum):
     """
     Enumeration of validity codes for piping related objects.
 
-    Parameters
+    Attributes
     ----------
     VALID : int = 0
     INTERNAL_VIOLATION : int = 1
@@ -64,7 +61,7 @@ class PipingConnectionConvention(Enum):
     tools where explicit assignment of source and target nodes/items becomes
     impractical.
 
-    Parameters
+    Attributes
     ----------
     IN_NODE_0_OUT_NODE_1 : int = 0
         Node with index 0 is used as main inlet, node with index one is main
@@ -221,7 +218,7 @@ def connect_piping_network_segment(
     else:
         connector_node = None
 
-    _connect_piping_connection(
+    connect_piping_connection(
         connector_item,
         last_connection,
         piping_segment,
@@ -229,717 +226,6 @@ def connect_piping_network_segment(
         as_source,
         force_reconnect,
     )
-
-
-def construct_new_segment(
-    segment_items: list[piping.PipingNetworkSegmentItem],
-    segment_connections: list[piping.PipingConnection],
-    source_connector_item: piping.PipingSourceItem | piping.PipingTargetItem = None,
-    target_connector_item: piping.PipingSourceItem | piping.PipingTargetItem = None,
-    source_connector_node_index: int = None,
-    target_connector_node_index: int = None,
-    connectivity_convention: PipingConnectionConvention = PipingConnectionConvention.IN_NODE_0_OUT_NODE_1,
-    **segment_kwargs,
-) -> piping.PipingNetworkSegment:
-    """Constructs a new segment from the segment_items and segment_connections
-    passed.
-
-    Segment items and connections need to be in the order they occurr in the
-    segment. The shape at the beginning and end of the segment is inferred by
-    the source and target object specified. If no Source is given or the source
-    is external, the segment starts with a pipe. Same pattern for target.
-    However, in this case, the lengths of the passed objects need to match
-    accordingly. Warnings printed in case the type of the source and target dont
-    match the specified convention
-
-    Parameters
-    ----------
-    segment_items : list[PipingNetworkSegmentItem]
-        The items of the segments that are to be included in order of
-        occurrence.
-    segment_connections : list[PipingConnection]
-        The connections of the segments that are to be included in order of
-        occurrence.
-    connectivity_convention : PipingConnectionConvention
-        The convention to be applied when stringing together the connections and
-        items.
-    source_connector_item : Union[PipingSourceItem, PipingTargetItem], optional
-        The item to be specified as source, can be first element of the
-        segment, in which case no first connection is assigned, by default None.
-    target_connector_item : Union[PipingSourceItem, PipingTargetItem], optional
-        The item to be specified as target, can be last element of the
-        segment, in which case no final connection is assigned, by default None.
-    source_connector_node_index : int, optional
-        The index to the node to be specified as source in the source item,
-        by default None.
-    target_connector_node_index : int, optional
-        The index to the node to be specified as target in the target item,
-        by default None.
-    **segment_kwargs:
-        The additional quargs to be passed on to the constructor of the segment.
-
-    Returns
-    -------
-    PipingNetworkSegment
-        The new piping network segment created
-
-    Raises
-    ------
-    ValueError
-        Raised if the arguments are invalid, such as if an internal item is
-        referenced as source or target or if the lengthes of the items and
-        connections dont line up with regards to the source and target passed.
-    """
-    # First, screen for invalid sources
-    invalid_sources = segment_items[1:]
-    if source_connector_item in invalid_sources:
-        msg = f"Cant assign source item to member item {source_connector_item} except the first one"
-        raise ValueError(msg)
-    invalid_targets = segment_items[:-1]
-    if target_connector_item in invalid_targets:
-        msg = f"Cant assign target item to member item {target_connector_item} except the final one"
-        raise ValueError(msg)
-
-    if connectivity_convention == PipingConnectionConvention.IN_NODE_0_OUT_NODE_1:
-        if source_connector_node_index != 0 and source_connector_item is not None:
-            warnings.warn(
-                "With convention IN_NODE_0_OUT_NODE_1, the correct source node index should be 0"
-            )
-        if target_connector_node_index != 1 and target_connector_item is not None:
-            warnings.warn(
-                "With convention IN_NODE_0_OUT_NODE_1, the correct target node index should be 1"
-            )
-
-    # Assign nodes
-    if source_connector_item is not None and source_connector_node_index is not None:
-        source_connector_node = source_connector_item.nodes[source_connector_node_index]
-    elif source_connector_node_index is not None:
-        msg = "Cannot pass a source outside connector node index without a source connector item"
-        raise ValueError(msg)
-    else:
-        source_connector_node = None
-
-    if target_connector_item is not None and target_connector_node_index is not None:
-        target_connector_node = target_connector_item.nodes[target_connector_node_index]
-    elif target_connector_node_index is not None:
-        msg = "Cannot pass a target outside connector node index without a target connector item"
-        raise ValueError(msg)
-    else:
-        target_connector_node = None
-
-    # Examine source and target connector object and append to segment kwargs.
-    # Warnings issued in case the type of the source and target dont match the
-    # specified convention
-    for type_string, outside_connector_item, outside_connector_node in zip(
-        ["source", "target"],
-        [source_connector_item, target_connector_item],
-        [source_connector_node, target_connector_node],
-    ):
-        warn = False
-
-        if outside_connector_item is not None:
-            if (
-                connectivity_convention == PipingConnectionConvention.IN_NODE_0_OUT_NODE_1
-                and outside_connector_node is None
-            ):
-                warn = True
-            kwargs_key = type_string + "Item"
-            segment_kwargs[kwargs_key] = outside_connector_item
-        if outside_connector_node is not None:
-            if connectivity_convention == PipingConnectionConvention.USE_ITEMS:
-                warn = True
-            kwargs_key = type_string + "Node"
-            segment_kwargs[kwargs_key] = outside_connector_node
-
-        if warn:
-            warnings.warn(
-                f"The {type_string} connection specified via the arguments "
-                f"violates the indicated convention "
-                f"{connectivity_convention}"
-            )
-
-    # Check if source and target are internals
-    source_is_internal = source_connector_item in segment_items
-    target_is_internal = target_connector_item in segment_items
-    if segment_items:
-        if source_is_internal and source_connector_item != segment_items[0]:
-            msg = f"Specified source {source_connector_item} in the segment, but not the first element of segment_items"
-            raise ValueError(msg)
-        if target_is_internal and target_connector_item != segment_items[-1]:
-            msg = f"Specified source {source_connector_item} in the segment, but not the first element of segment_items"
-            raise ValueError(msg)
-
-    if source_is_internal and target_is_internal:
-        if len(segment_items) != len(segment_connections) + 1:
-            msg = (
-                "With both source and target internal, the number of "
-                "items needs to be one more than the connections"
-            )
-            raise ValueError(msg)
-    elif source_is_internal ^ target_is_internal:
-        if len(segment_items) != len(segment_connections):
-            msg = (
-                "With either the source or target internal, the "
-                "number of connections needs to equal the number of items"
-            )
-            raise ValueError(msg)
-    elif (not source_is_internal) and (not target_is_internal):
-        if len(segment_items) + 1 != len(segment_connections):
-            msg = (
-                "With both source and target not internal, the number "
-                "of items needs to be one less than the connections"
-            )
-            raise ValueError(msg)
-
-    # Connect each connection of the segment
-    for index, connection in enumerate(segment_connections):
-        item_index = index - 1 if source_is_internal else index
-        # Connect source of connection
-        if index == 0 and not source_is_internal:
-            _connect_piping_connection(
-                source_connector_item,
-                piping_connection=connection,
-                connector_node=source_connector_node,
-                as_source=True,
-            )
-        else:
-            source_item = segment_items[item_index - 1]
-            if connectivity_convention == PipingConnectionConvention.IN_NODE_0_OUT_NODE_1:
-                source_node = source_item.nodes[1]
-            elif connectivity_convention == PipingConnectionConvention.USE_ITEMS:
-                source_node = None
-            _connect_piping_connection(
-                source_item,
-                piping_connection=connection,
-                connector_node=source_node,
-                as_source=True,
-            )
-
-        # Connect target of connection
-        if index == len(segment_connections) - 1 and not target_is_internal:
-            _connect_piping_connection(
-                target_connector_item,
-                piping_connection=connection,
-                connector_node=target_connector_node,
-            )
-        else:
-            target_item = segment_items[item_index]
-            if connectivity_convention == PipingConnectionConvention.IN_NODE_0_OUT_NODE_1:
-                target_node = target_item.nodes[0]
-            elif connectivity_convention == PipingConnectionConvention.USE_ITEMS:
-                target_node = None
-            _connect_piping_connection(
-                target_item,
-                piping_connection=connection,
-                connector_node=target_node,
-            )
-
-    # Create the piping network segment and returns it
-    new_segment = piping.PipingNetworkSegment(
-        items=segment_items, connections=segment_connections, **segment_kwargs
-    )
-    return new_segment
-
-
-def construct_new_segment_already_connected(
-    segment_items: list[piping.PipingNetworkSegmentItem],
-    segment_connections: list[piping.PipingConnection],
-    source_node_index: int | None = None,
-    target_node_index: int | None = None,
-    **segment_kwargs,
-) -> piping.PipingNetworkSegment:
-    """Constructs a new piping network segment from already connected items and connections.
-
-    Items and connections are first ordered according to their connectivity. If the connections are
-    invalid, ValueErrors are raised by the sort_connected_items_and_connections function.
-
-    Parameters
-    ----------
-    segment_items : list[piping.PipingNetworkSegmentItem]
-        The list of items that are part of the segment.
-    segment_connections : list[piping.PipingConnection]
-        The list of connections that are part of the segment.
-    source_node_index : int|None, optional
-        The index of the source node in the source item. Only used if the target item is internal,
-        by default None.
-    target_node_index : int|None, optional
-        The index of the target node in the target item. Only used if the target item is internal,
-        by default None.
-
-    Returns
-    -------
-    piping.PipingNetworkSegment
-        The newly constructed piping network segment.
-
-    Raises
-    ------
-    ValueError
-        If the items and connections are not connected in a valid way.
-    """
-
-    # First, order the segment connections and items
-    sorted_items, sorted_connections = sort_connected_items_and_connections(
-        segment_items, segment_connections
-    )
-
-    # Create the piping network segment
-    if sorted_connections:
-        source_item = sorted_connections[0].sourceItem
-        target_item = sorted_connections[-1].targetItem
-    else:
-        # In this case, there should only be one item in the segment
-        if len(sorted_items) != 1:
-            raise ValueError("No connections and more than one item in the segment.")
-        source_item = sorted_items[0]
-        target_item = sorted_items[0]
-    new_segment = piping.PipingNetworkSegment(
-        items=sorted_items,
-        connections=sorted_connections,
-        sourceItem=source_item,
-        targetItem=target_item,
-        **segment_kwargs,
-    )
-
-    # Assign segment source and target nodes: These are the same as the source and target nodes of
-    # the first and last connection, unless these are nodes in internal items. In that case, assign
-    # the nodes according to the piping convention:
-    if source_item in new_segment.items:
-        if source_node_index is not None:
-            new_segment.sourceNode = source_item.nodes[source_node_index]
-        else:
-            pass  # No assignment needs to be done, as the source node is already None
-    else:
-        if source_node_index is not None:
-            raise ValueError(
-                "Source node index is not None, but node already inferred from connection."
-            )
-        new_segment.sourceNode = sorted_connections[0].sourceNode
-
-    if target_item in new_segment.items:
-        if target_node_index is not None:
-            new_segment.targetNode = target_item.nodes[1]
-        else:
-            pass  # No assignment needs to be done, as the target node is already None
-    else:
-        if target_node_index is not None:
-            raise ValueError(
-                "Target node index is not None, but node already inferred from connection."
-            )
-        new_segment.targetNode = sorted_connections[-1].targetNode
-
-    return new_segment
-
-
-def insert_item_to_segment(
-    the_segment: piping.PipingNetworkSegment,
-    position: int | piping.PipingNetworkSegmentItem,
-    the_item: piping.PipingNetworkSegmentItem,
-    the_connection: piping.PipingConnection,
-    item_target_node_index: int = None,
-    item_source_node_index: int = None,
-    insert_before: bool = False,
-) -> None:
-    """Inserts a piping item and a piping connection into a piping segment
-    before or after a member connection. Intended for segments that are fully
-    connected.
-
-    Parameters
-    ----------
-    the_segment : pipingNetworkSegment
-        The segment into which an item and a connection are to be inserted.
-    position : Union[int, PipingNetworkSegmentItem]
-        Position before or after whicht the insertion happens. Can either be the
-        existing item object or the integer index of the item.
-    the_connection : PipingConnection
-        The connection to be inserted.
-    the_item : PipingNetworkSegmentItem
-        The item to be inserted
-    item_target_node_index : int, optional
-        The target node index of the_item to be used for target connection if desired.
-        By default None.
-    item_source_node_index : int, optional
-        The source node index of the_item to be used for source connection if desired.
-        By default None.
-    insert_before : bool, optional
-        If the objects are inserted before the item object, else after.
-        By default False.
-
-    Returns
-    -------
-    None: the_segment is manipulated in place.
-
-    Raises
-    ------
-    ValueError
-        If the arguments passed are not appropriately associated, e.g. if the
-        source and target nodes are out of bounds or the position
-        object isnt associated to the segment.
-    """
-    # Some consistency checks on passed arguments
-    # Validity check if item not already in the segment
-    if the_item in the_segment.items:
-        msg = f"Item {the_item} is already member of {the_segment}."
-        raise ValueError(msg)
-    # Validity check if connection not already in the segment
-    if the_connection in the_segment.items:
-        msg = f"Connection {the_connection} is already member of {the_segment}."
-        raise ValueError(msg)
-
-    for node_index in [item_source_node_index, item_target_node_index]:
-        if node_index is not None and node_index >= len(the_item.nodes):
-            msg = f"Index {node_index} out of bounds for nodes of item {the_item}"
-            raise ValueError(msg)
-    # Validity check if the position is in fact a member of the segment if it
-    # is a segment item
-    if isinstance(position, piping.PipingNetworkSegmentItem) and position not in the_segment.items:
-        msg = f"Piping item {position} not associated to segment  {the_segment}."
-        raise ValueError(msg)
-
-    # Manage assignemnt of item index and the actual item depending on the type
-    # specified in the position argument
-    if isinstance(position, piping.PipingNetworkSegmentItem):
-        item_at_position = position
-        item_index = the_segment.items.index(position)
-    else:
-        if the_segment.items:
-            item_at_position = the_segment.items[position]
-        elif position == 0:
-            item_at_position = None
-        else:
-            msg = f"Segment {the_segment} has no items, so position index {position} is invalid."
-        item_index = position
-
-    # Find connection at position
-    connection_at_position = None
-    insertion_at_segment_end = False
-    # Manage case of a single pipe segment:
-    if not the_segment.items and the_segment.connections:
-        connection_at_position = the_segment.connections[0]
-    # Otherwise, find connection that currently connects to item at position for later reconnection
-    elif the_segment.items:
-        for connection in the_segment.connections:
-            connection_enditem = connection.targetItem if insert_before else connection.sourceItem
-            if connection_enditem == item_at_position:
-                connection_at_position = connection
-                break
-    # Case of a segment without items or connections
-    else:
-        connection_at_position = None
-
-    # If no connection at position is found, this means we are inserting at segment end or the segment is corrupt
-    if connection_at_position is None:
-        if (insert_before and item_index == 0) or (
-            not insert_before and item_index == len(the_segment.items)
-        ):
-            insertion_at_segment_end = True
-        else:
-            msg = (
-                f"No connection found connecting to the item {item_at_position} at given position "
-                f"and item is not at the end. Segment {the_segment} may be corrupt."
-            )
-            raise DexpiCorruptPipingSegmentException(msg)
-
-    if insert_before:
-        # Connect the_item with the_connection
-        the_connection.sourceItem = the_item
-        if item_source_node_index is not None:
-            the_connection.sourceNode = the_item.nodes[item_source_node_index]
-        else:
-            the_connection.sourceNode = None
-
-        if not insertion_at_segment_end:
-            # Connect piping target to the original target of the obj_at_position
-            the_connection.targetNode = connection_at_position.targetNode
-            the_connection.targetItem = connection_at_position.targetItem
-            # Reconnect the connection_at_position target
-            connection_at_position.targetItem = the_item
-            if item_target_node_index is not None:
-                connection_at_position.targetNode = the_item.nodes[item_target_node_index]
-            else:
-                connection_at_position.targetNode = None
-            # Define connection index for insertion of new objects
-            connection_index = the_segment.connections.index(connection_at_position) + 1
-        else:
-            # Connect piping target to the previous source of the segment
-            the_connection.targetNode = the_segment.sourceNode
-            the_connection.targetItem = the_segment.sourceItem
-            # Reconnect the segment source (=target of the item as per Dexpi convention)
-            the_segment.sourceItem = the_item
-            if item_target_node_index is not None:
-                the_segment.sourceNode = the_item.nodes[item_target_node_index]
-            else:
-                the_segment.sourceNode = None
-            connection_index = 0
-    else:
-        # Connect the_item with the_connection
-        the_connection.targetItem = the_item
-        if item_target_node_index is not None:
-            the_connection.targetNode = the_item.nodes[item_target_node_index]
-        else:
-            the_connection.targetNode = None
-        if not insertion_at_segment_end:
-            # Connect piping source to the original source of the obj_at_position
-            the_connection.sourceNode = connection_at_position.sourceNode
-            the_connection.sourceItem = connection_at_position.sourceItem
-            # Reconnect the piping_obj source
-            connection_at_position.sourceItem = the_item
-            if item_source_node_index is not None:
-                connection_at_position.sourceNode = the_item.nodes[item_source_node_index]
-            else:
-                connection_at_position.sourceNode = None
-
-            # Define connection index for insertion of new objects
-            connection_index = the_segment.connections.index(connection_at_position)
-            item_index += 1
-        else:
-            # Connect piping source to the previous target of the segment
-            the_connection.sourceNode = the_segment.targetNode
-            the_connection.sourceItem = the_segment.targetItem
-            # Reconnect the segment target (=source of the item as per Dexpi convention)
-            the_segment.targetItem = the_item
-            if item_source_node_index is not None:
-                the_segment.targetNode = the_item.nodes[item_source_node_index]
-            else:
-                the_segment.targetNode = None
-            connection_index = len(the_segment.connections)
-
-    # Insert the objects
-    the_segment.connections.insert(connection_index, the_connection)
-    the_segment.items.insert(item_index, the_item)
-
-
-def append_item_to_unconnected_segment(
-    the_segment: piping.PipingNetworkSegment,
-    the_item: piping.PipingNetworkSegmentItem,
-    node_index_for_connection: int = None,
-    node_index_segment_end: int = None,
-    insert_before: bool = False,
-) -> None:
-    """Appends a piping network segment item to a free piping network segment.
-
-    Parameters
-    ----------
-    the_segment : PipingNetworkSegment
-        The segment to be appended to.
-    the_item : PipingNetworkSegmentItem
-        The item to be appended.
-    node_index_for_connection : int, optional
-        The node of the item that should be used for connection, if desired.
-        If segment is empty, this node becomes the opposite segment end to
-        node_index_segment_end, by default None.
-    node_index_segment_end : int, optional
-        The node of the item that is used as the new segment end.
-        If none, item is used as reference directly, by default None.
-    insert_before : bool, optional
-        If the item should be appended at the beginning of the segment,
-        otherwise the end, by default False. (If segment is empty,
-        insert_before=True switches the role of the node indexes)
-
-    Returns
-    -------
-    None: the_segment is manipulated in place.
-
-    Raises
-    ------
-    ValueError:
-        If connection already in the segment
-
-    ValueError:
-        If segment isnt unconnected or not suitable to append an item in that
-        position, or if the node is not associated th the object.
-
-    ValueError:
-        If a second_node_single_item is passed for segments with items already
-        in them
-
-    """
-    # Validity check if item not already in the segment
-    if the_item in the_segment.items:
-        msg = f"Item {the_item} is already member of {the_segment}."
-        raise ValueError(msg)
-
-    # Validity check if the segment is unconnected
-    if insert_before:
-        if the_segment.sourceItem is not None:
-            msg = (
-                f"Segment {the_segment} has a source and isn't unconnected. "
-                f"Consider using insert_item_to_segment instead"
-            )
-            raise ValueError(msg)
-    else:
-        if the_segment.targetItem is not None:
-            msg = (
-                f"Segment {the_segment} has a target and isn't unconnected. "
-                f"Consider using insert_item_to_segment instead"
-            )
-            raise ValueError(msg)
-
-    # Find last connection and item. Last item is found as the segment endpoint
-    # with segment items as candidates, which returns None if its None
-    # alltogether OR if it isnt among the segment items internally
-    # (the latter requires the segment connection check above)
-    if the_segment.connections:
-        last_connection = find_final_connection(the_segment, as_source=insert_before)
-        last_item = last_connection.sourceItem if insert_before else last_connection.targetItem
-        last_item = last_item if last_item in the_segment.items else None
-
-    # Manage case segment has no connection (is empty or consists of one item):
-    else:
-        last_connection = None
-        if not the_segment.items:
-            last_item = None
-        elif len(the_segment.items) == 1:
-            last_item = the_segment.items[0]
-        else:
-            msg = (
-                f"The segment {the_segment} has multiple items but no "
-                f"connections and may be corrupt"
-            )
-            raise DexpiCorruptPipingSegmentException(msg)
-
-    # Validity check if final object is a connection and can be appended
-    if last_item is not None:
-        raise ValueError(
-            f"Final object in segment {the_segment} is an item. Cannot add new item {the_item}"
-        )
-
-    # Determine connectors
-    internal_connector_item = the_item
-    if node_index_for_connection is not None:
-        internal_connector_node = the_item.nodes[node_index_for_connection]
-    else:
-        internal_connector_node = None
-    segment_connector_item = the_item
-    if node_index_segment_end is not None:
-        segment_connector_node = the_item.nodes[node_index_segment_end]
-    else:
-        segment_connector_node = None
-
-    if last_connection is not None:
-        _connect_piping_connection(
-            internal_connector_item,
-            piping_connection=last_connection,
-            connector_node=internal_connector_node,
-            as_source=insert_before,
-        )
-    # Case segment has no connection and needs the other end reconnected to the item too.
-    else:
-        _connect_piping_connection(
-            segment_connector_item,
-            piping_segment=the_segment,
-            connector_node=segment_connector_node,
-            as_source=not insert_before,
-        )
-
-    _connect_piping_connection(
-        segment_connector_item,
-        piping_segment=the_segment,
-        connector_node=segment_connector_node,
-        as_source=insert_before,
-    )
-
-    if insert_before:
-        the_segment.items.insert(0, the_item)
-    else:
-        the_segment.items.append(the_item)
-
-
-def append_connection_to_unconnected_segment(
-    the_segment: piping.PipingNetworkSegment,
-    the_connection: piping.PipingConnection,
-    node_index_for_connection: int = None,
-    insert_before: bool = False,
-) -> None:
-    """Appends a connection object to a free piping network segment.
-
-    Parameters
-    ----------
-    the_segment : PipingNetworkSegment
-        The segment to be appended to.
-    the_connection : PipingConnection
-        The connection to be appended.
-    node_index_for_connection : int, optional
-        The node index of the final item in the segment that should be used for
-        connection if desired, by default None.
-    insert_before : bool, optional
-        If the connection should be appended at the beginning of the segment,
-        otherwise the end, by default False.
-
-    Returns
-    -------
-    None: the_segment is manipulated in place.
-
-    Raises
-    ------
-    ValueError:
-        If connection already in the segment
-
-    ValueError:
-        If segment isnt unconnected or not suitable to append a connection in
-        that position, or if the node is not associated th the object.
-
-    """
-    # Validity check if connection not already in the segment
-    if the_connection in the_segment.connections:
-        msg = f"Connection {the_connection} is already member of {the_segment}."
-        raise ValueError(msg)
-    # Find last connection and item. Last item is found as the segment endpoint
-    # with segment items as candidates, which returns None if its None
-    # alltogether OR if it isnt among the segment items internally
-    if the_segment.connections:
-        last_connection = find_final_connection(the_segment, as_source=insert_before)
-        last_item = last_connection.sourceItem if insert_before else last_connection.targetItem
-        last_item = last_item if last_item in the_segment.items else None
-
-    # Manage case segment has no connection (is empty or consists of one item):
-    else:
-        last_connection = None
-        if not the_segment.items:
-            last_item = None
-        elif len(the_segment.items) == 1:
-            last_item = the_segment.items[0]
-        else:
-            msg = (
-                f"The segment {the_segment} has multiple items but no "
-                f"connections and may be corrupt"
-            )
-            raise DexpiCorruptPipingSegmentException(msg)
-
-    # Validity check if the segment is unconnected and ends in an item
-    if last_item is None and the_segment.items:
-        msg = (
-            f"Final object in segment {the_segment} is a connection or "
-            f"outside of the segment (meaning it's already connected)."
-            f"In both cases: Can't add connection {the_connection}"
-        )
-        raise ValueError(msg)
-    connector_item = last_item
-    if node_index_for_connection is not None and last_item is not None:
-        connector_node = last_item.nodes[node_index_for_connection]
-    else:
-        connector_node = None
-
-    # Connect
-    if insert_before:
-        _connect_piping_connection(
-            connector_item,
-            the_connection,
-            connector_node=connector_node,
-            as_source=False,
-        )
-        the_segment.connections.insert(0, the_connection)
-        the_segment.sourceNode = the_connection.sourceNode
-        the_segment.sourceItem = the_connection.sourceItem
-    else:
-        _connect_piping_connection(
-            connector_item,
-            the_connection,
-            connector_node=connector_node,
-            as_source=True,
-        )
-        the_segment.connections.append(the_connection)
-        the_segment.targetNode = the_connection.targetNode
-        the_segment.targetItem = the_connection.targetItem
 
 
 def find_final_connection(
@@ -977,9 +263,8 @@ def find_final_connection(
         if as_source:
             if connection.sourceItem is the_segment.sourceItem:
                 final_connection = connection
-        else:
-            if connection.targetItem is the_segment.targetItem:
-                final_connection = connection
+        elif connection.targetItem is the_segment.targetItem:
+            final_connection = connection
     # Raise exception if None was found
     if final_connection is None:
         msg = (
@@ -1001,7 +286,7 @@ def find_final_connection(
 
 
 def get_unconnected_piping_segments(
-    conceptual_model: dexpiModel.ConceptualModel, as_source=False
+    conceptual_model: PlantModel, as_source=False
 ) -> list[piping.PipingNetworkSegment]:
     """
     Returns a list of unconnected piping segments ending in a connection in the conceptual model.
@@ -1025,9 +310,8 @@ def get_unconnected_piping_segments(
             if as_source:
                 if piping_network_segment.sourceItem is None:
                     unconnected_segments.append(piping_network_segment)
-            else:
-                if piping_network_segment.targetItem is None:
-                    unconnected_segments.append(piping_network_segment)
+            elif piping_network_segment.targetItem is None:
+                unconnected_segments.append(piping_network_segment)
 
     return unconnected_segments
 
@@ -1109,6 +393,22 @@ def traverse_items_and_connections(
     if end_condition(start_element):
         return traversed_elements
 
+    # Identity-keyed lookups, built once. `in` against a list of DEXPI objects runs
+    # pydantic's inherited deep field comparison against every element (see the Traps
+    # section of AGENTS.md), and this function did that on every traversal step, which
+    # made it quadratic in the size of the segment.
+    all_item_ids = {id(item) for item in all_items}
+    traversed_ids = {id(start_element)}
+
+    # Connections indexed by the item they leave from. Keyed on the same attribute the
+    # per-step scan used, so the traversal direction is unchanged. A connection whose
+    # origin is None was never matched by that scan either, so it is simply not indexed.
+    connections_by_origin: dict[int, list[piping.PipingConnection]] = {}
+    for connection in all_connections:
+        origin = connection.sourceItem if not reverse else connection.targetItem
+        if origin is not None:
+            connections_by_origin.setdefault(id(origin), []).append(connection)
+
     # Begin the traversal loop
     while True:
         # Case: Next is an item (if last_was_connection is True)
@@ -1122,15 +422,16 @@ def traverse_items_and_connections(
             if next_item is None:
                 msg = f"The connection has no {'source' if reverse else 'target'} item. Cannot traverse further."
                 raise PipingTraversalException(msg)
-            if next_item not in all_items:
+            if id(next_item) not in all_item_ids:
                 msg = "The target item is not in the list of all items. Cannot traverse further."
                 raise PipingTraversalException(msg)
-            if next_item in traversed_elements:
+            if id(next_item) in traversed_ids:
                 msg = "Circle encountered: The target item has already been traversed. Cannot traverse further."
                 raise PipingTraversalException(msg)
 
             # Append the next item to the traversed elements
             traversed_elements.append(next_item)
+            traversed_ids.add(id(next_item))
             current_item = next_item
             last_was_connection = False
 
@@ -1139,12 +440,10 @@ def traverse_items_and_connections(
                 break
 
         else:
-            # Find all connections originating from the current item
-            next_connections = []
-            for connection in all_connections:
-                connection_item = connection.sourceItem if not reverse else connection.targetItem
-                if connection_item == current_item:
-                    next_connections.append(connection)
+            # Find all connections originating from the current item. The index
+            # preserves the order of all_connections, which is what decides which
+            # branch is tried first.
+            next_connections = connections_by_origin.get(id(current_item), [])
 
             # If no connections are found, traversal cannot continue
             if not next_connections:
@@ -1154,18 +453,24 @@ def traverse_items_and_connections(
             # If multiple connections are found, handle branching
             elif len(next_connections) > 1:
                 branch_traversal = None
+                # A count, not the exceptions themselves: this function is recursive, so
+                # retaining a rejected branch's exception would retain its traceback, the
+                # frames of the recursive call, and those frames' own locals -- compounding
+                # at every level of a deeply branched network. The reason each branch was
+                # rejected is logged as it happens; only the count is needed afterwards.
+                rejected_branch_count = 0
+
+                # Filter out already traversed items and connections. Hoisted out of
+                # the branch loop below: traversed_elements does not change inside it,
+                # so both lists were being rebuilt identically for every candidate.
+                remaining_items = [item for item in all_items if id(item) not in traversed_ids]
+                remaining_connections = [
+                    con for con in all_connections if id(con) not in traversed_ids
+                ]
 
                 # Attempt to traverse each branch until a valid path is found
                 for connection in next_connections:
                     try:
-                        # Filter out already traversed items and connections
-                        remaining_items = [
-                            item for item in all_items if item not in traversed_elements
-                        ]
-                        remaining_connections = [
-                            con for con in all_connections if con not in traversed_elements
-                        ]
-
                         # Recursively traverse the branch
                         branch_traversal = traverse_items_and_connections(
                             remaining_items, remaining_connections, connection, end_condition
@@ -1173,7 +478,17 @@ def traverse_items_and_connections(
                         # Stop if a valid branch is found
                         break
 
-                    except PipingTraversalException:
+                    except PipingTraversalException as branch_error:
+                        # Each rejected branch is the only explanation of why the traversal
+                        # as a whole failed, and the exception raised below cannot carry all
+                        # of them. Without this, a caller debugging a failed traversal sees
+                        # "No valid branch found" and nothing about what was tried.
+                        rejected_branch_count += 1
+                        logger.debug(
+                            "Branch via connection %s rejected: %s",
+                            getattr(connection, "id", connection),
+                            branch_error,
+                        )
                         continue
 
                 # If a valid branch is found, append it to the traversed elements. Otherwise, raise
@@ -1181,7 +496,11 @@ def traverse_items_and_connections(
                 if branch_traversal is not None:
                     return traversed_elements + branch_traversal
                 else:
-                    msg = "No valid branch found. Cannot traverse further."
+                    msg = (
+                        f"No valid branch found. Cannot traverse further. "
+                        f"{rejected_branch_count} branch(es) were tried and rejected; "
+                        f"enable DEBUG logging on 'pydexpi' for the reason each was rejected."
+                    )
                     raise PipingTraversalException(msg)
 
             # If only one connection is found, continue traversal
@@ -1189,12 +508,13 @@ def traverse_items_and_connections(
                 next_connection = next_connections[0]
 
                 # Check for circular references
-                if next_connection in traversed_elements:
+                if id(next_connection) in traversed_ids:
                     msg = "Circle encountered: The connection has already been traversed. Cannot traverse further."
                     raise PipingTraversalException(msg)
 
             # Append the next connection to the traversed elements
             traversed_elements.append(next_connection)
+            traversed_ids.add(id(next_connection))
             current_connection = next_connection
             last_was_connection = True
 
@@ -1230,10 +550,25 @@ def sort_connected_items_and_connections(
         If the segment is not validly connected, such as having multiple starting points
         or disconnected elements.
     """
+    # Identity-keyed lookups, built once. Each of the four searches below tested
+    # membership with `in` against a list of DEXPI objects, which runs pydantic's
+    # inherited deep field comparison per element (see the Traps section of
+    # AGENTS.md); the two item searches additionally rebuilt their comparison list
+    # from scratch on every iteration. `None` is absent from all three sets, which
+    # matches the old behaviour: a null source or target never compared equal to a
+    # real item either.
+    item_ids = {id(item) for item in items}
+    connection_source_ids = {
+        id(connection.sourceItem) for connection in connections if connection.sourceItem is not None
+    }
+    connection_target_ids = {
+        id(connection.targetItem) for connection in connections if connection.targetItem is not None
+    }
+
     # Find the starting element (either an item or a connection)
     start_element = None
     for connection in connections:
-        if connection.sourceItem not in items:
+        if id(connection.sourceItem) not in item_ids:
             if start_element is None:
                 start_element = connection
             else:
@@ -1242,7 +577,7 @@ def sort_connected_items_and_connections(
                 )
     if start_element is None:
         for item in items:
-            if item not in [connection.targetItem for connection in connections]:
+            if id(item) not in connection_target_ids:
                 if start_element is None:
                     start_element = item
                 else:
@@ -1257,7 +592,7 @@ def sort_connected_items_and_connections(
     # Find end element (either an item or a connection)
     end_element = None
     for connection in connections:
-        if connection.targetItem not in items:
+        if id(connection.targetItem) not in item_ids:
             if end_element is None:
                 end_element = connection
             else:
@@ -1266,7 +601,7 @@ def sort_connected_items_and_connections(
                 )
     if end_element is None:
         for item in items:
-            if item not in [connection.sourceItem for connection in connections]:
+            if id(item) not in connection_source_ids:
                 if end_element is None:
                     end_element = item
                 else:
@@ -1284,7 +619,7 @@ def sort_connected_items_and_connections(
             items, connections, start_element, end_element
         )
     except PipingTraversalException as e:
-        raise ValueError(f"Traversal failed: {e}")
+        raise ValueError(f"Traversal failed: {e}") from e
 
     # Separate the traversed elements into items and connections
     ordered_items = [
@@ -1304,33 +639,315 @@ def sort_connected_items_and_connections(
     return ordered_items, ordered_connections
 
 
-def sort_segment_items_and_connections(the_segment: piping.PipingNetworkSegment) -> None:
-    """
-    Sorts the connections and items of the segment in the order of occurrence along the segment.
+def _flow_links(
+    segment: piping.PipingNetworkSegment,
+) -> tuple[list, Callable[[Any], list]]:
+    """A segment's members, and what each one leads to inside the segment. Read-only.
 
-    The first connection and item are determined by the source and target item of the segment. The
-    connections and items are then sorted in place.
+    The members are its items then its connections, as listed. An item leads to the
+    connections of the segment that leave it (``sourceItem``); a connection leads to
+    its ``targetItem`` when that is one of the segment's items, and to nothing when
+    it ends outside the segment or nowhere. Identity throughout, never equality.
+    The one definition :func:`segment_chain` and :func:`segment_ends` share.
+    """
+    items = list(segment.items)
+    connections = list(segment.connections)
+    item_ids = {id(item) for item in items}
+
+    def successors(element) -> list:
+        if id(element) in item_ids:
+            return [c for c in connections if c.sourceItem is element]
+        target = element.targetItem
+        return [target] if target is not None and id(target) in item_ids else []
+
+    return items + connections, successors
+
+
+class SegmentEnds(NamedTuple):
+    """Where a segment's items and connections start and end; see :func:`segment_ends`."""
+
+    starts: list[piping.PipingNetworkSegmentItem | piping.PipingConnection]
+    ends: list[piping.PipingNetworkSegmentItem | piping.PipingConnection]
+
+
+def segment_ends(segment: piping.PipingNetworkSegment) -> SegmentEnds:
+    """The elements a segment starts and ends at, read from its connections alone. Read-only.
+
+    A *start* is an element nothing inside the segment leads to: one of its items
+    that none of its connections enters, or one of its connections whose
+    ``sourceItem`` is not an item of the segment (an item outside it, or none). An
+    *end* is the converse: an item none of its connections leaves, or a connection
+    whose ``targetItem`` is not an item of the segment. These are the starts and
+    ends :func:`segment_chain` looks for, but nothing here requires the segment to
+    be one linear chain: a segment that branches has several ends, one that joins
+    several starts, and a closed loop none. List order is never consulted.
 
     Parameters
     ----------
-    the_segment : pipingNetworkSegment
-        The segment to be sorted.
+    segment : PipingNetworkSegment
+        The segment to read.
 
     Returns
     -------
-    None: the_segment is manipulated in place.
+    SegmentEnds
+        ``starts`` and ``ends``, each element once, items before connections and
+        otherwise in list order. Both empty for an empty segment.
     """
-    # Sort connections and items in order of occurrence along the segment.
-    try:
-        items, connections = sort_connected_items_and_connections(
-            the_segment.items, the_segment.connections
-        )
-    except ValueError as e:
+    members, successors = _flow_links(segment)
+    unique = list({id(member): member for member in members}.values())
+    led_to = {id(successor) for member in unique for successor in successors(member)}
+    return SegmentEnds(
+        starts=[member for member in unique if id(member) not in led_to],
+        ends=[member for member in unique if not successors(member)],
+    )
+
+
+def segment_chain(
+    segment: piping.PipingNetworkSegment,
+) -> list[piping.PipingNetworkSegmentItem | piping.PipingConnection]:
+    """One segment's items and connections, interleaved in flow order. Read-only.
+
+    The order runs from the segment's source to its target and is derived from
+    the connections' ``sourceItem`` / ``targetItem``, never from list order, so
+    an imported segment whose lists are shuffled still yields its chain. Every
+    ``PipingConnection`` counts (a ``DirectPipingConnection`` as much as a
+    ``Pipe``), and both endpoint forms are understood: a segment may start or end
+    at one of its own items, or with a connection to an item outside it (or to
+    none). The start is the single element nothing inside the segment leads to.
+
+    The segment is left as it is.
+
+    Parameters
+    ----------
+    segment : PipingNetworkSegment
+        The segment to walk.
+
+    Returns
+    -------
+    list[PipingNetworkSegmentItem | PipingConnection]
+        The segment's members in flow order. Empty for an empty segment.
+
+    Raises
+    ------
+    DexpiCorruptPipingSegmentException
+        When the segment is not one linear chain: an element listed twice, an
+        item with two outgoing connections, an element with two predecessors,
+        a cycle, or elements the walk from the start never reaches. A corrupt
+        segment is refused rather than guessed at.
+    """
+    members, successors = _flow_links(segment)
+    if len({id(member) for member in members}) != len(members):
         raise DexpiCorruptPipingSegmentException(
-            f"Segment {the_segment} is not validly connected. {e}"
+            f"Segment {segment.id!r} lists an item or connection twice."
         )
-    the_segment.connections = connections
-    the_segment.items = items
+
+    led_to: set[int] = set()
+    for element in members:
+        following = successors(element)
+        if len(following) > 1:
+            raise DexpiCorruptPipingSegmentException(
+                f"Segment {segment.id!r} branches at {element.id!r}; it is not one linear chain."
+            )
+        for successor in following:
+            if id(successor) in led_to:
+                raise DexpiCorruptPipingSegmentException(
+                    f"Segment {segment.id!r} joins at {successor.id!r}; it is not one linear chain."
+                )
+            led_to.add(id(successor))
+    if not members:
+        return []
+    starts = [element for element in members if id(element) not in led_to]
+    if len(starts) != 1:
+        raise DexpiCorruptPipingSegmentException(
+            f"Segment {segment.id!r} has {len(starts)} starts; it is not one linear chain."
+        )
+
+    chain: list[piping.PipingNetworkSegmentItem | piping.PipingConnection] = []
+    seen: set[int] = set()
+    element = starts[0]
+    while element is not None:
+        if id(element) in seen:
+            raise DexpiCorruptPipingSegmentException(f"Segment {segment.id!r} contains a cycle.")
+        seen.add(id(element))
+        chain.append(element)
+        following = successors(element)
+        element = following[0] if following else None
+    if len(chain) != len(members):
+        raise DexpiCorruptPipingSegmentException(
+            f"Segment {segment.id!r} has elements not connected to its chain."
+        )
+    return chain
+
+
+def run_items(
+    model: EngineeringModel,
+    start: piping.PipingNetworkSegment | piping.PipingNetworkSegmentItem,
+    *,
+    across_segments: bool = True,
+) -> list[piping.PipingNetworkSegmentItem]:
+    """The items along a line, in flow order, from `start` to the line's end. Read-only.
+
+    Within a segment the order is :func:`segment_chain`'s: source to target. At
+    the segment's end the walk carries on into the segment that starts on the
+    **same item and the same node object** the previous one ends on, and only
+    that one. That is how DEXPI encodes a run split at an item: at a tee the
+    trunk ends on the tee's run outlet and the continuation starts on that same
+    node, while a branch leaves from another node of the tee -- so the walk
+    follows the run and never the branch. The same holds where a run was split at
+    any other item (a valve, a reducer). The continuation may lie in another
+    piping network system.
+
+    The walk stops where nothing continues the line: an open end, a nozzle, or an
+    item no segment starts from on that node (a branch joining another line ends
+    there too). That stop needs an item that can be a branch point. At an item with
+    no more than two nodes, a segment leaving from another node continues the line,
+    so the walk raises there rather than return part of the line as the whole; an
+    item with more nodes is taken as a possible branch point and the walk stops.
+    Items outside every segment, such as the nozzles at a line's two
+    ends, are not listed. The walk only goes downstream; it never steps back
+    upstream of `start`.
+
+    Parameters
+    ----------
+    model : EngineeringModel
+        The model holding the line.
+    start : PipingNetworkSegment | PipingNetworkSegmentItem
+        Where the walk starts. A segment starts at its first item; an item, which
+        must be one of a segment's ``items``, starts at itself and is listed first.
+    across_segments : bool, optional
+        Carry on into continuation segments, through tees along the run.
+        ``False`` stops at the end of the segment the walk starts in. Defaults to
+        ``True``.
+
+    Returns
+    -------
+    list[PipingNetworkSegmentItem]
+        The items in flow order, each once. Empty for a segment without items
+        that nothing continues.
+
+    Raises
+    ------
+    TypeError
+        If `start` is neither a segment nor a segment item.
+    ValueError
+        If `start` is not a segment of the model, or not an item of one of its
+        segments.
+    DexpiCorruptPipingSegmentException
+        If a segment on the way is not one linear chain (see :func:`segment_chain`).
+    PipingTraversalException
+        If the run is ambiguous: two segments start on the node a segment ends on,
+        a segment ends at an item without naming the node while segments start
+        from that item, a segment starting from that item names no node, or the
+        walk comes back to a segment or item it already passed (a cycle). Also
+        when segments leave the item a segment ends at, none starts on the node it
+        ends on, and the item has no more than two nodes: the line goes on there,
+        but the model names two nodes for the junction, so the walk refuses rather
+        than return the line cut short.
+    """
+    if not isinstance(start, piping.PipingNetworkSegment | piping.PipingNetworkSegmentItem):
+        raise TypeError(
+            "start must be a PipingNetworkSegment or a PipingNetworkSegmentItem, "
+            f"not {type(start).__name__}."
+        )
+    systems = getattr(model.conceptualModel, "pipingNetworkSystems", None) or []
+    segments = [segment for system in systems for segment in system.segments]
+
+    if isinstance(start, piping.PipingNetworkSegment):
+        if not any(segment is start for segment in segments):
+            raise ValueError(f"Segment {start.id!r} is not a segment of the model.")
+        segment = start
+    else:
+        found = next((s for s in segments if any(item is start for item in s.items)), None)
+        if found is None:
+            raise ValueError(f"Item {start.id!r} is not an item of any segment in the model.")
+        segment = found
+
+    items = _items_in_flow_order(segment)
+    if not isinstance(start, piping.PipingNetworkSegment):
+        items = items[next(i for i, item in enumerate(items) if item is start) :]
+
+    passed_segments = {id(segment)}
+    passed_items = {id(item) for item in items}
+    while across_segments:
+        continuation = _run_continuation(segments, segment)
+        if continuation is None:
+            break
+        segment = continuation
+        if id(segment) in passed_segments:
+            raise PipingTraversalException(
+                f"The run comes back to segment {segment.id!r}; it is a cycle, not a line."
+            )
+        passed_segments.add(id(segment))
+        for item in _items_in_flow_order(segment):
+            if id(item) in passed_items:
+                raise PipingTraversalException(
+                    f"The run comes back to item {item.id!r}; it is a cycle, not a line."
+                )
+            passed_items.add(id(item))
+            items.append(item)
+    return items
+
+
+def _items_in_flow_order(
+    segment: piping.PipingNetworkSegment,
+) -> list[piping.PipingNetworkSegmentItem]:
+    """`segment`'s own items in :func:`segment_chain` order, without its connections."""
+    item_ids = {id(item) for item in segment.items}
+    return [element for element in segment_chain(segment) if id(element) in item_ids]
+
+
+def _run_continuation(
+    segments: list[piping.PipingNetworkSegment], segment: piping.PipingNetworkSegment
+) -> piping.PipingNetworkSegment | None:
+    """The segment that continues `segment`'s run, or None at the line's end.
+
+    The continuation starts on the item and the node object `segment` ends on.
+    Raises PipingTraversalException when that cannot be decided (see
+    :func:`run_items`).
+    """
+    item, node = segment.targetItem, segment.targetNode
+    if item is None:
+        return None
+    # `segment` itself leaves `item` when it starts and ends on its own single item; it is
+    # where the run comes from, not where it goes on.
+    leaving = [
+        candidate
+        for candidate in segments
+        if candidate.sourceItem is item and candidate is not segment
+    ]
+    if not leaving:
+        return None
+    if node is None:
+        raise PipingTraversalException(
+            f"Segment {segment.id!r} ends at {item.id!r} without naming the node it ends on, "
+            "so its run cannot be told from a branch among "
+            f"{[candidate.id for candidate in leaving]}."
+        )
+    unnamed = [candidate.id for candidate in leaving if candidate.sourceNode is None]
+    if unnamed:
+        raise PipingTraversalException(
+            f"Segments {unnamed} start from {item.id!r} without naming the node they start on, "
+            f"so whether one continues segment {segment.id!r} cannot be decided."
+        )
+    continuing = [candidate for candidate in leaving if candidate.sourceNode is node]
+    if len(continuing) > 1:
+        raise PipingTraversalException(
+            f"Segments {[candidate.id for candidate in continuing]} all start on node "
+            f"{node.id!r} of {item.id!r}, where segment {segment.id!r} ends; "
+            "the run is ambiguous."
+        )
+    if not continuing and len(getattr(item, "nodes", None) or []) <= 2:
+        # An item with at most two nodes cannot be a branch point, so a segment leaving
+        # it from another node continues this line: the model names two nodes for one
+        # junction. Stopping here would return the line cut short as if it were whole.
+        raise PipingTraversalException(
+            f"Segment {segment.id!r} ends on node {node.id!r} of {item.id!r}, but segments "
+            f"{[candidate.id for candidate in leaving]} leave {item.id!r} from another node. "
+            f"{item.id!r} has no more than two nodes, so it is not a branch point and the line "
+            "goes on, but the model names two different nodes for where; the run is refused "
+            f"rather than cut short at {item.id!r}."
+        )
+    return continuing[0] if continuing else None
 
 
 def piping_network_segment_validity_check(
@@ -1344,7 +961,7 @@ def piping_network_segment_validity_check(
 
     Parameters
     ----------
-    the_system : pipingNetworkSegment
+    the_segment : pipingNetworkSegment
         The piping network segment to be checked for consistency.
 
     Returns
@@ -1436,11 +1053,13 @@ def piping_network_segment_validity_check(
         return (PipingValidityCode.INTERNAL_VIOLATION, msg)
 
     # Check if the order of the connections and items is the order of occurrence
-    for segment_connection, visited_connection in zip(the_segment.connections, visited_connections):
+    for segment_connection, visited_connection in zip(
+        the_segment.connections, visited_connections, strict=False
+    ):
         if segment_connection != visited_connection:
             msg = "Segment connections not in right order"
             return (PipingValidityCode.INTERNAL_VIOLATION, msg)
-    for segment_item, visited_item in zip(the_segment.items, visited_items):
+    for segment_item, visited_item in zip(the_segment.items, visited_items, strict=False):
         if segment_item != visited_item:
             msg = "Segment item not in right order"
             return (PipingValidityCode.INTERNAL_VIOLATION, msg)
@@ -1453,54 +1072,90 @@ def piping_network_segment_validity_check(
             [element.sourceItem, element.targetItem],
             [element.sourceNode, element.targetNode],
             ["source", "target"],
+            strict=False,
         ):
             if item is None and node is not None:
                 msg = f"{element} has a {type_str} node but no {type_str} item"
                 return (PipingValidityCode.INTERNAL_VIOLATION, msg)
-            if item is not None and node is not None:
-                if node not in item.nodes:
-                    msg = f"{element} {type_str} node not a member of its {type_str} item"
-                    return (PipingValidityCode.INTERNAL_VIOLATION, msg)
+            if item is not None and node is not None and node not in item.nodes:
+                msg = f"{element} {type_str} node not a member of its {type_str} item"
+                return (PipingValidityCode.INTERNAL_VIOLATION, msg)
 
     # If no violation was encountered above, the segment is valid
     return (PipingValidityCode.VALID, "Segment valid")
 
 
-def add_system_attributes_to_segment(
-    the_system: piping.PipingNetworkSystem,
-) -> piping.PipingNetworkSystem:
+def get_segment_from_item(
+    conceptual_model: PlantModel, item: piping.PipingNetworkSegmentItem
+) -> piping.PipingNetworkSegment:
     """
-    Adds the attributes of the piping network system to the segment if they are not
-    already set.
+    Retrieves the piping network segment associated with a given item.
 
     Parameters
     ----------
-    the_system : PipingNetworkSystem
-        The piping network system whose segments are to be updated.
+    conceptual_model : PlantModel
+        The conceptual model containing the piping network systems.
+    item : PipingNetworkSegmentItem
+        The item for which to retrieve the associated segment.
 
     Returns
     -------
-    PipingNetworkSystem
-        The updated piping network system.
+    PipingNetworkSegment
+        The piping network segment associated with the given item.
+
+    Raises
+    ------
+    ValueError
+        If the item is not part of any piping network segment.
     """
-    # Get all data attributes from the system
-    system_attrs = get_data_attributes(the_system)
-    # Get attribute names from the first segment (all segments have same attributes)
-    if not the_system.segments:
-        return the_system
-    segment_attr_names = get_data_attributes(the_system.segments[0]).keys()
-    # Only consider attributes present in both
-    common_attr_names = set(system_attrs.keys()) & set(segment_attr_names)
-    for segment in the_system.segments:
-        for attr_name in common_attr_names:
-            seg_value = getattr(segment, attr_name)
-            sys_value = system_attrs[attr_name]
-            if seg_value is None and sys_value is not None:
-                setattr(segment, attr_name, sys_value)
-    return the_system
+    for system in conceptual_model.pipingNetworkSystems:
+        for segment in system.segments:
+            if item in segment.items:
+                return segment
+    raise ValueError(f"Item {item} is not part of any piping network segment.")
 
 
-def _connect_piping_connection(
+def node_holders(
+    model: EngineeringModel,
+    node: piping.PipingNode,
+    *,
+    excluding: Iterable[tuple[PyDexpiBaseModel, str]] = (),
+) -> list[tuple[PyDexpiBaseModel, str]]:
+    """Every connection or segment end that names `node`, as ``(holder, attribute)`` pairs.
+
+    This is the one answer to "is this port taken": the MCP discovery tools report a
+    node as free exactly when it returns nothing. A node is one physical
+    port, so a pipe attaches to it at most once; a segment's own end counts too,
+    as a run ending on the port has it.
+
+    Only ``sourceNode``/``targetNode`` references count -- a node's own drawing
+    refers to it as well.
+
+    Parameters
+    ----------
+    model : EngineeringModel
+        The model to search.
+    node : PipingNode
+        The node to check.
+    excluding : Iterable[tuple[PyDexpiBaseModel, str]]
+        ``(holder, attribute)`` pairs to leave out, compared by identity, so a
+        holder can ask whether any *other* end names the node.
+
+    Returns
+    -------
+    list[tuple[PyDexpiBaseModel, str]]
+        The holders, in model traversal order. Empty when the node is free.
+    """
+    excluded = list(excluding)
+    return [
+        (holder, attribute)
+        for holder, attribute in get_objects_referencing(model, [node])
+        if attribute in ("sourceNode", "targetNode")
+        and not any(holder is kept and attribute == name for kept, name in excluded)
+    ]
+
+
+def connect_piping_connection(
     connector_item: piping.PipingSourceItem | piping.PipingTargetItem,
     piping_connection: piping.PipingConnection | None = None,
     piping_segment: piping.PipingNetworkSegment | None = None,
@@ -1553,10 +1208,9 @@ def _connect_piping_connection(
     if connector_item is None and connector_node is not None:
         msg = "Cannot have a node without an item for connections."
         raise ValueError(msg)
-    if connector_node is not None:
-        if connector_node not in connector_item.nodes:
-            msg = f"Piping node {connector_node} not associated to item {connector_item}"
-            raise ValueError(msg)
+    if connector_node is not None and connector_node not in connector_item.nodes:
+        msg = f"Piping node {connector_node} not associated to item {connector_item}"
+        raise ValueError(msg)
 
     def raise_exception_if_connection_conflict(connection_object, as_source) -> None:
         """Raise a DexpiConnectionException if the object is already connected"""

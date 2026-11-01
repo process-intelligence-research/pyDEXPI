@@ -77,7 +77,6 @@ class GeneratorStep(ABC):
         renaming_convention : ConnectorRenamingConvention
             The renaming convention to apply.
         """
-        pass
 
 
 class AddPatternStep(GeneratorStep):
@@ -442,7 +441,7 @@ class CappingStep:
                     f"with the next pattern {next_pattern.label}."
                 )
                 raise ValueError(msg)
-            if not len(next_pattern.connectors) == 1:
+            if len(next_pattern.connectors) != 1:
                 msg = f"The next pattern {next_pattern.label} has more than one connector. Invalid capping connector."
                 raise ValueError(msg)
         self.own_connector = own_connector

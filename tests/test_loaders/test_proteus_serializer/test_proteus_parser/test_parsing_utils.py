@@ -4,7 +4,6 @@ from unittest.mock import Mock
 
 import pytest
 
-from pydexpi.dexpi_classes.pydantic_classes import DexpiBaseModel
 from pydexpi.loaders.proteus_serializer.proteus_parser.core import ErrorLevels, ParserModule
 from pydexpi.loaders.proteus_serializer.proteus_parser.parsing_utils import (
     ErrorTemplates,
@@ -13,6 +12,7 @@ from pydexpi.loaders.proteus_serializer.proteus_parser.parsing_utils import (
     is_associated_with,
     redirect_errors_to_registry,
 )
+from pydexpi.pydexpi_classes.pydexpi_classes import PyDexpiBaseModel
 
 
 class TestErrorTemplates:
@@ -123,19 +123,19 @@ class TestErrorTemplates:
         assert level == ErrorLevels.ERROR
 
 
-class MockAssociatedModel(DexpiBaseModel):
+class MockAssociatedModel(PyDexpiBaseModel):
     """Another mock DEXPI model for association testing."""
 
     description: str | None = None
 
 
-class MockAssociatedModel2(DexpiBaseModel):
+class MockAssociatedModel2(PyDexpiBaseModel):
     """Another mock DEXPI model for association testing."""
 
     description: str | None = None
 
 
-class MockDexpiModel(DexpiBaseModel):
+class MockDexpiModel(PyDexpiBaseModel):
     """Mock DEXPI model for testing purposes."""
 
     name: str | None = None
@@ -145,7 +145,7 @@ class MockDexpiModel(DexpiBaseModel):
     model_list: list[MockAssociatedModel2] | None = None
 
 
-class MockIncompatibleModel(DexpiBaseModel):
+class MockIncompatibleModel(PyDexpiBaseModel):
     """A mock model that's incompatible with MockDexpiModel fields."""
 
     incompatible_field: str = "incompatible"
@@ -329,7 +329,6 @@ class MockLoaderModule(ParserModule):
 
     def compositional_pass(self) -> None:
         """Mock implementation."""
-        pass
 
 
 class TestRedirectErrorsToRegistry:

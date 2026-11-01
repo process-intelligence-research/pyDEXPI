@@ -5,10 +5,14 @@ For this, P&ID patterns as defined in pattern.py are connected via their
 connector interfaces, with a logic predefined in a given generator function.
 """
 
+import logging
+
 from pydexpi.syndata.connector_renaming import ConnectorRenamingConvention
 from pydexpi.syndata.generation_history import GenerationHistory
 from pydexpi.syndata.generator_function import CappingFunction, GeneratorFunction
 from pydexpi.syndata.pattern import Pattern
+
+logger = logging.getLogger(__name__)
 
 
 class SyntheticPIDGenerator:
@@ -117,11 +121,45 @@ class SyntheticPIDGenerator:
             self.next_step()
             self._current_step += 1
 
+        # Read the stopping criterion before capping: cap_connectors() consumes the open
+        # connectors, so `_current_pattern.connectors` afterwards no longer reflects the
+        # state the loop actually exited on.
+        stop_reason = self._stop_reason()
+
         # Cap off connectors according to the capping function
         if self.capping_function is not None:
             self.cap_connectors()
 
+        # Generation is long-running and opaque: the caller gets one Pattern back and no
+        # indication of how it was reached or which criterion ended the run.
+        logger.debug(
+            "Generated pattern '%s' in %d step(s) (max_steps=%d, stopped_on=%s)",
+            new_pattern_label,
+            self._current_step,
+            self.max_steps,
+            stop_reason,
+        )
+
         return self._current_pattern
+
+    def _stop_reason(self) -> str:
+        """Name the stopping criterion that ended the generation loop.
+
+        `continue_loop` ands three separate criteria together, so a single boolean cannot
+        say which one stopped the run -- reporting only `_termination_flag` would render
+        "ran out of open connectors" and "hit max_steps" identically. The checks are
+        evaluated here in the same order `continue_loop` short-circuits them, so the
+        reason returned is the one that actually ended the loop when several hold at once.
+        """
+        if not self._current_pattern.connectors:
+            return "no_open_connectors"
+        if self._current_step >= self.max_steps:
+            return "max_steps_reached"
+        if self._termination_flag:
+            return "termination_flag"
+        # Unreachable while this mirrors continue_loop; named rather than silently
+        # reported as one of the real criteria if the two ever drift apart.
+        return "unknown"
 
     def next_step(self) -> None:
         """Adds a further pattern to the P&ID, or performs an internal
@@ -148,6 +186,12 @@ class SyntheticPIDGenerator:
         step.apply_renaming_convention(self.renaming_convention)
         step.execute_on(self._current_pattern)
         self._termination_flag = step.get_termination_status()
+        logger.debug(
+            "Step %d: %s (termination_flag=%s)",
+            self._current_step,
+            type(step).__name__,
+            self._termination_flag,
+        )
 
     def continue_loop(self) -> bool:
         """Checks stopping criteria for P&ID generation. Stops if no open
@@ -159,14 +203,11 @@ class SyntheticPIDGenerator:
         bool:
             True if none of the stopping criteria are reached, False otherwise.
         """
-        if (
+        return bool(
             self._current_pattern.connectors
             and self._current_step < self.max_steps
             and not self._termination_flag
-        ):
-            return True
-        else:
-            return False
+        )
 
     def cap_connectors(self) -> None:
         """Cap the connectors of the current pattern using the capping function."""

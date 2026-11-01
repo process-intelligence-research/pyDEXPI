@@ -1,7 +1,8 @@
 """Contains the factory for instantiating parser objects for XML elements."""
 
 from collections.abc import Callable
-from xml.etree import ElementTree as ET
+
+from lxml import etree
 
 from pydexpi.loaders.proteus_serializer.proteus_parser.core import (
     ModuleContext,
@@ -37,6 +38,7 @@ from pydexpi.loaders.proteus_serializer.proteus_parser.parser_modules import (
     PipingNetworkSystemParser,
     PipingNodeParser,
     PlantModelParser,
+    PlantStructureItemParser,
     PolygonParser,
     PolylineParser,
     PositionParser,
@@ -67,7 +69,7 @@ class ParserFactory:
 
     def __init__(self) -> None:
         """Initialize the ParserFactory by creating the factory method registry for the instance."""
-        self.factory_methods: dict[str, Callable[[ModuleContext, ET.Element], ParserModule]] = {
+        self.factory_methods: dict[str, Callable[[ModuleContext, etree._Element], ParserModule]] = {
             "PlantModel": self.make_plant_model_parser,
             "MetaData": self.make_metadata_parser,
             "ActuatingElectricalFunction": self.make_actuating_electrical_function_parser,
@@ -84,6 +86,7 @@ class ParserFactory:
             "InformationFlow": self.make_information_flow_parser,
             "InformationFlowOffPageConnectorReference": self.make_opc_reference_parser,
             "InstrumentationLoopFunction": self.make_instrumentation_loop_function_parser,
+            "PlantStructureItem": self.make_plant_structure_item_parser,
             "Nozzle": self.make_nozzle_parser,
             "PipeOffPageConnector": self.make_pipe_off_page_connector_parser,
             "PipeOffPageConnectorReference": self.make_opc_reference_parser,
@@ -120,16 +123,16 @@ class ParserFactory:
 
     def _parse_child_elements(
         self,
-        parent_element: ET.Element,
+        parent_element: etree._Element,
         context: ModuleContext,
         element_tag: str,
-        factory_method_key: str = None,
+        factory_method_key: str | None = None,
     ) -> list[ParserModule]:
         """Helper method to parse child elements of a given tag using the provided factory method.
 
         Parameters
         ----------
-        parent_element : ET.Element
+        parent_element : etree._Element
             The parent XML element containing child elements to parse.
         context : ModuleContext
             The context in which the XML element is being parsed.
@@ -158,7 +161,7 @@ class ParserFactory:
         self,
         parser_class: type,
         context: ModuleContext,
-        element: ET.Element,
+        element: etree._Element,
         parse_associations: bool = True,
         parse_generic_attributes: bool = True,
         **additional_parsers,
@@ -187,7 +190,7 @@ class ParserFactory:
     def _create_shape_usage_parser(
         self,
         context: ModuleContext,
-        element: ET.Element,
+        element: etree._Element,
     ) -> ParserModule:
         """Helper method to create a shape usage parser.
 
@@ -195,7 +198,7 @@ class ParserFactory:
         ----------
         context : ModuleContext
             The context in which the XML element is being parsed.
-        element : ET.Element
+        element : etree._Element
             The XML element to create the shape usage parser for.
 
         Returns
@@ -208,13 +211,13 @@ class ParserFactory:
         return self.make_shape_usage_parser(sub_context, element)
 
     def _make_graphical_primitive_parsers(
-        self, parent_element: ET.Element, context: ModuleContext
+        self, parent_element: etree._Element, context: ModuleContext
     ) -> list[GraphicalPrimitiveParser]:
         """Helper method to create graphical primitive parsers.
 
         Parameters
         ----------
-        parent_element : ET.Element
+        parent_element : etree._Element
             The parent XML element containing graphical primitive elements.
 
         Returns
@@ -223,10 +226,12 @@ class ParserFactory:
             A list of graphical primitive parsers created for the child elements.
         """
         graphical_primitive_parsers = []
-        for child in parent_element:
+        for child in parent_element.iterchildren(tag=etree.Element):
             sub_context = context.get_updated_context(child)
             tag = child.tag
-            if tag == "PolyLine":
+            if tag in ("PolyLine", "Line"):
+                # A Proteus Line is a two-point special case of a PolyLine with the same child
+                # structure (Presentation and Coordinate elements), so it shares the parser.
                 graphical_primitive_parsers.append(self.make_polyline_parser(sub_context, child))
             elif tag == "Polygon":
                 graphical_primitive_parsers.append(self.make_polygon_parser(sub_context, child))
@@ -245,7 +250,7 @@ class ParserFactory:
 
     ### GENERIC MODULES ###
     def make_generic_attribute_parser(
-        self, context: ModuleContext, parent_element: ET.Element
+        self, context: ModuleContext, parent_element: etree._Element
     ) -> GenericAttributeParser:
         """Creates a generic attribute parser for the given XML element.
 
@@ -255,26 +260,29 @@ class ParserFactory:
         return GenericAttributeParser(parent_element=parent_element, context=context)
 
     def make_association_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> AssociationParser:
         """Creates an association parser for the given XML element."""
         return AssociationParser(element=element, context=context)
 
     def make_opc_reference_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> OffPageConnectorReferenceParser:
         """Creates an off-page connector parser for the given XML element.
 
         Includes parsing associations and generic attributes.
         """
         opc_reference_parser = self._create_parser_with_common_elements(
-            OffPageConnectorReferenceParser, context, element
+            OffPageConnectorReferenceParser,
+            context,
+            element,
+            text_parsers=self._parse_child_elements(element, context, "Text"),
         )
 
         return opc_reference_parser
 
     ### EQUIPMENT MODULES ###
-    def make_nozzle_parser(self, context: ModuleContext, element: ET.Element) -> NozzleParser:
+    def make_nozzle_parser(self, context: ModuleContext, element: etree._Element) -> NozzleParser:
         """
         Creates a nozzle parser for the given XML element.
 
@@ -300,7 +308,9 @@ class ParserFactory:
         )
         return nozzle_parser
 
-    def make_equipment_parser(self, context: ModuleContext, element: ET.Element) -> EquipmentParser:
+    def make_equipment_parser(
+        self, context: ModuleContext, element: etree._Element
+    ) -> EquipmentParser:
         """Creates an equipment parser for the given XML element.
 
         Includes parsing subequipment, nozzles, associations, and generic attributes.
@@ -335,7 +345,7 @@ class ParserFactory:
 
     ### PIPING MODULES ###
     def make_piping_node_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> PipingNodeParser:
         """Creates a piping node parser for the given XML element with generic attributes."""
 
@@ -352,7 +362,7 @@ class ParserFactory:
         return node_parser
 
     def make_connection_point_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ConnectionPointParser:
         """Creates a connection point parser for the given XML element.
 
@@ -383,7 +393,7 @@ class ParserFactory:
         return connection_point_parser
 
     def make_piping_component_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> PipingComponentParser:
         """Creates a piping component parser for the given XML element.
 
@@ -409,7 +419,7 @@ class ParserFactory:
         return parser
 
     def make_pipe_off_page_connector_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> PipeOffPageConnectorParser:
         """Creates an off-page connector parser for the given XML element.
 
@@ -442,7 +452,7 @@ class ParserFactory:
         return parser
 
     def make_property_break_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> PropertyBreakParser:
         """Creates a property break parser for the given XML element.
 
@@ -468,7 +478,7 @@ class ParserFactory:
         return parser
 
     def make_center_line_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> CenterLineParser:
         """Creates a center line parser for the given XML element with generic attributes."""
 
@@ -492,7 +502,7 @@ class ParserFactory:
         )
 
     def make_piping_network_segment_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> PipingNetworkSegmentParser:
         """
         Creates a piping network segment parser for the given XML element.
@@ -511,7 +521,7 @@ class ParserFactory:
         item_parsers = []
         center_line_parsers = []
         symbol_parsers = []
-        for subelement in element:
+        for subelement in element.iterchildren(tag=etree.Element):
             if subelement.tag == "PipingComponent":
                 sub_context = context.get_updated_context(subelement)
                 component_parser = self.make_piping_component_parser(sub_context, subelement)
@@ -532,11 +542,7 @@ class ParserFactory:
                 component_parser = self.make_center_line_parser(sub_context, subelement)
                 ordered_element_parsers.append(component_parser)
                 center_line_parsers.append(component_parser)
-            elif (
-                subelement.tag == "PipeFlowArrow"
-                or subelement.tag == "PipeSlopeSymbol"
-                or subelement.tag == "InsulationSymbol"
-            ):
+            elif subelement.tag in {"PipeFlowArrow", "PipeSlopeSymbol", "InsulationSymbol"}:
                 sub_context = context.get_updated_context(subelement)
                 component_parser = self.make_symbol_parser(sub_context, subelement)
                 symbol_parsers.append(component_parser)
@@ -554,7 +560,7 @@ class ParserFactory:
         return parser
 
     def make_piping_network_system_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> PipingNetworkSystemParser:
         """Creates a piping network system parser for the given XML element.
 
@@ -580,7 +586,7 @@ class ParserFactory:
 
     ### Instrumentation modules ###
     def make_actuating_system_component_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ActuatingSystemComponentParser:
         """Creates an actuating system component parser for the given XML element.
 
@@ -608,7 +614,7 @@ class ParserFactory:
         return parser
 
     def make_actuating_system_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ActuatingSystemParser:
         """Creates an actuating system parser for the given XML element.
 
@@ -632,7 +638,7 @@ class ParserFactory:
         return parser
 
     def make_process_signal_generating_system_component_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ProcessSignalGeneratingSystemComponentParser:
         """Creates a process signal generating system component parser for the given XML element.
 
@@ -656,7 +662,7 @@ class ParserFactory:
         return parser
 
     def make_process_signal_generating_system_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ProcessSignalGeneratingSystemParser:
         """Creates a process signal generating system parser for the given XML element.
 
@@ -683,7 +689,7 @@ class ParserFactory:
         return parser
 
     def make_actuating_function_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ActuatingFunctionParser:
         """Creates an actuating function parser for the given XML element.
 
@@ -692,7 +698,7 @@ class ParserFactory:
         return self._create_parser_with_common_elements(ActuatingFunctionParser, context, element)
 
     def make_actuating_electrical_function_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ActuatingElectricalFunctionParser:
         """Creates an actuating electrical function parser for the given XML element.
 
@@ -703,7 +709,7 @@ class ParserFactory:
         )
 
     def make_process_signal_generating_function_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ProcessSignalGeneratingFunctionParser:
         """Creates a process signal generating function parser for the given XML element.
 
@@ -714,7 +720,7 @@ class ParserFactory:
         )
 
     def make_signal_off_page_connector_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> SignalOffPageConnectorParser:
         """Creates a signal off-page connector parser for the given XML element.
 
@@ -736,7 +742,7 @@ class ParserFactory:
         return parser
 
     def make_instrumentation_node_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> InstrumentationNodeParser:
         """Creates an instrumentation node parser for the given XML element with generic attributes."""
 
@@ -749,7 +755,7 @@ class ParserFactory:
         )
 
     def make_information_flow_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> InformationFlowParser:
         """Creates an information flow parser for the given XML element.
 
@@ -763,7 +769,7 @@ class ParserFactory:
         )
 
     def make_process_instrumentation_function_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ProcessInstrumentationFunctionParser:
         """Creates a process instrumentation function parser for the given XML element.
 
@@ -821,7 +827,7 @@ class ParserFactory:
         return parser
 
     def make_instrumentation_loop_function_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> InstrumentationLoopFunctionParser:
         """Creates an instrumentation loop function parser for the given XML element.
 
@@ -831,10 +837,21 @@ class ParserFactory:
             InstrumentationLoopFunctionParser, context, element
         )
 
+    def make_plant_structure_item_parser(
+        self, context: ModuleContext, element: etree._Element
+    ) -> PlantStructureItemParser:
+        """Creates a plant structure item parser for the given XML element.
+
+        Includes parsing associations and generic attributes. The associations are
+        the point: a PlantStructureItem carries the hierarchy in them rather than
+        by nesting.
+        """
+        return self._create_parser_with_common_elements(PlantStructureItemParser, context, element)
+
     ### DRAWING PARSERS ###
 
     def make_coordinate_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> CoordinateParser:
         """Creates a point parser for the given XML element with generic attributes."""
         return CoordinateParser(
@@ -842,14 +859,16 @@ class ParserFactory:
             element=element,
         )
 
-    def make_position_parser(self, context: ModuleContext, element: ET.Element) -> PositionParser:
+    def make_position_parser(
+        self, context: ModuleContext, element: etree._Element
+    ) -> PositionParser:
         """Creates a position parser for the given XML element with generic attributes."""
         return PositionParser(
             context=context,
             element=element,
         )
 
-    def make_scale_parser(self, context: ModuleContext, element: ET.Element) -> ScaleParser:
+    def make_scale_parser(self, context: ModuleContext, element: etree._Element) -> ScaleParser:
         """Creates a scale parser for the given XML element with generic attributes."""
         return ScaleParser(
             context=context,
@@ -857,7 +876,7 @@ class ParserFactory:
         )
 
     def make_presentation_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> PresentationParser:
         """Creates a presentation parser for the given XML element with generic attributes."""
         return PresentationParser(
@@ -865,7 +884,9 @@ class ParserFactory:
             element=element,
         )
 
-    def make_polyline_parser(self, context: ModuleContext, element: ET.Element) -> PolylineParser:
+    def make_polyline_parser(
+        self, context: ModuleContext, element: etree._Element
+    ) -> PolylineParser:
         """Creates parsers for polyline elements."""
 
         # Parse Presentation elements
@@ -885,7 +906,7 @@ class ParserFactory:
             coordinate_parsers=coordinate_parsers,
         )
 
-    def make_polygon_parser(self, context: ModuleContext, element: ET.Element) -> PolygonParser:
+    def make_polygon_parser(self, context: ModuleContext, element: etree._Element) -> PolygonParser:
         """Creates parsers for polygon elements."""
 
         # Parse Presentation elements
@@ -905,7 +926,7 @@ class ParserFactory:
             coordinate_parsers=coordinate_parsers,
         )
 
-    def make_ellipse_parser(self, context: ModuleContext, element: ET.Element) -> EllipseParser:
+    def make_ellipse_parser(self, context: ModuleContext, element: etree._Element) -> EllipseParser:
         """Creates parsers for ellipse elements."""
 
         # Parse Presentation elements
@@ -926,7 +947,7 @@ class ParserFactory:
         )
 
     def make_ellipse_arc_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> EllipseArcParser:
         """Creates parsers for ellipse arc elements."""
 
@@ -946,7 +967,7 @@ class ParserFactory:
         )
 
     def make_connector_line_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ConnectorLineParser:
         """Creates parsers for connector line elements."""
 
@@ -967,7 +988,7 @@ class ParserFactory:
             coordinate_parsers=coordinate_parsers,
         )
 
-    def make_text_parser(self, context: ModuleContext, element: ET.Element) -> TextParser:
+    def make_text_parser(self, context: ModuleContext, element: etree._Element) -> TextParser:
         """Creates parsers for text elements."""
 
         # Parse Presentation elements
@@ -987,7 +1008,7 @@ class ParserFactory:
             presentation_parsers=presentation_parsers,
         )
 
-    def make_shape_parser(self, context: ModuleContext, element: ET.Element) -> ShapeParser:
+    def make_shape_parser(self, context: ModuleContext, element: etree._Element) -> ShapeParser:
         """Creates a shape parser for the given XML element.
 
         Includes parsing associations and generic attributes, and all required shape components.
@@ -1008,7 +1029,7 @@ class ParserFactory:
         )
 
     def make_shape_usage_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ShapeUsageParser:
         """Creates a shape usage parser for the given XML element.
 
@@ -1030,7 +1051,7 @@ class ParserFactory:
             scale_parsers=scale_parsers,
         )
 
-    def make_symbol_parser(self, context: ModuleContext, element: ET.Element) -> SymbolParser:
+    def make_symbol_parser(self, context: ModuleContext, element: etree._Element) -> SymbolParser:
         """Creates a symbol parser for the given XML element with generic attributes."""
 
         # Make shape usage parser
@@ -1043,7 +1064,7 @@ class ParserFactory:
         )
 
     def make_shape_catalogue_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> ShapeCatalogueParser:
         """Creates a shape catalogue parser for the given XML element.
 
@@ -1052,7 +1073,7 @@ class ParserFactory:
         # Process all child elements as shapes
         shape_parsers = []
 
-        for child in element:
+        for child in element.iterchildren(tag=etree.Element):
             sub_context = context.get_updated_context(child)
             # Use make_shape_parser for all child elements
             parser = self.make_shape_parser(sub_context, child)
@@ -1065,7 +1086,7 @@ class ParserFactory:
         )
 
     def make_drawing_border_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> DrawingBorderParser:
         """Creates a drawing border parser for the given XML element.
 
@@ -1076,7 +1097,7 @@ class ParserFactory:
         polyline_parsers = []
         text_parsers = []
 
-        for child in element:
+        for child in element.iterchildren(tag=etree.Element):
             sub_context = context.get_updated_context(child)
             if child.tag == "PolyLine":
                 polyline_parsers.append(self.make_polyline_parser(sub_context, child))
@@ -1091,7 +1112,7 @@ class ParserFactory:
             text_parsers=text_parsers,
         )
 
-    def make_label_parser(self, context: ModuleContext, element: ET.Element) -> LabelParser:
+    def make_label_parser(self, context: ModuleContext, element: etree._Element) -> LabelParser:
         """Creates parsers for label elements."""
 
         # Process all child elements as shapes
@@ -1099,7 +1120,7 @@ class ParserFactory:
         polyline_parsers = []
         text_parsers = []
 
-        for child in element:
+        for child in element.iterchildren(tag=etree.Element):
             sub_context = context.get_updated_context(child)
             if child.tag == "PolyLine":
                 polyline_parsers.append(self.make_polyline_parser(sub_context, child))
@@ -1114,7 +1135,7 @@ class ParserFactory:
             text_parsers=text_parsers,
         )
 
-    def make_diagram_parser(self, context: ModuleContext, element: ET.Element) -> DiagramParser:
+    def make_diagram_parser(self, context: ModuleContext, element: etree._Element) -> DiagramParser:
         """Creates a diagram parser for the given XML element.
 
         Parses the Drawing element, including the Presentation for background color and Extent for dimensions.
@@ -1128,7 +1149,7 @@ class ParserFactory:
         border_parsers = []
         label_parsers = []
 
-        for child in element:
+        for child in element.iterchildren(tag=etree.Element):
             if child.tag == "DrawingBorder":
                 sub_context = context.get_updated_context(child)
                 parser = self.make_drawing_border_parser(sub_context, child)
@@ -1148,14 +1169,16 @@ class ParserFactory:
         )
 
     ### MODEL PARSERS ###
-    def make_metadata_parser(self, context: ModuleContext, element: ET.Element) -> MetaDataParser:
+    def make_metadata_parser(
+        self, context: ModuleContext, element: etree._Element
+    ) -> MetaDataParser:
         """Creates a metadata parser for the given XML element with generic attributes."""
         return self._create_parser_with_common_elements(
             MetaDataParser, context, element, parse_associations=False
         )
 
     def make_plant_model_parser(
-        self, context: ModuleContext, element: ET.Element
+        self, context: ModuleContext, element: etree._Element
     ) -> PlantModelParser:
         """Creates a plant model parser for the given XML element.
 
@@ -1187,6 +1210,11 @@ class ParserFactory:
             element, context, "InstrumentationLoopFunction"
         )
 
+        # Make plant structure item parsers
+        plant_structure_item_parsers = self._parse_child_elements(
+            element, context, "PlantStructureItem"
+        )
+
         # Make shape catalogue parsers
         shape_catalogue_parsers = self._parse_child_elements(element, context, "ShapeCatalogue")
 
@@ -1206,6 +1234,7 @@ class ParserFactory:
             process_signal_generating_system_parsers=process_signal_generating_system_parsers,
             process_instrumentation_function_parsers=process_instrumentation_function_parsers,
             instrumentation_loop_function_parsers=instrumentation_loop_function_parsers,
+            plant_structure_item_parsers=plant_structure_item_parsers,
             shape_catalogue_parsers=shape_catalogue_parsers,
             drawing_parsers=drawing_parsers,
         )

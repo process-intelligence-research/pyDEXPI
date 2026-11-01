@@ -1,23 +1,29 @@
 """This test module contains tests for the base_model_utils module"""
 
+import pkgutil
 from enum import Enum
 
 import pytest
 from pydantic import BaseModel, Field
 
-from pydexpi.dexpi_classes.dexpiBaseModels import DexpiBaseModel
-from pydexpi.dexpi_classes.pydantic_classes import (
+from pydexpi.pydexpi_classes import (
     ActuatingElectricalLocation,
     ActuatingSystem,
-    Equipment,
+    Diagram,
+    EquipmentTagNameLabel,
     PipingNetworkSegment,
+    PipingNodePosition,
+    ProcessEquipment,
+    PyDexpiBaseModel,
     SensingLocation,
+    Static,
 )
+from pydexpi.pydexpi_classes.core.diagram import FillStyle
 from pydexpi.toolkits import base_model_utils as bmt
 
 
 # Abstract mock classes for testing purposes
-class AbstractMockItem(DexpiBaseModel):
+class AbstractMockItem(PyDexpiBaseModel):
     """Abstract mock item for testing attribute categorization.
 
     This class provides a minimal structure for testing DEXPI base model
@@ -32,7 +38,7 @@ class AbstractMockItem(DexpiBaseModel):
     uri: str = "https://pyDEXPI.org/schemas/abstract/mockItem.py"
 
 
-class AbstractMockTestModel(DexpiBaseModel):
+class AbstractMockTestModel(PyDexpiBaseModel):
     """Abstract mock model for testing base_model_utils functions.
 
     This class contains various types of attributes (composition, data, and reference)
@@ -227,45 +233,53 @@ def test_get_data_attributes_from_class():
     }
 
 
-def test_get_dexpi_class() -> None:
-    """Test the function get_dexpi_class using mock classes.
-
-    Since we're using mock classes, this test verifies that the function
-    can handle class name resolution for the expected DEXPI class names.
-    """
-    # Test with mock classes that should exist
-    try:
-        # These should work with real classes if available
-        from pydexpi.dexpi_classes.pydantic_classes import (
-            ActuatingSystem,
-            Equipment,
-            PipingNetworkSegment,
-        )
-
-        assert bmt.get_dexpi_class("PipingNetworkSegment") == PipingNetworkSegment
-        assert bmt.get_dexpi_class("Equipment") == Equipment
-        assert bmt.get_dexpi_class("ActuatingSystem") == ActuatingSystem
-    except ImportError:
-        # If real classes don't exist, test with our mock classes
-        pass
-
-    # Test that non-existent classes raise AttributeError
-    with pytest.raises(AttributeError):
-        bmt.get_dexpi_class("NonExistentClass")
-
-
 def test_get_dexpi_class_from_uri() -> None:
     pns = PipingNetworkSegment()
     assert bmt.get_dexpi_class_from_uri(pns.uri) == PipingNetworkSegment
 
-    equipment = Equipment()
-    assert bmt.get_dexpi_class_from_uri(equipment.uri) == Equipment
+    equipment = ProcessEquipment()
+    assert bmt.get_dexpi_class_from_uri(equipment.uri) == ProcessEquipment
 
     actuating_system = ActuatingSystem()
     assert bmt.get_dexpi_class_from_uri(actuating_system.uri) == ActuatingSystem
 
-    with pytest.raises(AttributeError):
-        bmt.get_dexpi_class_from_uri("http://example.com/NonExistentClass")
+    # Caching must not turn a failed lookup into a remembered negative result:
+    # the second call has to scan again and raise again.
+    for _ in range(2):
+        with pytest.raises(AttributeError):
+            bmt.get_dexpi_class_from_uri("http://example.com/NonExistentClass")
+
+
+@pytest.mark.parametrize("no_uri", [None, 5, True], ids=["none", "number", "boolean"])
+def test_get_dexpi_class_from_uri_refuses_what_is_no_uri(no_uri) -> None:
+    """Most of what ``pydexpi_classes`` exports declares no URI, and ``None`` matched the first
+    such name: the enumeration ``AreaUnit`` was "the class" of a JSON object without one."""
+    with pytest.raises(AttributeError, match="not a DEXPI class"):
+        bmt.get_dexpi_class_from_uri(no_uri)  # type: ignore[arg-type]
+
+
+@pytest.fixture()
+def cleared_class_from_uri_cache():
+    """Give the test a cold URI cache, and leave one behind for whoever is next."""
+    bmt.get_dexpi_class_from_uri.cache_clear()
+    yield
+    bmt.get_dexpi_class_from_uri.cache_clear()
+
+
+def test_get_dexpi_class_from_uri_is_cached(cleared_class_from_uri_cache) -> None:
+    """Repeated lookups of one URI scan the class namespace once.
+
+    Unlike the package mapping, identity proves nothing here -- the class object
+    is the same whether or not the lookup was cached -- so the counters are the
+    only available instrument. The fixture makes them deterministic.
+    """
+    uri = PipingNetworkSegment().uri
+
+    assert bmt.get_dexpi_class_from_uri(uri) is PipingNetworkSegment
+    assert bmt.get_dexpi_class_from_uri(uri) is PipingNetworkSegment
+
+    info = bmt.get_dexpi_class_from_uri.cache_info()
+    assert (info.hits, info.misses) == (1, 1)
 
 
 def test_attribute_is_required() -> None:
@@ -289,8 +303,25 @@ def test_attribute_is_required_inherited() -> None:
     assert not bmt.attribute_is_required(InheritedMockTestModel, "optional_field2")
     assert not bmt.attribute_is_required(InheritedMockTestModel, "optional_field3")
 
-    # Test additional attributes in the inherited class
-    assert bmt.attribute_is_required(InheritedMockTestModel, "additional_items")
+    # Fields with defaults/default_factory are not required
+    assert not bmt.attribute_is_required(InheritedMockTestModel, "additional_items")
+
+
+def test_absent_required_attributes() -> None:
+    """Required attributes holding no value, as a lenient load leaves them:
+    set to None past validation, or missing from ``__dict__`` altogether."""
+    item = AbstractMockItem()
+    valid = AbstractMockTestModel(required_field1="a", required_field2=item, required_field3=1)
+    assert bmt.absent_required_attributes(valid) == []
+
+    # As the loader builds an object whose document omits them; optional ones are not reported.
+    lenient = AbstractMockTestModel.model_construct(
+        required_field1=None, required_field2=item, required_field3=None, optional_field1=None
+    )
+    assert bmt.absent_required_attributes(lenient) == ["required_field1", "required_field3"]
+
+    missing = AbstractMockTestModel.model_construct(required_field1="a", required_field3=1)
+    assert bmt.absent_required_attributes(missing) == ["required_field2"]
 
 
 def test_resolve_enum_member():
@@ -324,6 +355,126 @@ def test_resolve_enum_member():
     with pytest.raises(IndexError):
         bmt.resolve_enum_member(Color, 10)
 
+    # Negative index. Python list indexing would count from the end and return
+    # Color.BLUE, which is a silent wrong answer, so it must raise instead.
+    for negative in (-1, "-1", " -1 ", -3):
+        with pytest.raises(IndexError):
+            bmt.resolve_enum_member(Color, negative)
+
+    # A non-integer, non-member value is still a ValueError, and None is still
+    # a TypeError. Both are already handled by the parser call sites.
+    with pytest.raises(ValueError):
+        bmt.resolve_enum_member(Color, "nonsense")
+    with pytest.raises(TypeError):
+        bmt.resolve_enum_member(Color, None)
+
+
+def test_resolve_enum_member_rejects_negative_fill_style():
+    """A Proteus ``Filled="-1"`` must not silently resolve to a real FillStyle.
+
+    ``-1`` is a conventional "true" in several legacy CAD exporters. Before the
+    guard it resolved by wrap-around to the last member of the enum,
+    ``FillStyle.TRANSPARENT`` -- the semantic opposite of "filled" -- and
+    recorded nothing in the ``ErrorRegistry``.
+
+    The four call sites in ``parser_modules.py`` catch ``IndexError`` and fall
+    back to their default, so raising here is what makes the failure visible.
+    """
+    with pytest.raises(IndexError):
+        bmt.resolve_enum_member(FillStyle, "-1")
+
+    # The valid indices around it are unaffected.
+    assert bmt.resolve_enum_member(FillStyle, "0") == FillStyle.HATCH
+    assert bmt.resolve_enum_member(FillStyle, "1") == FillStyle.SOLID
+
+
+@pytest.fixture()
+def cleared_package_mapping_cache():
+    """Force the next mapping build to actually run, and leave no stale state behind.
+
+    Cleared on the way out as well as on the way in, so that no later test
+    inherits a mapping that was built while ``pkgutil`` was patched.
+    """
+    bmt.get_dexpi_package_mapping.cache_clear()
+    yield
+    bmt.get_dexpi_package_mapping.cache_clear()
+
+
+def test_get_dexpi_package_mapping_contents() -> None:
+    """Class names map to the dotted DEXPI package paths used by DEXPI XML.
+
+    These are the values that, after the import-prefix rewrite, become the
+    ``type="..."`` attributes in ``data/reference_pid.xml``. Stating them here
+    makes a mapping regression fail in a fast unit test rather than only in the
+    integration test that re-exports the whole reference P&ID.
+    """
+    mapping = bmt.get_dexpi_package_mapping()
+
+    assert mapping["EngineeringModel"] == "Core.EngineeringModel"
+    assert mapping["PlantModel"] == "Plant.PlantModel"
+    assert mapping["Tank"] == "Plant.ProcessEquipment.Tank"
+    assert mapping["PipingNetworkSegment"] == "Plant.Piping.PipingNetworkSegment"
+    assert mapping["Color"] == "Core.Diagram.Color"
+
+    # Data types and enums are included, not only conceptual classes.
+    assert mapping["MultiLanguageString"] == "Core.DataTypes.MultiLanguageString"
+    assert mapping["LengthUnit"] == "Core.PhysicalQuantities.LengthUnit"
+
+    assert "NotADexpiClassName" not in mapping
+
+
+def test_get_dexpi_package_mapping_is_built_once() -> None:
+    """The mapping is built once per process and shared.
+
+    Rebuilding per call -- which is what made DEXPI XML export tens of times
+    slower than it needed to be -- would hand back a new object every time.
+    """
+    assert bmt.get_dexpi_package_mapping() is bmt.get_dexpi_package_mapping()
+
+
+def test_get_dexpi_package_mapping_is_read_only() -> None:
+    """Callers share one object, so mutating it is refused rather than silently lost."""
+    mapping = bmt.get_dexpi_package_mapping()
+
+    with pytest.raises(TypeError):
+        mapping["Tank"] = "Nonsense.Tank"  # type: ignore[index]
+
+    assert mapping["Tank"] == "Plant.ProcessEquipment.Tank"
+    # A caller that genuinely needs a mutable mapping can still take a copy.
+    assert dict(mapping)["Tank"] == "Plant.ProcessEquipment.Tank"
+
+
+def test_get_dexpi_package_mapping_walks_packages_once(
+    monkeypatch: pytest.MonkeyPatch, cleared_package_mapping_cache
+) -> None:
+    """Repeated calls must not re-run ``pkgutil.walk_packages``.
+
+    The identity check above proves the result is shared; this one names the
+    actual defect -- the package tree was walked, and every module under it
+    imported and scanned, once per serialized object.
+    """
+    walks = 0
+    real_walk_packages = pkgutil.walk_packages
+
+    def counting_walk_packages(*args, **kwargs):
+        nonlocal walks
+        walks += 1
+        return real_walk_packages(*args, **kwargs)
+
+    monkeypatch.setattr(bmt.pkgutil, "walk_packages", counting_walk_packages)
+
+    bmt.get_dexpi_package_mapping()
+    # More than one: walk_packages recurses into each subpackage of
+    # pydexpi.pydexpi_classes. The absolute count is an implementation detail of
+    # the package layout; what matters is that it stops growing.
+    walks_for_one_build = walks
+    assert walks_for_one_build > 0, "expected the first call to walk the package tree"
+
+    for _ in range(3):
+        bmt.get_dexpi_package_mapping()
+
+    assert walks == walks_for_one_build
+
 
 def test_get_inheritance_from_dexpi_class() -> None:
     """Test get_inheritance_from_dexpi_class returns correct class hierarchy."""
@@ -339,14 +490,15 @@ def test_get_inheritance_from_dexpi_class() -> None:
     assert SensingLocation in labels
 
     # Base sentinel classes should not be present
-    assert DexpiBaseModel not in labels
+    assert PyDexpiBaseModel not in labels
     assert BaseModel not in labels
     from abc import ABC
+
     assert ABC not in labels
 
     # Test with another class to verify parent classes are included
-    equipment_labels = bmt.get_inheritance_from_dexpi_class(Equipment)
-    assert Equipment in equipment_labels
+    equipment_labels = bmt.get_inheritance_from_dexpi_class(ProcessEquipment)
+    assert ProcessEquipment in equipment_labels
 
     # Test with the mock class defined in this test module
     mock_labels = bmt.get_inheritance_from_dexpi_class(AbstractMockTestModel)
@@ -357,3 +509,56 @@ def test_get_inheritance_from_dexpi_class() -> None:
     assert InheritedMockTestModel in inherited_labels
     assert AbstractMockTestModel in inherited_labels
 
+
+def test_type_from_name() -> None:
+    """Test type_from_name retrieves correct class from name string."""
+    # Test with conceptual types
+    assert bmt.type_from_name("PipingNetworkSegment") == PipingNetworkSegment
+    assert bmt.type_from_name("ProcessEquipment") == ProcessEquipment
+    assert bmt.type_from_name("ActuatingSystem") == ActuatingSystem
+
+    # Test with graphics types
+    assert bmt.type_from_name("Diagram") == Diagram
+    assert bmt.type_from_name("EquipmentTagNameLabel") == EquipmentTagNameLabel
+    assert bmt.type_from_name("PipingNodePosition") == PipingNodePosition
+    assert bmt.type_from_name("Static") == Static
+
+    # Test with base types
+    assert bmt.type_from_name("PyDexpiBaseModel") == PyDexpiBaseModel
+
+
+def test_is_graphics_type() -> None:
+    """Test is_graphics_type correctly identifies graphics/diagram types."""
+    # Test with conceptual types (should return False)
+    assert not bmt.is_graphics_type(PipingNetworkSegment)
+    assert not bmt.is_graphics_type("PipingNetworkSegment")
+    assert not bmt.is_graphics_type(ProcessEquipment)
+    assert not bmt.is_graphics_type("ProcessEquipment")
+    assert not bmt.is_graphics_type(ActuatingSystem)
+    assert not bmt.is_graphics_type("ActuatingSystem")
+
+    # Test with graphics/diagram types (should return True)
+    assert bmt.is_graphics_type(Diagram)
+    assert bmt.is_graphics_type("Diagram")
+    assert bmt.is_graphics_type(EquipmentTagNameLabel)
+    assert bmt.is_graphics_type("EquipmentTagNameLabel")
+    assert bmt.is_graphics_type(PipingNodePosition)
+    assert bmt.is_graphics_type("PipingNodePosition")
+    assert bmt.is_graphics_type(Static)
+    assert bmt.is_graphics_type("Static")
+
+
+def test_is_generated_id() -> None:
+    """is_generated_id recognises exactly the shape make_id mints."""
+    from pydexpi.pydexpi_classes.pydexpi_classes import make_id
+
+    assert bmt.is_generated_id(make_id())
+    assert bmt.is_generated_id("id_" + "0" * 32)
+
+    # Source ids, near misses and non-strings are not generated ids.
+    assert not bmt.is_generated_id("PipingNode-1")
+    assert not bmt.is_generated_id("id_" + "A" * 32)  # uppercase hex is not what make_id writes
+    assert not bmt.is_generated_id("id_" + "0" * 31)
+    assert not bmt.is_generated_id("id_" + "0" * 32 + "\n")
+    assert not bmt.is_generated_id(None)
+    assert not bmt.is_generated_id(42)

@@ -1,0 +1,29 @@
+{
+  "branch_1": "id_fe2c12aea82f4ca8acd16b8251eef41d",
+  "branch_valve": "id_b1278a3e36414514a9c1d1d1236b464a",
+  "run": [
+    "id_765198620c5e4ff0bed421badee6a1aa",
+    "id_6c323fd215b34fb6b5bd40c2be4e1943",
+    "id_70d930a3366e465f9961162444a6b8cd",
+    "id_d78d82794e1048eca171f90673af12ec"
+  ],
+  "tee_1": {
+    "branch_pipe": "id_1f80b6398e024256b3f10122259bb81c",
+    "branch_segment": "id_fe2c12aea82f4ca8acd16b8251eef41d",
+    "continuation_segment": "id_1392d22e8b3843979dc5a908d889fb59",
+    "node_branch": "id_a2c6fd90a7954e719ea0b3bda08e7923",
+    "node_inlet": "id_b9fa5857daba44088dcf8cffc8392b8f",
+    "node_run": "id_7a396ad6b60d48c5ad03d3c31c323b94",
+    "tee": "id_6c323fd215b34fb6b5bd40c2be4e1943"
+  },
+  "tee_2": {
+    "branch_pipe": "id_9f72def876e74faea6aba74626c20b6d",
+    "branch_segment": "id_4c8f8bb559fa47e988dcf0b52a6f3526",
+    "continuation_segment": "id_48cd7ed7601d460782194071a328c4fd",
+    "node_branch": "id_6f8ec70bf0544b77ad9a7eb5468c4b68",
+    "node_inlet": "id_6f4a9b9c43114290860fa945cd18a422",
+    "node_run": "id_01ac99de273c46c1852314f13e351cee",
+    "tee": "id_70d930a3366e465f9961162444a6b8cd"
+  },
+  "trunk": "id_99ae1a46a2d14f179935f153c1f2a55c"
+}

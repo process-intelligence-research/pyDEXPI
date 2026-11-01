@@ -1,0 +1,105 @@
+{
+    "id": "EngineeringModel1",
+    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/EngineeringModel",
+    "composition": {
+        "conceptualModel": {
+            "id": "ProcessModel1",
+            "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/ProcessModel",
+            "composition": {
+                "roles": [
+                    {
+                        "id": "RoleFeed",
+                        "uri": null,
+                        "data": {
+                            "name": "Feed"
+                        }
+                    },
+                    {
+                        "id": "RoleProduct",
+                        "uri": "https://example.org/roles/product",
+                        "data": {
+                            "uri": "https://example.org/roles/product",
+                            "name": "Product"
+                        }
+                    }
+                ],
+                "processConnections": [
+                    {
+                        "id": "Stream1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Stream",
+                        "reference": {
+                            "source": "PortOut",
+                            "target": "PortIn"
+                        },
+                        "data": {
+                            "identifier": "S-1"
+                        }
+                    }
+                ],
+                "processSteps": [
+                    {
+                        "id": "Mixing1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Mixing",
+                        "composition": {
+                            "ports": [
+                                {
+                                    "id": "PortOut",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "RoleProduct"
+                                        ],
+                                        "connectorReference": "Stream1"
+                                    },
+                                    "data": {
+                                        "identifier": "OUT",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "OUTLET"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "identifier": "M-1"
+                        }
+                    },
+                    {
+                        "id": "Separating1",
+                        "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/Separating",
+                        "composition": {
+                            "ports": [
+                                {
+                                    "id": "PortIn",
+                                    "uri": "https://pyDEXPI.org/schemas/pydexpi_2_0/MaterialPort",
+                                    "reference": {
+                                        "performedRoles": [
+                                            "RoleFeed"
+                                        ],
+                                        "connectorReference": "Stream1"
+                                    },
+                                    "data": {
+                                        "identifier": "IN",
+                                        "nominalDirection": {
+                                            "__enum__": "PortDirection",
+                                            "name": "INLET"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "data": {
+                            "identifier": "SEP-1"
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "data": {
+        "originatingSystemName": "pyDEXPI",
+        "originatingSystemVendorName": "Process Intelligence Research, TU Delft",
+        "originatingSystemVersion": "2.0.0"
+    }
+}

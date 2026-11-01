@@ -1,11 +1,14 @@
 """Utility functions for parsing and error handling in the inbuilt Loader Modules."""
 
+import logging
 from functools import wraps
 
 from pydantic import ValidationError
 
-from pydexpi.dexpi_classes.pydantic_classes import DexpiBaseModel
 from pydexpi.loaders.proteus_serializer.proteus_parser.core import ErrorLevels, ParserModule
+from pydexpi.pydexpi_classes.pydexpi_classes import PyDexpiBaseModel
+
+logger = logging.getLogger(__name__)
 
 
 class ErrorTemplates:
@@ -20,8 +23,10 @@ class ErrorTemplates:
     def skip_pass(pass_name: str, element_name: str) -> tuple[str, ErrorLevels]:
         """Returns an error message template for skipping a pass."""
         return (
-            f"'{pass_name}' pass skipped for element '{element_name}' due to error in previous "
-            f"pass. Element Skipped.",
+            (
+                f"'{pass_name}' pass skipped for element '{element_name}' due to error in previous "
+                f"pass. Element Skipped."
+            ),
             ErrorLevels.INFO,
         )
 
@@ -37,8 +42,10 @@ class ErrorTemplates:
     def no_assoc_ctrl(element_name: str, associated_obj_id: str) -> tuple[str, ErrorLevels]:
         """Returns an error message template for when an association is missing in control pass."""
         return (
-            f"Association of {element_name} with {associated_obj_id} is missing in control pass. "
-            f"Attempt adding association.",
+            (
+                f"Association of {element_name} with {associated_obj_id} is missing in control pass. "
+                f"Attempt adding association."
+            ),
             ErrorLevels.WARNING,
         )
 
@@ -49,14 +56,18 @@ class ErrorTemplates:
         """Returns an error message template for when an association is added in control pass."""
         if reverse:
             messg = (
-                f"Association of {element_name} with {associated_obj_id} added in control pass in "
-                f"reverse order to field {field_name}.",
+                (
+                    f"Association of {element_name} with {associated_obj_id} added in control pass in "
+                    f"reverse order to field {field_name}."
+                ),
                 ErrorLevels.INFO,
             )
         else:
             messg = (
-                f"Association of {element_name} with {associated_obj_id} added in control pass to "
-                f"field {field_name}.",
+                (
+                    f"Association of {element_name} with {associated_obj_id} added in control pass to "
+                    f"field {field_name}."
+                ),
                 ErrorLevels.INFO,
             )
         return messg
@@ -65,8 +76,10 @@ class ErrorTemplates:
     def assoc_not_added_ctrl(element_name: str, associated_obj_id: str) -> tuple[str, ErrorLevels]:
         """Returns error message template for when an association is not added in control pass."""
         return (
-            f"Association of {element_name} with {associated_obj_id} could not be added in control "
-            f"pass.",
+            (
+                f"Association of {element_name} with {associated_obj_id} could not be added in control "
+                f"pass."
+            ),
             ErrorLevels.ERROR,
         )
 
@@ -79,7 +92,16 @@ class ErrorTemplates:
         )
 
 
-def add_by_inferring_type(to_be_added: DexpiBaseModel, to_be_added_to: DexpiBaseModel):
+class NoSuitableFieldError(ValueError):
+    """`add_by_inferring_type` found no field of the container that accepts the object.
+
+    A subclass of ``ValueError`` so existing callers keep working; callers that can
+    recover from exactly this case (and no other ``ValueError``) catch it by name.
+    Raised before anything is assigned, so the container is unchanged.
+    """
+
+
+def add_by_inferring_type(to_be_added: PyDexpiBaseModel, to_be_added_to: PyDexpiBaseModel):
     """Adds an attribute to a class by inferring the correct type.
 
     Tries to set all attributes or add them to existing lists in that field. Returns the name of
@@ -87,9 +109,9 @@ def add_by_inferring_type(to_be_added: DexpiBaseModel, to_be_added_to: DexpiBase
 
     Parameters
     ----------
-    to_be_added : DexpiBaseModel
+    to_be_added : PyDexpiBaseModel
         The object to be added.
-    to_be_added_to : DexpiBaseModel
+    to_be_added_to : PyDexpiBaseModel
         The object to which the `to_be_added` object should be added.
 
     Returns
@@ -100,8 +122,10 @@ def add_by_inferring_type(to_be_added: DexpiBaseModel, to_be_added_to: DexpiBase
 
     Raises
     ------
-    ValueError
-        If no suitable, None field is found in `to_be_added_to` for `to_be_added`.
+    NoSuitableFieldError
+        If no suitable, None field is found in `to_be_added_to` for `to_be_added`. A failed
+        attempt on a field is rejected by validation before assignment, so in this case
+        `to_be_added_to` is left unchanged.
     """
     field_found = False
     found_field = None
@@ -128,19 +152,19 @@ def add_by_inferring_type(to_be_added: DexpiBaseModel, to_be_added_to: DexpiBase
             pass
 
     if not field_found:
-        raise ValueError(f"No suitable field found in {to_be_added_to} for {to_be_added}")
+        raise NoSuitableFieldError(f"No suitable field found in {to_be_added_to} for {to_be_added}")
 
     return found_field
 
 
-def is_associated_with(member: DexpiBaseModel, container: DexpiBaseModel) -> bool:
+def is_associated_with(member: PyDexpiBaseModel, container: PyDexpiBaseModel) -> bool:
     """Checks if the object is already associated with the given object.
 
     Parameters
     ----------
-    member : DexpiBaseModel
+    member : PyDexpiBaseModel
         The object to check for association.
-    container : DexpiBaseModel
+    container : PyDexpiBaseModel
         The object to check against for association.
 
     Returns
@@ -181,19 +205,36 @@ def redirect_errors_to_registry(func):
         try:
             return func(*args, **kwargs)
         except Exception as e:
+            # Broad exception handler: the decorator is the last line of defense for parser
+            # methods whose callers expect None on failure. Validate `self` first, then
+            # register the real parser error.
             if not args:
                 raise ValueError(
-                    "The first argument 'self' must be an instance of LoaderModule. "
-                    "Decorator can only be used on methods of LoaderModule"
-                )
+                    "The first argument 'self' must be an instance of ParserModule. "
+                    "Decorator can only be used on methods of ParserModule"
+                ) from e
             if not isinstance(args[0], ParserModule):
-                raise ValueError(
-                    "The first argument 'self' must be an instance of LoaderModule. "
-                    "Decorator can only be used on methods of LoaderModule"
-                )
+                # ValueError is what `test_parsing_utils.py` pins by message; changing it to
+                # TypeError is a behaviour change, not a lint fix (TRY004).
+                raise ValueError(  # noqa: TRY004
+                    "The first argument 'self' must be an instance of ParserModule. "
+                    "Decorator can only be used on methods of ParserModule"
+                ) from e
             self = args[0]
-            message = (
-                f"Error in parsing step {func.__name__} in {self.__class__.__name__}: {str(e)}"
+            message = f"Error in parsing step {func.__name__} in {self.__class__.__name__}: {e!s}"
+            # DEBUG, per the logging convention in CONTRIBUTING.md: anything also written
+            # to the ErrorRegistry is logged at DEBUG so it stays out of a consuming
+            # application's default log. This site drops `exc_info` on top of that, because
+            # the decorator wraps essentially every parser step and a malformed document
+            # would otherwise emit hundreds of tracebacks. Nothing is lost — the exception
+            # object is attached to the registry entry below, which is the caller-facing
+            # record.
+            logger.debug(
+                "Error in parsing step %s in %s: %s: %s",
+                func.__name__,
+                self.__class__.__name__,
+                type(e).__name__,
+                e,
             )
             self.register_error(
                 message=message,
