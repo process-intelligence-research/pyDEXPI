@@ -5,20 +5,24 @@ pyDEXPI models."""
 
 from __future__ import annotations
 
+import copy
+import json
 import math
 import re
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import ForwardRef, Literal, TypeVar, get_origin
+from typing import TYPE_CHECKING, Any, ForwardRef, Literal, TypeVar, get_origin
 
 from lxml import etree
 
 from pydexpi import pydexpi_classes
-from pydexpi.attribution import generator_comment
+from pydexpi.attribution import generator_comment, stamp_exported_model
+from pydexpi.loaders.conversion import KEEPS_ITS_IDS
 from pydexpi.loaders.error_registry import ErrorRegistry, SourceLocation
+from pydexpi.loaders.field_types import datetime_fields, read_datetime
 from pydexpi.loaders.source_location import source_location_from_xml_element
 from pydexpi.loaders.tree_ref_base.exporter import SerializerDataFieldType
 from pydexpi.loaders.tree_ref_base.loader import DeserializerDataFieldType, RepeatedData
@@ -29,15 +33,27 @@ from pydexpi.loaders.xml_parsing import (
     parse_xml_file,
     parse_xml_string,
 )
+from pydexpi.profiles.errors import ProfileExportError
+from pydexpi.profiles.guard import profile_information, refuse_broken_graph
+from pydexpi.profiles.value_types import ProfileLiteral
+from pydexpi.profiles.xml_export import LossyXmlExport, XmlLossReport, standard_copy
 from pydexpi.pydexpi_classes import PyDexpiBaseModel
 from pydexpi.pydexpi_classes._spec_info import MODEL_URIS
+from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel
 from pydexpi.toolkits.base_model_utils import (
     dexpi_attribute_name,
     dexpi_attribute_names,
     get_dexpi_package_mapping,
 )
 
+if TYPE_CHECKING:
+    from pydexpi.loaders.xml_profiles import XmlProfileContext, XmlSpelling
+    from pydexpi.profiles.registry import SchemaRegistry
+
 T = TypeVar("T")
+
+#: The tags of an object's property elements.
+_PROPERTY_TAGS = ("Components", "Data", "References")
 
 #: The C0 control characters that XML 1.0 cannot represent in any form. The gaps in
 #: these ranges are TAB, LF and CR -- the only three C0 characters admitted by the
@@ -162,6 +178,33 @@ class DexpiXmlModelMetadata:
     imports: list[DexpiXmlImport] = field(default_factory=default_imports)
 
 
+def read_model_metadata(root: etree._Element) -> DexpiXmlModelMetadata | None:
+    """The name and uri of a parsed DEXPI XML document's ``Model`` root.
+
+    Loading a document builds its model and not the ``Model`` element around it, so a document
+    written from that model is named by `DexpiXmlModelMetadata`'s defaults. This reads the
+    document's own, to be handed to `DexpiXmlSerializer` as ``export_metadata``. The imports are
+    left at their defaults: the document written declares the DEXPI version pyDEXPI writes.
+
+    Parameters
+    ----------
+    root : etree._Element
+        The document's root element.
+
+    Returns
+    -------
+    DexpiXmlModelMetadata | None
+        The name and uri, each the default where the document gives none; None when the root
+        is no ``Model``, as in Proteus XML.
+    """
+    if root.tag != "Model":
+        return None
+    defaults = DexpiXmlModelMetadata()
+    return DexpiXmlModelMetadata(
+        name=root.get("name", defaults.name), uri=root.get("uri", defaults.uri)
+    )
+
+
 def _object_references(element: etree._Element) -> list[etree._Element]:
     """The ``<ObjectReference>`` children of a ``<Components>`` element, in document order."""
     return list(element.iterchildren(tag="ObjectReference"))
@@ -174,15 +217,23 @@ class DexpiXmlDeserializationElement:
     logic for the `TreeReferenceLoader`.
     """
 
-    def __init__(self, element: etree._Element):
+    def __init__(self, element: etree._Element, context: XmlProfileContext | None = None):
         """Initialize the deserialization element with the given XML element.
 
         Parameters
         ----------
         element : etree._Element
             The XML element to be deserialized.
+        context : XmlProfileContext, optional
+            The DEXPI profiles the document binds through its ``<Import>``s, and how it spells
+            them (ADR 0004, X1-X3), which the elements of what this one composes share. Set by
+            `DexpiXmlSerializer` for a document it loads. None, the default, reads every name
+            as standard DEXPI, as before profiles.
         """
         self.element = element
+        self.context = context
+        # With a context: the class token, read once (X2).
+        self._token: str | None = None
 
     def get_id(self) -> str | None:
         """Get the unique identifier of the element if available.
@@ -205,7 +256,80 @@ class DexpiXmlDeserializationElement:
         if self.element.tag == "Undefined":
             return "Undefined"
         xml_type = self.element.get("type")
-        return self._get_class_name_from_name_reference(xml_type)
+        if self.context is None:
+            return self._get_class_name_from_name_reference(xml_type)
+        if self._token is None:
+            # A type spelled as a class of a profile that does not resolve is its name
+            # reference, which names no class; the serializer reports why (X2, X3).
+            self._token = self.context.class_token(
+                xml_type, self.element, self._get_class_name_from_name_reference
+            )
+        return self._token
+
+    def _dexpi_type(self) -> Any:
+        """The class this element names: through the document's schema registry, which knows
+        its profiles' classes, where it binds any; else in ``pydexpi_classes``. Never raises."""
+        token = self.get_dexpi_class()
+        registry = self.context.registry if self.context is not None else None
+        if registry is not None and token:
+            return registry._resolve_class(token)
+        return getattr(pydexpi_classes, token or "", None)
+
+    def _is_extension(self, name: str) -> bool:
+        """Whether the property *name* of this object is an extension property, read by the
+        profiles' route and never by the standard fields (ADR 0004, X2): one spelled with a
+        prefix bound to a profile or unbound (X3), and a bare name a profile class of the object declares
+        that no standard field of it has. Without a context, none is."""
+        if self.context is None:
+            return False
+        if "/" in name:
+            # A prefix bound to no profile, and not unbound, stays standard reading's, as before
+            # profiles: read as the field its spelling derives, or reported as none.
+            return self.context.state(name.partition("/")[0]) != "standard"
+        registry = self.context.registry
+        if registry is None:
+            return False
+        dexpi_class = self._dexpi_type()
+        if not isinstance(dexpi_class, type) or not registry._declared(name, dexpi_class):
+            return False
+        fields = getattr(dexpi_class, "model_fields", {})
+        renamed = {dexpi: field for field, dexpi in dexpi_attribute_names(dexpi_class).items()}
+        return (renamed.get(name) or self._pascal_to_camel_case(name)) not in fields
+
+    def extension_elements(self) -> list[etree._Element]:
+        """The ``<Data>``, ``<References>`` and ``<Components>`` children naming extension
+        properties (`_is_extension`), in document order."""
+        return [
+            child
+            for child in self.element.iterchildren(*_PROPERTY_TAGS)
+            if child.get("property") and self._is_extension(str(child.get("property")))
+        ]
+
+    def get_extension_compositions(self) -> dict[str, list[DexpiXmlDeserializationElement]]:
+        """The objects the extension compositions of this object hold, keyed by the
+        property's qualified name and in document order (ADR 0004, X4): built with the rest
+        of the document, in its one id space. Only where the document binds a profile, and
+        only for a ``<Components>`` naming a composition property of the object's class;
+        everything else is read after the load, and reported there."""
+        if self.context is None or self.context.registry is None:
+            return {}
+        dexpi_class = self._dexpi_type()
+        if not isinstance(dexpi_class, type):
+            return {}
+        found: dict[str, list[DexpiXmlDeserializationElement]] = {}
+        for child in self.extension_elements():
+            if child.tag != "Components":
+                continue
+            try:
+                prop = self.context.resolve_property(str(child.get("property")), dexpi_class)
+            except ValueError:
+                continue
+            if prop.category == "composition":
+                found.setdefault(str(prop.identity), []).extend(
+                    DexpiXmlDeserializationElement(item, self.context)
+                    for item in child.iterchildren("Object")
+                )
+        return found
 
     def get_composition_attributes(
         self,
@@ -230,7 +354,10 @@ class DexpiXmlDeserializationElement:
                 continue
 
             # Build wrapped child objects for nested compositional values.
-            objects = [DexpiXmlDeserializationElement(child) for child in element.findall("Object")]
+            objects = [
+                DexpiXmlDeserializationElement(child, self.context)
+                for child in element.findall("Object")
+            ]
 
             # Dispatch correct return type based on is_list_field
             composition_attributes[attr_name] = self._package_return_type(objects, is_list_field)
@@ -396,12 +523,13 @@ class DexpiXmlDeserializationElement:
         # A field renamed off its DEXPI name (Role.Uri is the field uri_) is found by the
         # name the class records; everything else by the usual derivation. Never raises: this
         # runs before the ErrorRegistry can take anything (see _is_list_field).
-        dexpi_class = getattr(pydexpi_classes, self.get_dexpi_class() or "", None)
+        dexpi_class = self._dexpi_type()
         renamed = {dexpi: field for field, dexpi in dexpi_attribute_names(dexpi_class).items()}
         attribute_elements: dict[str, list[etree._Element]] = {}
         for comp in self.element.findall(tag):
             name = comp.get("property")
-            if name:
+            # An extension property is never read as a standard field (ADR 0004, X2).
+            if name and not self._is_extension(name):
                 name = renamed.get(name) or self._pascal_to_camel_case(name)
                 attribute_elements.setdefault(name, []).append(comp)
         return attribute_elements
@@ -602,7 +730,7 @@ class DexpiXmlDeserializationElement:
         # naming one as an Object type would otherwise raise `AttributeError` here, which is
         # exactly the abort this probe exists to avoid: it runs before the ErrorRegistry is
         # reachable. Anything that is not a pydantic model counts as unknown.
-        model_cls = getattr(pydexpi_classes, self.get_dexpi_class(), None)
+        model_cls = self._dexpi_type()
         if not isinstance(model_cls, type) or not hasattr(model_cls, "model_fields"):
             return True
         if field_name not in model_cls.model_fields:
@@ -627,11 +755,21 @@ class DexpiXmlDeserializationElement:
 class DexpiXmlSerializationElement:
     """Class representing a serialization element for the DEXPI XML serializer."""
 
-    def __init__(self, metadata: DexpiXmlModelMetadata, indent: int = 2):
-        """Initialize a new DEXPI XML serialization element."""
+    def __init__(
+        self,
+        metadata: DexpiXmlModelMetadata,
+        indent: int = 2,
+        spelling: XmlSpelling | None = None,
+    ):
+        """Initialize a new DEXPI XML serialization element.
+
+        *spelling*, where the document carries DEXPI profiles, names their classes, properties
+        and literals by the schema registry's prefixes (ADR 0004, X1, X2).
+        """
         self.element = etree.Element("Object")
         self.metadata = metadata
         self.indent = indent
+        self.spelling = spelling
         self.class_path = None
         # This object's class, whose renamed fields keep their DEXPI names.
         self.dexpi_class: type | None = None
@@ -659,10 +797,16 @@ class DexpiXmlSerializationElement:
         class_uri: str,
     ) -> None:
         """Set XML type metadata and tag based on class metadata."""
-        if base_class != "Undefined":
-            class_path = self._create_dexpi_xml_type(class_name)
-            self.element.set("type", class_path)
-        self.dexpi_class = getattr(pydexpi_classes, class_name, None)
+        profile_class = self.spelling.profile_class(class_uri) if self.spelling else None
+        if profile_class is not None:
+            # A class of a profile: its full name reference, prefix/Package.Class (X2).
+            self.element.set("type", self.spelling.class_type(class_uri))  # type: ignore[union-attr]
+            self.dexpi_class = profile_class
+        else:
+            if base_class != "Undefined":
+                class_path = self._create_dexpi_xml_type(class_name)
+                self.element.set("type", class_path)
+            self.dexpi_class = getattr(pydexpi_classes, class_name, None)
 
         # Assign tag from class category
         if base_class == "Undefined":
@@ -722,7 +866,7 @@ class DexpiXmlSerializationElement:
                 _reject_unrepresentable_characters(
                     reference, f"a reference in attribute {attribute_name!r}"
                 )
-            references_element.set("objects", " ".join(f"#{ref}" for ref in reference_list))
+            _set_references(references_element, [f"#{ref}" for ref in reference_list])
 
             # Set property name in pascal case (After objects to preserve alphabetical order)
             references_element.set("property", self._dexpi_attribute_name(attribute_name))
@@ -741,11 +885,17 @@ class DexpiXmlSerializationElement:
         ],
     ) -> None:
         """Set data attributes in bulk."""
-        for attribute_name, attribute_value in attributes.items():
-            if attribute_value is None or (
-                isinstance(attribute_value, list) and len(attribute_value) == 0
-            ):
+        for attribute_name, given in attributes.items():
+            if given is None or (isinstance(given, list) and len(given) == 0):
                 continue
+
+            # A date and time read from JSON without a model, on the direct route, is a string:
+            # JSON has no date-time type, and the field says the string is one (#38).
+            attribute_value = (
+                read_datetime(given)
+                if isinstance(given, str) and self._holds_datetime(attribute_name)
+                else given
+            )
 
             # Make a new `Data` element for the data attribute
             data_element = etree.Element("Data")
@@ -812,6 +962,13 @@ class DexpiXmlSerializationElement:
             prologue = build_generator_comment()
         else:
             element_to_write = self.element
+            if element_to_write.xpath(_HELD_WHOLE):
+                # A fragment keeps its ids as they are, a reference to an id holding whitespace
+                # included; it is written as before, and its element stays as it was for a
+                # document written later.
+                element_to_write = copy.deepcopy(element_to_write)
+                for held in element_to_write.xpath(_HELD_WHOLE):
+                    del held.attrib[_WHOLE_TOKENS]
             prologue = ""
 
         etree.indent(element_to_write, space=" " * self.indent)
@@ -834,6 +991,11 @@ class DexpiXmlSerializationElement:
         should store the same name.
         """
         return dexpi_attribute_name(self.dexpi_class, field_name)
+
+    def _holds_datetime(self, field_name: str) -> bool:
+        """Whether the field *field_name* of this object's class holds a date and time, and
+        never a string."""
+        return self.dexpi_class is not None and field_name in datetime_fields(self.dexpi_class)
 
     def _describe_data_value(self, attribute_name: str | None) -> str:
         """Return a human-readable locator for a data value, for error messages.
@@ -921,6 +1083,51 @@ class DexpiXmlSerializationElement:
         if isinstance(value, DexpiXmlSerializationElement):
             return value.get_element()
 
+        if isinstance(value, ProfileLiteral) and self.spelling is not None:
+            el = etree.Element("DataReference")
+            el.set("data", self.spelling.literal(value))
+            return el
+
+    def add_extension(
+        self,
+        tag: Literal["Components", "Data", "References"],
+        property_name: str,
+        values: list[Any],
+    ) -> None:
+        """Append one extension property (ADR 0004, X1, X4): a ``<Data>`` with an element per
+        value, typed as a standard data value is; a ``<References>`` of tokens, ``#id`` or the
+        name reference of a datum of reference data (X8); or a ``<Components>`` of the composed
+        objects' elements. *property_name* is its spelling.
+
+        Raises
+        ------
+        ValueError
+            For a value DEXPI XML has no element for, or a text it cannot represent; nothing
+            is left out silently.
+        """
+        element = etree.Element(tag)
+        if tag == "References":
+            for reference in values:
+                _reject_unrepresentable_characters(
+                    reference, f"a reference in the extension property {property_name!r}"
+                )
+            _set_references(element, values)
+        for value in values if tag != "References" else ():
+            child = (
+                value.get_element()
+                if tag == "Components"
+                else self._serialize_data_value(value, property_name)
+            )
+            if child is None:
+                raise ValueError(
+                    f"Cannot export to DEXPI XML: the extension property {property_name!r} of "
+                    f"object {self.element.get('id')!r} holds {value!r}, which DEXPI XML has no "
+                    f"data element for."
+                )
+            element.append(child)
+        element.set("property", property_name)
+        self.element.append(element)
+
 
 #: The ids the DEXPI XML schema accepts: ``id-pattern`` in ``data/DEXPI_XML_Schema.xsd``,
 #: an XML-name-like production with no hyphen.
@@ -996,31 +1203,68 @@ def schema_safe_id(candidate: str, taken: set[str]) -> str:
     return safe
 
 
+#: Where `_set_references` keeps an element's reference tokens whole, until
+#: `_apply_schema_safe_ids` writes them; never written itself. Not namespaced: a namespace
+#: declaration on each such element makes every later append reconcile them all.
+_WHOLE_TOKENS = "pydexpiWholeObjects"
+_HELD_WHOLE = f"descendant-or-self::*[@{_WHOLE_TOKENS}]"
+
+
+def _set_references(element: etree._Element, tokens: list[str]) -> None:
+    """Set *element*'s ``objects`` to *tokens*, separated by spaces.
+
+    A token holding whitespace -- a reference to an id that does -- could not be told from two
+    in that attribute, so the tokens are also kept whole beside it, until
+    `_apply_schema_safe_ids` maps such an id onto one the schema accepts (#87).
+    """
+    element.set("objects", " ".join(tokens))
+    if any(token.split() != [token] for token in tokens):
+        element.set(_WHOLE_TOKENS, json.dumps(tokens))
+
+
 def _apply_schema_safe_ids(root: etree._Element) -> None:
     """Rewrite every id in the document, and every reference to one, in step.
 
-    References are the ``#id`` tokens of an ``objects`` attribute. A token without ``#`` is a
+    References are the ``#id`` tokens of an ``objects`` attribute, or the tokens
+    `_set_references` kept whole for an id holding whitespace. A token without ``#`` is a
     name reference, which the schema patterns treat separately and which names no id, so it is
     left alone. Applied to the whole document, where every referenced object is present -- a
     fragment could hold a reference to an id it does not contain, which nothing here could
-    rewrite consistently.
+    rewrite consistently. A reference to an id no object of the document has is written as it
+    is, unless the id holds whitespace: it then takes a schema-safe id of its own, which no
+    object of the document has either, so that it reads back as the one unresolved reference
+    it is (#87).
     """
     mapping = schema_safe_ids(
         element.get("id") for element in root.iter() if element.get("id") is not None
     )
-    if all(original == exported for original, exported in mapping.items()):
+    held = root.xpath(_HELD_WHOLE)
+    if not held and all(original == exported for original, exported in mapping.items()):
         return
+    taken = set(mapping.values())
+    if held:  # an unresolved reference's own id takes none another reference names
+        taken.update(
+            token[1:]
+            for element in root.xpath("descendant-or-self::*[@objects]")
+            for token in element.get("objects").split()
+            if token.startswith("#")
+        )
     for element in root.iter():
         element_id = element.get("id")
         if element_id is not None and mapping[element_id] != element_id:
             element.set("id", mapping[element_id])
         references = element.get("objects")
         if references is not None:
+            whole = element.attrib.pop(_WHOLE_TOKENS, None)
+            tokens = json.loads(whole) if whole is not None else references.split()
+            for token in tokens:
+                if token.startswith("#") and token[1:] not in mapping and token.split() != [token]:
+                    mapping[token[1:]] = schema_safe_id(token[1:], taken)
             element.set(
                 "objects",
                 " ".join(
                     f"#{mapping.get(token[1:], token[1:])}" if token.startswith("#") else token
-                    for token in references.split()
+                    for token in tokens
                 ),
             )
 
@@ -1036,6 +1280,14 @@ class DexpiXmlSerializer(
     XML 1.0, as a literal or as a character reference, so export raises ``ValueError``
     naming the attribute and the offending code point rather than writing a file that
     cannot be read back. ``JsonSerializer`` has no such restriction.
+
+    DEXPI profiles (ADR 0004, stage 5) are read and written with a schema registry
+    (``schema_registry=``): a document binds the profiles its ``<Import>``s name, and their
+    classes, extension values and literals are read and written losslessly, spelled
+    ``prefix/Package.Name`` (`pydexpi.loaders.xml_profiles`). Without a registry, a model that
+    holds profile information -- extension values, objects of a profile class, a bound profile
+    -- is refused with a `pydexpi.profiles.ProfileExportError` (decision 9), and `export_lossy`
+    writes it without that information and reports everything left out.
     """
 
     def __init__(
@@ -1044,6 +1296,8 @@ class DexpiXmlSerializer(
         export_metadata: DexpiXmlModelMetadata | None = None,
         indent: int = 2,
         strict: bool = True,
+        schema_registry: SchemaRegistry | None = None,
+        omit_ids: Collection[str] = (),
     ) -> None:
         """Initialize a new XML serializer.
 
@@ -1061,9 +1315,35 @@ class DexpiXmlSerializer(
             Whether an object omitting a mandatory DEXPI attribute is discarded on load. Pass
             False to load such objects anyway, recording each omission as an error - needed for
             real process files, which routinely omit the mandatory `Identifier`. See
-            `TreeReferenceLoader.__init__`. Default is True.
+            `TreeReferenceLoader.__init__`. Default is True. It also decides how a document's
+            profile information that cannot be read is treated (ADR 0004, X2, X3): a strict
+            load refuses the document, a lenient one reports each value and leaves it out.
+        schema_registry : SchemaRegistry | None, optional
+            The `pydexpi.profiles.SchemaRegistry` DEXPI profiles are read and written with.
+            A document binds the profiles its ``<Import>``s name, which the registry must hold;
+            it is read with, bound to and checked against those, spelled with its own
+            prefixes. A model is written with every profile it uses imported under the
+            registry's prefixes. Default is None: standard DEXPI only, as before.
+        omit_ids : Collection[str], optional
+            Ids not written: an object with one of them is written without an id, as a document
+            that gives it none has it. A conversion through a model leaves out the ids its load
+            made up (`pydexpi.loaders.conversion.made_up_ids`), so that it writes the document
+            the direct conversion writes, the same on every run (#54). It excludes
+            ``id_canonicalization``, and a model with DEXPI profile information is written with
+            all its ids. Default is none: every id is written.
+
+        Raises
+        ------
+        ValueError
+            If *omit_ids* is given with *id_canonicalization*.
         """
-        super().__init__(id_canonicalization=id_canonicalization, strict=strict)
+        super().__init__(
+            id_canonicalization=id_canonicalization,
+            strict=strict,
+            schema_registry=schema_registry,
+            omit_ids=omit_ids,
+        )
+        self.schema_registry = schema_registry
         self.metadata = export_metadata or DexpiXmlModelMetadata()
         self.indent = indent
 
@@ -1099,6 +1379,78 @@ class DexpiXmlSerializer(
             element.element, strict=self.loader.strict, registry=error_registry
         )
         return element if converted else None
+
+    def _load_document(self, element: DexpiXmlDeserializationElement) -> EngineeringModel | None:
+        """Build a document's model with the DEXPI profiles its ``<Import>``s bind; see
+        `pydexpi.loaders.xml_profiles.load_document`."""
+        from pydexpi.loaders.xml_profiles import load_document
+
+        return load_document(self, element)  # type: ignore[return-value]
+
+    def export_to_string(self, model: PyDexpiBaseModel) -> str:
+        """Write a model as a DEXPI XML document; see the base class.
+
+        ``export_to_bytes``, ``export_to_stream`` and ``save`` write through here. A model
+        with DEXPI profile information is written with it, given a schema registry holding its
+        profiles (`pydexpi.loaders.xml_profiles.write_document`); a model without any is
+        written as before, byte for byte.
+
+        Raises
+        ------
+        pydexpi.profiles.ProfileExportError
+            If the model holds profile information and the serializer has no schema registry
+            holding its profiles; nothing is written. `export_lossy` writes it without and
+            reports what it leaves out.
+        pydexpi.profiles.ProfileError
+            If its object graph is broken where extension properties are involved
+            (`refuse_broken_graph`): no document of it would read back.
+        """
+        refuse_broken_graph("The DEXPI XML writer", model)
+        issues = profile_information(model)
+        if not issues:
+            return super().export_to_string(model)
+        if self.serializer.omit_ids:
+            raise ValueError(KEEPS_ITS_IDS)
+        if self.schema_registry is None:
+            raise ProfileExportError(
+                issues,
+                " Pass the schema registry of its profiles (DexpiXmlSerializer("
+                "schema_registry=...)) to write it; DexpiXmlSerializer.export_lossy writes it "
+                "without and reports what it leaves out, where a standard document can hold "
+                "the model.",
+            )
+        from pydexpi.loaders.xml_profiles import write_document
+
+        return write_document(self, stamp_exported_model(model), issues)
+
+    def export_lossy(self, model: PyDexpiBaseModel) -> LossyXmlExport:
+        """Write a model as DEXPI XML without its profile information, and report what that cost.
+
+        The explicit opt-in of decision 9 of ADR 0004. Extension values are left out, and an
+        object of a profile class is written as the nearest concrete DEXPI class it derives from
+        that fits every attribute it is composed or referred to in (R7). The model is not changed.
+        For a model without profile information the document is the one `export_to_string`
+        writes, and the report is empty.
+
+        Parameters
+        ----------
+        model : PyDexpiBaseModel
+            The model to write.
+
+        Returns
+        -------
+        LossyXmlExport
+            The document, as ``text``, and the `XmlLossReport`, as ``report``.
+
+        Raises
+        ------
+        pydexpi.profiles.ProfileExportError
+            If an object of a profile class has no concrete DEXPI class it could be written as.
+        """
+        if not profile_information(model):
+            return LossyXmlExport(super().export_to_string(model), XmlLossReport())
+        written, report = standard_copy(model)
+        return LossyXmlExport(super().export_to_string(written), report)
 
     def serializer_element_factory(self) -> DexpiXmlSerializationElement:
         """Instantiate a new DexpiXmlSerializationElement with metadata for serialization."""

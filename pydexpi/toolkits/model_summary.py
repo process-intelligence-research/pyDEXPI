@@ -21,6 +21,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from pydexpi.profiles.guard import refuse_profile_information
 from pydexpi.pydexpi_classes.pydexpi_classes import (
     EnergyFlow,
     EngineeringModel,
@@ -137,7 +138,14 @@ def summarize_model(model: EngineeringModel) -> ModelSummary:
     Returns
     -------
     ModelSummary
+
+    Raises
+    ------
+    pydexpi.profiles.ProfileInformationError
+        For a model with DEXPI profile information, which a summary of standard fields would
+        not show (ADR 0004, R5).
     """
+    refuse_profile_information("The model summary", model)
     instances = get_all_instances_in_model(model)
     conceptual = model.conceptualModel
     return ModelSummary(

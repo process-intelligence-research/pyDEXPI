@@ -10,7 +10,11 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from pydexpi.pydexpi_classes.pydexpi_classes import PyDexpiBaseModel
-from pydexpi.toolkits.base_model_utils import attribute_is_required, get_composition_attributes
+from pydexpi.toolkits.base_model_utils import (
+    attribute_is_required,
+    extension_attributes,
+    get_composition_attributes,
+)
 
 
 @dataclass(frozen=True)
@@ -24,7 +28,8 @@ class CompositionLocation:
     parent_id : str
         The id of the object holding it.
     attribute : str
-        The composition attribute of the parent that holds it.
+        The composition attribute of the parent that holds it: a field name, or the qualified
+        name ``<model uri>#<path>`` of an extension composition of a DEXPI profile.
     single_valued : bool
         Whether that attribute holds one object rather than a list.
     required : bool
@@ -63,7 +68,9 @@ class _ModelIndex:
         if location is not None:
             self.location[obj.id] = location
         self.order.append(obj.id)
-        for name, value in get_composition_attributes(obj).items():
+        standard = get_composition_attributes(obj, standard_fields_only=True)
+        # And what the object composes through extensions (ADR 0004, stage 4, S6): one tree.
+        for name, value in [*standard.items(), *extension_attributes(obj, "composition").items()]:
             if isinstance(value, list):
                 for item in value:
                     self.children[obj.id].append(item.id)
@@ -76,7 +83,8 @@ class _ModelIndex:
                         obj.id,
                         name,
                         single_valued=True,
-                        required=attribute_is_required(type(obj), name),
+                        # An extension's lower bound is the registry's to check (R3).
+                        required=name in standard and attribute_is_required(type(obj), name),
                     ),
                 )
 
@@ -92,9 +100,16 @@ class _ModelIndex:
 
     def list_ids(self, holder_id: str, attribute: str) -> list[str]:
         """The ids in one list attribute, in order."""
-        return [item.id for item in getattr(self.objects[holder_id], attribute)]
+        return [item.id for item in self._held(holder_id, attribute)]
 
     def slot_id(self, holder_id: str, attribute: str) -> str | None:
         """The id of the object in one single-valued attribute, or ``None``."""
-        value = getattr(self.objects[holder_id], attribute)
+        value = self._held(holder_id, attribute)
         return value.id if isinstance(value, PyDexpiBaseModel) else None
+
+    def _held(self, holder_id: str, attribute: str) -> object:
+        """What one composition attribute, standard or extension, of an object holds."""
+        holder = self.objects[holder_id]
+        if "#" in attribute:
+            return extension_attributes(holder, "composition").get(attribute)
+        return getattr(holder, attribute)

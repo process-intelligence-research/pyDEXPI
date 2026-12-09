@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyDEXPI"
-version = "2.1.0"
+version = "2.2.0"
 description = "Engineering toolkit for loading, analysing, validating, visualising and exporting DEXPI models, with Python, CLI, and MCP interfaces."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -54,6 +54,10 @@ export = [
 cli = [
     "typer>=0.26.7",
 ]
+# The YAML notation for models edited in Git (pydexpi.loaders.yaml_notation, `pydexpi yaml`).
+yaml = [
+    "pyyaml>=6.0.2",
+]
 # The official Model Context Protocol SDK, for the server in pydexpi.mcp_server. 2.3 is the
 # first release whose MCPServer takes middleware=, which the server needs (server.py).
 mcp = [
@@ -64,12 +68,13 @@ lint = [
     # Exact, and identical to the `dev` pin and to `rev:` in .pre-commit-config.yaml. A floor
     # here lets a lint-only environment run a newer ruff with different rules and formatting
     # than CI verified.
-    "ruff==0.17.3",
+    "ruff==0.17.6",
     "mypy>=2.3.0",
     "types-networkx>=3.6.1",
 ]
 test = [
     "pytest>=9.0.3",
+    "pyyaml>=6.0.2",
 ]
 docs = [
     "mkdocs>=1.6.1",
@@ -83,10 +88,12 @@ dev = [
     "pre-commit>=4.6.0",
     # Exact pin, and it must stay in lockstep with `rev:` in .pre-commit-config.yaml —
     # otherwise ./scripts/check and the pre-commit hook format differently again.
-    "ruff==0.17.3",
+    "ruff==0.17.6",
     "mypy>=2.3.0",
     "types-networkx>=3.6.1",
     "pytest>=9.0.3",
+    # The yaml extra, so that its tests run rather than skip.
+    "pyyaml>=6.0.2",
     "pytest-cov>=7.1.0",
     # Runs the suite in parallel (scripts/test passes -n); pytest-cov combines the workers'
     # coverage into the one report the floor is checked against.
@@ -139,7 +146,7 @@ exclude_lines = [
 # precision and can silently mis-resolve -- "AGPL-3.0-or-later" resolves to plain GPL-3.0+
 # because that is a substring of it, which is why `license` below is the bare term "AGPL".
 license = "AGPL"
-extras = ["png", "pdf", "export", "cli", "mcp", "dev"]
+extras = ["png", "pdf", "export", "cli", "mcp", "yaml", "dev"]
 
 # Allowed: permissive licenses only. Anything not in this list fails, which deliberately includes
 # packages whose license metadata is missing (NO_LICENSE) or unrecognised (UNKNOWN) -- those must
@@ -305,6 +312,7 @@ module = [
     "pydexpi.loaders.pickle_stamp",
     "pydexpi.loaders.public",
     "pydexpi.loaders.serializer",
+    "pydexpi.profiles.*",
     "pydexpi.query.*",
     "pydexpi.toolkits.display_labels",
     "pydexpi.toolkits.display_name",

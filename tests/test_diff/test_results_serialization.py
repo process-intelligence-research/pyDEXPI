@@ -75,9 +75,20 @@ def test_serialization_is_deterministic(edited_pair):
 def test_metadata_travels_with_the_result(edited_pair):
     """Format version, matching and order tracking are part of the payload."""
     payload = id_diff(*edited_pair, track_order=True).model_dump(mode="json")
-    assert payload["format_version"] == DIFF_FORMAT_VERSION == "2"
+    assert payload["format_version"] == DIFF_FORMAT_VERSION == "3"
     assert payload["matching"] == "id"
     assert payload["track_order"] is True
+
+
+def test_format_2_payload_reads_back_as_not_computed(simple_dexpi_model_factory):
+    """A format-2 payload has no connectivity section; it reads as None, not as no change."""
+    model = simple_dexpi_model_factory()
+    payload = id_diff(model, model).model_dump(mode="json")
+    payload.pop("connectivity")
+    payload["format_version"] = "2"
+    result = DiffResult.model_validate(payload)
+    assert result.format_version == "2"
+    assert result.connectivity is None
 
 
 def test_matching_is_labelled_not_named(simple_dexpi_model_factory):
@@ -92,13 +103,14 @@ def test_payload_has_no_timestamp_of_its_own(simple_dexpi_model_factory):
     """Nothing nondeterministic is added: an empty diff is exactly its metadata and four lists."""
     model = simple_dexpi_model_factory()
     assert id_diff(model, model).model_dump(mode="json") == {
-        "format_version": "2",
+        "format_version": "3",
         "matching": "id",
         "track_order": False,
         "moved_objects": [],
         "added_objects": [],
         "removed_objects": [],
         "modified_objects": [],
+        "connectivity": {"added": [], "removed": [], "rewired": []},
     }
 
 

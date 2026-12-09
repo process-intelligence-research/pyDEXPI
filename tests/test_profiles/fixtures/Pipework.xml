@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A small DEXPI profile for the round trip of profile instances in the YAML notation and JSON
+  (ADR 0004, stage 3; issue #76). Our own fixture, in the DEXPI 2.0.1 metamodel form: a nominal
+  diameter on every nozzle, a quantity in a length unit, and a flow meter, a class of the
+  profile deriving from a DEXPI instrumentation class.
+-->
+<Model name="Pipework" uri="https://example.org/dexpi/profiles/Pipework/1.0">
+  <Import prefix="Core" source="https://data.dexpi.org/models/2.0.1/Core.xml"/>
+  <Import prefix="Plant" source="https://data.dexpi.org/models/2.0.1/Plant.xml"/>
+  <Package name="Profile">
+    <ClassExtension name="NozzleExtension" baseType="Plant/ProcessEquipment.Nozzle">
+      <DataProperty name="NominalDiameter" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <BoundDataType>
+          <DataTypeReference type="Core/PhysicalQuantities.PhysicalQuantity"/>
+          <DataTypeBinding parameter="Core/PhysicalQuantities.PhysicalQuantity.UnitType">
+            <DataTypeReference type="Core/PhysicalQuantities.LengthUnit"/>
+          </DataTypeBinding>
+        </BoundDataType>
+      </DataProperty>
+    </ClassExtension>
+    <ConcreteClass name="FlowMeter" superTypes="Plant/Instrumentation.FlowDetector">
+      <DataProperty name="MeasuringPrinciple" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <DataTypeReference type="Builtin/String"/>
+      </DataProperty>
+    </ConcreteClass>
+  </Package>
+</Model>

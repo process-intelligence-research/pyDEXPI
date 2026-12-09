@@ -17,6 +17,7 @@ from __future__ import annotations
 import copy
 import difflib
 import os
+import re
 import subprocess
 import sys
 import warnings
@@ -29,8 +30,10 @@ from pydexpi.loaders.json_serializer import JsonSerializer
 from pydexpi.loaders.public import load_json_file, load_xml_file
 from pydexpi.pydexpi_classes.pydexpi_classes import (
     MultiLanguageString,
+    Nozzle,
     PhysicalQuantity,
     PhysicalQuantityVector,
+    PipingNetworkSegment,
     PressureAbsoluteUnit,
     PressureGaugeUnit,
     RatioUnit,
@@ -39,7 +42,7 @@ from pydexpi.pydexpi_classes.pydexpi_classes import (
 )
 from pydexpi.toolkits.base_model_utils import get_data_attributes, is_generated_id
 from pydexpi.toolkits.model_toolkit import get_all_instances_in_model
-from pydexpi.versioning import PROJECTION_FORMAT_VERSION, model_to_projection
+from pydexpi.versioning import PROJECTION_FORMAT_VERSION, diff_projections, model_to_projection
 from pydexpi.versioning.projection import _project, _render
 from tests.conftest import DATA_DIR
 from tests.fixtures import load_fixture
@@ -65,6 +68,15 @@ def changed_lines(before: str, after: str) -> list[str]:
 def headers(text: str) -> set[str]:
     """The block header lines: unindented, not a comment, not a section."""
     return {line for line in text.splitlines() if line and line[0].isalpha()}
+
+
+def _body(text: str) -> str:
+    """The projection without its connectivity section."""
+    return text.partition("\n## connectivity")[0]
+
+
+def _connectivity(text: str) -> str:
+    return text.partition("\n## connectivity")[2]
 
 
 def _corpus(training_test_cases_dir):
@@ -106,6 +118,29 @@ def test_values_are_escaped_onto_one_line(pair):
     new.conceptualModel.taggedPlantItems.append(tank)
     lines = model_to_projection(new, id_policy="all").splitlines()
     assert '  tagName = "T \\"1\\"\\nsecond line"' in lines
+
+
+def test_a_multiline_tag_header_stays_on_one_line_and_keeps_its_object(pair):
+    """A tag with a newline is escaped onto one physical line, so the block header keeps its
+    attributes and an edit beneath it is still reported."""
+    old, new = pair
+    tank = Tank(id="tank-multiline", tagName="T-42\nB2")
+    old.conceptualModel.taggedPlantItems.append(tank)
+    new.conceptualModel.taggedPlantItems.append(copy.deepcopy(tank))
+
+    text = model_to_projection(new, id_policy="all")
+    header = next(line for line in text.splitlines() if line.startswith("Tank@"))
+    assert "T-42\\nB2" in header  # the newline is escaped, so the header is one physical line
+
+    # An attribute edit beneath the multiline tag is not hidden.
+    new.conceptualModel.taggedPlantItems[-1].tagNameSuffix = "X"
+    result = diff_projections(
+        model_to_projection(old, id_policy="all"),
+        model_to_projection(new, id_policy="all"),
+    )
+    assert result.has_changes
+    assert len(result.modified) == 1
+    assert [c.name for c in result.modified[0].changes] == ["tagNameSuffix"]
 
 
 def test_graphics_can_be_left_out(loaded_example_dexpi):
@@ -231,6 +266,16 @@ def test_the_same_text_in_every_process():
 
 
 class TestSmallDiffs:
+    def test_a_property_edit_is_one_modified_object(self, pair):
+        old, new = pair
+        item = next(i for i in new.conceptualModel.taggedPlantItems if i.tagName)
+        item.tagNameSuffix = f"{item.tagNameSuffix or ''}X"
+        result = diff_projections(model_to_projection(old), model_to_projection(new))
+        assert not result.added and not result.removed
+        assert not result.connectivity_added and not result.connectivity_removed
+        assert len(result.modified) == 1, result
+        assert [change.name for change in result.modified[0].changes] == ["tagNameSuffix"]
+
     def test_a_property_edit_changes_one_line(self, pair):
         old, new = pair
         item = next(i for i in new.conceptualModel.taggedPlantItems if i.tagName)
@@ -243,11 +288,63 @@ class TestSmallDiffs:
         """A tag is display text: the token stays, so references to the object do not change."""
         old, new = pair
         item = next(i for i in new.conceptualModel.taggedPlantItems if i.tagName)
-        before, previous = model_to_projection(old), item.tagName
+        before, previous = model_to_projection(old, connectivity_key="tag"), item.tagName
         item.tagName = "RENAMED"
-        lines = changed_lines(before, model_to_projection(new))
+        after = model_to_projection(new, connectivity_key="tag")
+        lines = changed_lines(_body(before), _body(after))
         assert len(lines) == 4, lines  # the header caption and the tagName line, - and +
         assert all(previous in line or "RENAMED" in line for line in lines)
+        assert changed_lines(_connectivity(before), _connectivity(after))
+
+    def test_a_rewired_segment_changes_its_connectivity_line(self, pair):
+        old, new = pair
+        segment = next(
+            obj
+            for obj in get_all_instances_in_model(new)
+            if isinstance(obj, PipingNetworkSegment) and isinstance(obj.targetItem, Nozzle)
+        )
+        segment.targetItem = next(
+            obj
+            for obj in get_all_instances_in_model(new)
+            if isinstance(obj, Nozzle) and obj is not segment.targetItem
+        )
+        lines = changed_lines(
+            _connectivity(model_to_projection(old)), _connectivity(model_to_projection(new))
+        )
+        assert len(lines) == 2, lines
+
+    def test_under_token_keys_a_rename_does_not_touch_connections(self, pair):
+        old, new = pair
+        item = next(i for i in new.conceptualModel.taggedPlantItems if i.tagName)
+        item.tagName = "RENAMED"
+        result = diff_projections(
+            model_to_projection(old, connectivity_key="token"),
+            model_to_projection(new, connectivity_key="token"),
+        )
+        assert not result.connectivity_added and not result.connectivity_removed
+        assert not any(m.connections_added or m.connections_removed for m in result.modified)
+
+    def test_under_token_keys_a_rewired_segment_is_shown_under_its_object(self, pair):
+        old, new = pair
+        segment = next(
+            obj
+            for obj in get_all_instances_in_model(new)
+            if isinstance(obj, PipingNetworkSegment) and isinstance(obj.targetItem, Nozzle)
+        )
+        segment.targetItem = next(
+            obj
+            for obj in get_all_instances_in_model(new)
+            if isinstance(obj, Nozzle) and obj is not segment.targetItem
+        )
+        result = diff_projections(
+            model_to_projection(old, connectivity_key="token", connection_names=True),
+            model_to_projection(new, connectivity_key="token", connection_names=True),
+        )
+        assert not result.connectivity_added and not result.connectivity_removed
+        (entry,) = [m for m in result.modified if m.connections_added]
+        assert len(entry.connections_removed) == len(entry.connections_added) == 1
+        target = entry.connections_added[0].rsplit(" -> ", 1)[1]
+        assert "." in target and not re.fullmatch(r"[0-9a-f]{12}", target), target
 
     def test_adding_equipment_rewrites_nothing_else(self):
         """A tank, its drawing and its label added. Everything is new lines, apart from the

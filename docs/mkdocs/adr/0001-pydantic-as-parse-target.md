@@ -129,7 +129,8 @@ question has to be answered first.
 - New leniency should extend the existing helpers rather than adding another layer. A change that
   cannot be expressed through `_missing_attributes_only` or `_compose_without_unusable_values` is
   evidence for revisiting this decision, not a reason to invent a third mechanism.
-- Profiles remain unanswered, and are **not** settled by this record.
+- Profiles remain unanswered, and are **not** settled by this record. They are the subject of
+  [ADR 0004](0004-dexpi-profiles.md).
 - The cycle cutting in `_extract_composition_chain` is load-bearing and must keep its insertion
   ordering: a plain `set` there makes the loaded model depend on hash ordering between runs.
 

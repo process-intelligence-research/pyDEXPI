@@ -11,7 +11,9 @@ not the specification's:
   guards (a model with a reference cycle, like every process model's Stream-Port pair, would
   otherwise recurse forever), and ``__deepcopy__`` keeping one object per object;
 - ``PyDexpiDataTypeBaseModel``: field-wise, order-aware value equality with a hash consistent
-  with it, and the unit-resolution hook that lets a physical quantity be written as well as read.
+  with it, and the unit-resolution hook that lets a physical quantity be written as well as read;
+- the private slot an object's DEXPI profile extension values live in (ADR 0004), read and
+  replaced only through `extension_container` and `replace_extension_container`.
 
 Change them here. ``tests/test_pydexpi_classes/test_base_models.py`` fails if the generated file
 ever defines them again.
@@ -60,6 +62,78 @@ _repr_state = threading.local()
 # Pairs of objects currently being compared, per thread. Used by `PyDexpiBaseModel.__eq__` to
 # cut reference cycles in the same way; see the comment there.
 _eq_state = threading.local()
+
+# The key of an object's profile extension values in its Pydantic private state (ADR 0004,
+# decision 3). It is not declared as a `PrivateAttr`: a declared one would give every object a
+# private dict, so an object without extensions would pickle differently and compare unequal to
+# one unpickled from before. Held only while the object has extension values, the private state
+# of every other object stays None, as it always was. Pydantic compares, copies and pickles the
+# private state, so the values take part in equality, `model_copy` and `pickle`; `__deepcopy__`
+# below deep-copies them.
+_EXTENSIONS_KEY = "dexpi_profile_extensions"
+
+
+def extension_container(obj: object) -> Any:
+    """The container of *obj*'s profile extension values, or None when it has none.
+
+    Read by `pydexpi.profiles`, which owns the container and is the only writer.
+    """
+    private = getattr(obj, "__pydantic_private__", None)
+    return private.get(_EXTENSIONS_KEY) if private else None
+
+
+def _refuse_profile_information(operation: str, *roots: object) -> None:
+    # Imported here: pydexpi.profiles imports this module.
+    from pydexpi.profiles.guard import refuse_profile_information
+
+    refuse_profile_information(operation, *roots)
+
+
+def refuse_own_profile_information(operation: str, obj: object, detail: str = "") -> None:
+    """Raise `pydexpi.profiles.ProfileInformationError` if *obj* itself holds DEXPI profile
+    information -- extension values, a profile context, or a profile class -- that *operation*,
+    which reads standard fields only, would leave out (ADR 0004, R5). Cheap where it holds none.
+    *detail* is appended to the message: what to do instead.
+    """
+    # A standard object has no private state, and its class Pydantic's own metaclass; a profile
+    # class has a metaclass of its own. Both tested without a failing class-attribute lookup,
+    # which Pydantic's metaclass makes slow: the getters call this for every object they read.
+    if getattr(obj, "__pydantic_private__", None) is None and type(type(obj)) is _MODEL_METACLASS:
+        return
+    # Imported here: pydexpi.profiles imports this module.
+    from pydexpi.profiles.guard import refuse_own_profile_information as refuse
+
+    refuse(operation, obj, detail)
+
+
+def replace_extension_container(obj: object, container: Any) -> None:
+    """Put *container* in *obj*'s slot, or empty the slot when *container* is empty or None.
+
+    Only `pydexpi.profiles` calls this, with a container whose values it validated. The container
+    is immutable, so an object and a shallow copy of it can share one.
+
+    Raises
+    ------
+    TypeError
+        If *container* is neither a `pydexpi.profiles.values.ExtensionValues` nor None.
+    """
+    # Imported here: pydexpi.profiles imports this module.
+    from pydexpi.profiles.values import ExtensionValues
+
+    if container is not None and not isinstance(container, ExtensionValues):
+        raise TypeError(f"An extension container is an ExtensionValues, not {container!r}.")
+    private = {
+        key: value
+        for key, value in (getattr(obj, "__pydantic_private__", None) or {}).items()
+        if key != _EXTENSIONS_KEY
+    }
+    if container:
+        private[_EXTENSIONS_KEY] = container
+    object.__setattr__(obj, "__pydantic_private__", private or None)
+
+
+#: The metaclass of every generated class; a generated profile class has a subclass of it.
+_MODEL_METACLASS = type(BaseModel)
 
 
 class PyDexpiBaseModel(ABC, BaseModel):
@@ -184,6 +258,31 @@ class PyDexpiBaseModel(ABC, BaseModel):
             ),
         )
         return duplicate
+
+    def model_dump(self, **kwargs: Any) -> dict[str, Any]:  # type: ignore[override]
+        """Pydantic's dump, which writes standard fields only: refused for an object holding
+        DEXPI profile information or reaching one that does, which it would leave out (ADR 0004,
+        R5). In a process that never made profile information nothing is checked.
+
+        Not covered, as they do not pass through here: a pyDEXPI object serialized by Pydantic
+        inside another model, a ``TypeAdapter``, ``pydantic_core.to_json`` or a ``RootModel``.
+        A wrap serializer would cover them, but triples the cost of every Pydantic dump of a
+        standard model, with or without profiles.
+        """
+        _refuse_profile_information("Pydantic's model_dump", self)
+        return super().model_dump(**kwargs)
+
+    def model_dump_json(self, **kwargs: Any) -> str:  # type: ignore[override]
+        """Pydantic's JSON dump; refused like `model_dump`."""
+        _refuse_profile_information("Pydantic's model_dump_json", self)
+        return super().model_dump_json(**kwargs)
+
+    def __repr_args__(self) -> Any:
+        """Pydantic's, and the object's profile extension values and context where it has any."""
+        yield from super().__repr_args__()
+        container = extension_container(self)
+        if container is not None:
+            yield "profile_extensions", container
 
     def __str__(self) -> str:
         """Pydantic's `__str__` walks nested models too, so it needs the same cycle guard.

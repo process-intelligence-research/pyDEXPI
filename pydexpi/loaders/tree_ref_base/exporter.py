@@ -3,13 +3,14 @@
 Such formats implement the `SerializationElement` interface to provide schema-specific serialization
 logic, and can be used with the exporter directly to generate pyDEXPI models."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import datetime
 from enum import Enum
 from typing import Any, Literal, Protocol, Self, runtime_checkable
 
 import pydexpi.toolkits.base_model_utils as bmu
 from pydexpi.loaders.tree_ref_base.element_utils import call_on_list_or_object_or_none
+from pydexpi.profiles.guard import refuse_own_profile_information
 from pydexpi.pydexpi_classes.pydexpi_classes import (
     PyDexpiBaseModel,
     PyDexpiDataTypeBaseModel,
@@ -124,6 +125,10 @@ class TreeReferenceExporter[SerializationElementType: SerializationElement[Any]]
         (``pydexpi.toolkits.list_order``: the ones the specification declares ordered, such as a
         vector's values or a template's component list, and a segment's flow order) is written in
         its order. ``hashing.canonical_json_*`` rely on this.
+    omit_ids : frozenset[str]
+        Ids not written: an object with one of them is written without an id. A conversion
+        through a model leaves out the ids its load made up (`pydexpi.loaders.conversion`, #54).
+        An object referred to keeps its id; omitting it is refused.
     dt_element_factory : Callable[[], SerializationElementType]
         A factory function that creates new instances of the serialization element,
         determining the format-specific writing logic for the exporter."""
@@ -133,6 +138,9 @@ class TreeReferenceExporter[SerializationElementType: SerializationElement[Any]]
         id_canonicalization: bool,
         serialization_element_factory: Callable[[], SerializationElementType],
         dt_element_factory: Callable[[], DataTypeSerializationElement] | None = None,
+        standard_fields_only: bool = False,
+        object_hook: Callable[[PyDexpiBaseModel, SerializationElementType], None] | None = None,
+        omit_ids: Collection[str] = (),
     ) -> None:
         """Initialize the exporter with the given configuration.
 
@@ -147,8 +155,36 @@ class TreeReferenceExporter[SerializationElementType: SerializationElement[Any]]
         dt_element_factory : Callable[[], DataTypeSerializationElement] | None, optional
             A factory function that creates new instances of the data type serialization element,
             defaults to the serialization_element_factory if not provided.
+        standard_fields_only : bool, optional
+            The explicit standard-only mode: write the standard fields of a model that holds
+            DEXPI profile information, which is otherwise refused (`ProfileInformationError`;
+            ADR 0004, R5). Only `JsonSerializer` uses it, adding the profile information itself
+            (`pydexpi.profiles.documents.write_profile_information`). Default is False.
+        object_hook : Callable, optional
+            Called for each object written, with the object and its element once its standard
+            fields are set; for a format that writes more of an object than its standard
+            fields. `DexpiXmlSerializer` writes extension values with it (ADR 0004, X1), the
+            objects an extension composes through `serialize`, so that a cycle of standard
+            compositions below one is found and refused as below any other object. Default is
+            None: nothing more.
+        omit_ids : Collection[str], optional
+            Ids not written; see the class docstring. Default is none: every id is written.
+
+        Raises
+        ------
+        ValueError
+            If ids are omitted from the canonical form, which sorts objects by their ids. Writing
+            raises it too, for a reference to an object whose id is omitted.
         """
+        if omit_ids and id_canonicalization:
+            raise ValueError(
+                "omit_ids and id_canonicalization exclude each other: the canonical form sorts "
+                "objects by their ids, so it would be ordered by ids it does not write."
+            )
+        self.omit_ids = frozenset(omit_ids)
         self.id_canonicalization = id_canonicalization
+        self.standard_fields_only = standard_fields_only
+        self.object_hook = object_hook
         self.serialization_element_factory = serialization_element_factory
         self.dt_serialization_element_factory = (
             dt_element_factory if dt_element_factory is not None else serialization_element_factory
@@ -171,20 +207,55 @@ class TreeReferenceExporter[SerializationElementType: SerializationElement[Any]]
         -------
         SerializationElementType
             The serialized representation of the object.
-        """
 
+        Raises
+        ------
+        ValueError
+            If *obj* composes itself, directly or further down: a composition is a tree, and
+            writing a cycle would never end (#84).
+        """
+        # A cycle costs nothing to guard against where there is none: the walk is plain
+        # recursion, and only when it runs out of stack is the composition searched for one --
+        # once, by the frame that catches it first: an outer `serialize` (an override's) lets
+        # the searched error pass. Under a raised recursion limit a cycle so takes as long to
+        # find as main took to fail on it.
+        try:
+            return self._serialize_object(obj)
+        except RecursionError as error:
+            if getattr(error, "_pydexpi_cycle_searched", False):
+                raise
+            error._pydexpi_cycle_searched = True  # type: ignore[attr-defined]
+            cycle = _composition_cycle(obj)
+            if cycle is None:
+                raise
+        # Raised here, outside the handler, so the error does not keep the failed walk's frames.
+        raise ValueError(
+            f"{type(cycle[-1]).__name__} {getattr(cycle[-1], 'id', None)!r} composes itself "
+            f"({' -> '.join(str(getattr(o, 'id', None)) for o in cycle)}): a composition is a "
+            f"tree, and a cycle cannot be written. validate() reports it "
+            f"(pydexpi_model_composition_tree_unique)."
+        )
+
+    def _serialize_object(
+        self, obj: PyDexpiBaseModel | PyDexpiDataTypeBaseModel
+    ) -> SerializationElementType:
+        if not self.standard_fields_only:
+            # Each object refuses itself, in the walk serialization does anyway (ADR 0004, R5).
+            refuse_own_profile_information("The export", obj)
         # Construct a new SerializationElement and inform about id and uri.
         element = self.serialization_element_factory()
-        element.set_id(getattr(obj, "id", None))
+        obj_id = getattr(obj, "id", None)
+        element.set_id(None if obj_id in self.omit_ids else obj_id)
         base_class = self._get_base_class(obj)
         class_name = obj.__class__.__name__
         class_uri = getattr(obj, "uri", "")
         element.set_dexpi_class(base_class, class_name, class_uri)
 
-        # Get all attributes of the element by type
-        raw_comp_attributes = bmu.get_composition_attributes(obj)
-        raw_reference_attributes = bmu.get_reference_attributes(obj)
-        raw_data_attributes = bmu.get_data_attributes(obj)
+        # Get all attributes of the element by type: its standard fields. The object was refused
+        # above if it holds profile information, unless the standard-only mode was asked for.
+        raw_comp_attributes = bmu.get_composition_attributes(obj, standard_fields_only=True)
+        raw_reference_attributes = bmu.get_reference_attributes(obj, standard_fields_only=True)
+        raw_data_attributes = bmu.get_data_attributes(obj, standard_fields_only=True)
 
         # Package composition attributes. This is done recursively with dexpi_element_to_dict
         # to ensure that nested elements are also converted to dictionaries.
@@ -192,10 +263,17 @@ class TreeReferenceExporter[SerializationElementType: SerializationElement[Any]]
             str,
             SerializationElementType | list[SerializationElementType] | None,
         ] = {}
+        # Through `serialize` where a subclass overrides it, so the override sees every object;
+        # else straight on.
+        compose = (
+            self._serialize_object
+            if type(self).serialize is TreeReferenceExporter.serialize
+            else self.serialize
+        )
         for attr, attr_val in raw_comp_attributes.items():
             sort = self._sorts(obj, attr)
             comp_attributes[attr] = call_on_list_or_object_or_none(
-                self.serialize,
+                compose,
                 attr_val,
                 sort_list=sort,
                 sorting_key=self._get_id if sort else None,
@@ -208,7 +286,7 @@ class TreeReferenceExporter[SerializationElementType: SerializationElement[Any]]
         for attr, attr_val in raw_reference_attributes.items():
             sort = self._sorts(obj, attr)
             reference_attributes[attr] = call_on_list_or_object_or_none(
-                self._get_id,
+                self._reference_id,
                 attr_val,
                 sort_list=sort,
                 sorting_key=self._get_id if sort else None,
@@ -230,6 +308,9 @@ class TreeReferenceExporter[SerializationElementType: SerializationElement[Any]]
             )
 
         element.set_data_attributes(data_attributes)
+
+        if self.object_hook is not None and isinstance(obj, PyDexpiBaseModel):
+            self.object_hook(obj, element)
 
         return element
 
@@ -308,6 +389,21 @@ class TreeReferenceExporter[SerializationElementType: SerializationElement[Any]]
         """Helper method to get the ID of an element."""
         return element.id
 
+    def _reference_id(self, target: PyDexpiBaseModel) -> str:
+        """The id a reference to *target* is written with.
+
+        Raises
+        ------
+        ValueError
+            If the id is one of `omit_ids`: the document would refer to an id it does not hold.
+        """
+        if target.id in self.omit_ids:
+            raise ValueError(
+                f"{type(target).__name__} {target.id!r} is referred to, so its id cannot be "
+                f"omitted: the document would not read back. made_up_ids omits no such id."
+            )
+        return target.id
+
 
 def _canonical_sort_key(element: Any) -> str:
     """A deterministic sort key for one element of an unordered data list.
@@ -331,3 +427,40 @@ def _canonical_sort_key(element: Any) -> str:
     if isinstance(element_id, str):
         return element_id
     return f"{type(element).__name__}:{element!r}"
+
+
+def _composition_cycle(root: Any) -> list[Any] | None:
+    """The objects of a composition cycle below *root*, the first met again last, or None.
+
+    Iterative, standard compositions only, as the exporter walks them; run only once the
+    recursive walk ran out of stack, so it costs nothing where there is no cycle.
+    """
+    stack: list[tuple[Any, Any]] = [(root, None)]
+    on_path: dict[int, Any] = {}
+    while stack:
+        obj, children = stack[-1]
+        if children is None:
+            if id(obj) in on_path:
+                path = list(on_path.values())
+                return [*path[path.index(obj) :], obj]
+            on_path[id(obj)] = obj
+            composed = (
+                bmu.get_composition_attributes(obj, standard_fields_only=True).values()
+                if isinstance(obj, PyDexpiBaseModel)
+                else ()
+            )
+            items = [
+                item
+                for value in composed
+                for item in (value if isinstance(value, list) else [value])
+                if isinstance(item, PyDexpiBaseModel)
+            ]
+            children = iter(items)
+            stack[-1] = (obj, children)
+        child = next(children, None)
+        if child is None:
+            on_path.pop(id(obj), None)
+            stack.pop()
+        else:
+            stack.append((child, None))
+    return None

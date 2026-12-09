@@ -15,8 +15,6 @@ Occupancy is :func:`pydexpi.toolkits.piping_toolkit.node_holders`'s: a node repo
 
 from __future__ import annotations
 
-import json
-
 from pydexpi.mcp_server.errors import ErrorCode, error_response
 from pydexpi.mcp_server.extensions import (
     NO_ITEM_FIELDS,
@@ -24,6 +22,7 @@ from pydexpi.mcp_server.extensions import (
     declare_field_passages,
     item_fields_of,
 )
+from pydexpi.mcp_server.json_reply import to_json
 from pydexpi.mcp_server.serialization import object_summary
 from pydexpi.mcp_server.session import ModelEntry, SessionState
 from pydexpi.mcp_server.tools.process_discovery import (
@@ -188,6 +187,10 @@ def _register_discovery_tools(mcp, state: SessionState) -> None:
         ``pipes`` are listed in the order of ``PipingNetworkSegment.connections``
         (field ``order``); that is not guaranteed to be source-to-target order.
 
+        A coordinate of a line's ``points`` that is a NaN or an infinity is
+        the string ``"NaN"``, ``"Infinity"`` or ``"-Infinity"``: the reply is
+        strict JSON.
+
         Parameters
         ----------
         segment_id : str
@@ -236,7 +239,7 @@ def _register_discovery_tools(mcp, state: SessionState) -> None:
             {**object_summary(i), "node_ids": [n.id for n in (getattr(i, "nodes", None) or [])]}
             for i in seg.items or []
         ]
-        return json.dumps(
+        return to_json(
             {
                 "segment": object_summary(seg),
                 "source": _end(seg.sourceItem, seg.sourceNode),
@@ -316,6 +319,11 @@ def _register_discovery_tools(mcp, state: SessionState) -> None:
         most 10 entries as ``items``, with the total ``count`` and
         ``truncated``.
 
+        A coordinate of a ``position`` or a point, a ``rotation`` or a bound
+        that is a NaN or an infinity, which a DEXPI ``Double`` may hold, is
+        the string ``"NaN"``, ``"Infinity"`` or ``"-Infinity"``: the reply is
+        strict JSON.
+
         Parameters
         ----------
         object_id : str
@@ -342,7 +350,7 @@ def _register_discovery_tools(mcp, state: SessionState) -> None:
             return error_response(ErrorCode.OBJECT_NOT_FOUND, f"No object with id '{object_id}'.")
         process = describe_process_object(entry.model, obj, fields)
         if process is not None:
-            return json.dumps(process)
+            return to_json(process)
         own = list(getattr(obj, "nodes", None) or [])
         nozzles = list(getattr(obj, "nozzles", None) or [])
         if not own and not nozzles and not isinstance(obj, SIGNAL_PORT_OWNERS):
@@ -362,7 +370,7 @@ def _register_discovery_tools(mcp, state: SessionState) -> None:
             for s in get_all_instances_in_model(model)
             if isinstance(s, piping.PipingNetworkSegment) and any(i is obj for i in s.items or [])
         ]
-        return json.dumps(
+        return to_json(
             {
                 "object": object_summary(obj),
                 "nodes": nodes,
@@ -419,7 +427,7 @@ def _register_discovery_tools(mcp, state: SessionState) -> None:
             items = run_items(entry.model, start, across_segments=across_segments)
         except (ValueError, DexpiCorruptPipingSegmentException, PipingTraversalException) as error:
             return error_response(ErrorCode.INVALID_PARAMETER, str(error))
-        return json.dumps(
+        return to_json(
             {
                 "start": object_summary(start),
                 "order": RUN_ORDER,

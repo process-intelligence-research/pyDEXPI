@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A small DEXPI profile for pyDEXPI's tests of profile support (ADR 0004). Our own fixture, written
+  in the DEXPI 2.0.1 metamodel form (DEXPI_XML_Schema.xsd). It exercises every mechanism the ADR
+  covers: a ClassExtension with a data property that carries a unit, a standard and a profile
+  enumeration, a property of several values, a reference property and a composition property, an
+  extension on a supertype that applies to its subclasses, a profile class with a required
+  property, and a new ConcreteClass deriving from a DEXPI instrumentation class.
+-->
+<Model name="Example" uri="https://example.org/dexpi/profiles/Example/1.0">
+  <Import prefix="Builtin" source="https://data.dexpi.org/meta/1.0.0/Builtin"/>
+  <Import prefix="Core" source="https://data.dexpi.org/models/2.0.1/Core.xml"/>
+  <Import prefix="Plant" source="https://data.dexpi.org/models/2.0.1/Plant.xml"/>
+  <Package name="Profile">
+    <Enumeration name="FlangeFacing">
+      <EnumerationLiteral name="FlatFace"/>
+      <EnumerationLiteral name="RaisedFace"/>
+      <EnumerationLiteral name="RingTypeJoint"/>
+    </Enumeration>
+    <ClassExtension name="NozzleExtension" baseType="Plant/ProcessEquipment.Nozzle">
+      <DataProperty name="NominalDiameter" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <UnionDataType>
+          <DataTypeReference type="Builtin/Undefined"/>
+          <BoundDataType>
+            <DataTypeReference type="Core/PhysicalQuantities.PhysicalQuantity"/>
+            <DataTypeBinding parameter="Core/PhysicalQuantities.PhysicalQuantity.UnitType">
+              <DataTypeReference type="Core/PhysicalQuantities.LengthUnit"/>
+            </DataTypeBinding>
+          </BoundDataType>
+        </UnionDataType>
+      </DataProperty>
+      <DataProperty name="Facing" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <DataTypeReference type="/Profile.FlangeFacing"/>
+      </DataProperty>
+      <ReferenceProperty name="ConnectedInstrument" isOrdered="false" isUnique="false" lower="0" upper="1" oppositeLower="0">
+        <ClassReference type="Plant/Instrumentation.ProcessInstrumentationFunction"/>
+      </ReferenceProperty>
+    </ClassExtension>
+    <ClassExtension name="ProcessEquipmentExtension" baseType="Plant/ProcessEquipment.ProcessEquipment">
+      <DataProperty name="DesignCode" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <DataTypeReference type="Builtin/String"/>
+      </DataProperty>
+      <DataProperty name="Operation" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <DataTypeReference type="Plant/Enumerations.OperationClassification"/>
+      </DataProperty>
+      <DataProperty name="Remarks" isOrdered="true" isUnique="true" lower="0">
+        <DataTypeReference type="Builtin/String"/>
+      </DataProperty>
+      <CompositionProperty name="InspectionRecords" isOrdered="true" lower="0">
+        <ClassReference type="/Profile.InspectionRecord"/>
+      </CompositionProperty>
+    </ClassExtension>
+    <ConcreteClass name="InspectionRecord" superTypes="Core/ConceptualObject">
+      <DataProperty name="InspectionDate" isOrdered="false" isUnique="false" lower="1" upper="1">
+        <DataTypeReference type="Builtin/DateTime"/>
+      </DataProperty>
+      <DataProperty name="Inspector" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <DataTypeReference type="Builtin/String"/>
+      </DataProperty>
+    </ConcreteClass>
+    <ConcreteClass name="FlowMeter" superTypes="Plant/Instrumentation.FlowDetector">
+      <DataProperty name="MeasuringPrinciple" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <DataTypeReference type="Builtin/String"/>
+      </DataProperty>
+    </ConcreteClass>
+  </Package>
+</Model>

@@ -365,3 +365,62 @@ class TestAnOmittedEnd:
             "Piping Network Segment sourceItem mismatch",
             "Piping Network Segment sourceNode mismatch",
         ]
+
+
+def test_two_nozzles_tagged_alike_are_told_apart():
+    """The 2.0.1 reference P&ID's segment S1 changed to end on another vessel's nozzle N1: the
+    message names two nozzles tagged N1, and says which is which (#66)."""
+    from pydexpi import load_xml_file
+    from pydexpi.toolkits.model_toolkit import get_all_instances_in_model
+    from tests.conftest import REFERENCE_PIDS
+
+    model = load_xml_file(REFERENCE_PIDS["2.0.1"])
+    objects = {obj.id: obj for obj in get_all_instances_in_model(model)}
+    segment = objects["PipingNetworkSegment1"]
+    segment.targetItem = objects["Nozzle3"]
+
+    issues = SegmentConnectivity().validate(segment)
+
+    message = (
+        "Segment targetItem Process Nozzle (N1) Nozzle3 does not match targetItem of end "
+        "connection Process Nozzle (N1) Nozzle1."
+    )
+    assert [issue.long_description for issue in issues] == [message]
+
+
+def test_the_places_of_a_fork_reading_alike_are_told_apart():
+    """A fork whose declared end is none of its two ends, two valves tagged alike (#66)."""
+    segment = _fork(target_index=0)
+    ends = [
+        connection.targetItem
+        for connection in segment.connections
+        if connection.targetItem is not None and connection.targetItem not in segment.items
+    ]
+    for valve in ends:
+        valve.pipingComponentName = "V1"
+    segment.targetItem, segment.targetNode = segment.items[0], segment.items[0].nodes[1]
+
+    (issue,) = SegmentConnectivity().validate(segment)
+
+    assert len(ends) == 2
+    for valve in ends:
+        assert f"at Ball Valve (V1) {valve.id} node" in issue.long_description
+
+
+def test_a_start_item_reading_like_the_declared_one_is_told_apart():
+    """A segment starting at its own item, declaring another valve tagged alike (#66)."""
+    valve1, valve2, other = _valve(), _valve(), _valve()
+    valve1.pipingComponentName = other.pipingComponentName = "V1"
+    segment = piping.PipingNetworkSegment(
+        items=[valve1, valve2],
+        connections=[_pipe(valve1, None, valve2)],
+        sourceItem=other,
+        targetItem=valve2,
+    )
+
+    (issue,) = SegmentConnectivity().validate(segment)
+
+    assert issue.long_description == (
+        f"Segment sourceItem Ball Valve (V1) {other.id} does not match start item "
+        f"Ball Valve (V1) {valve1.id}."
+    )

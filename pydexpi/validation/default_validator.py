@@ -1,15 +1,20 @@
 """Factory function for creating default validation engine with all inbuilt rules."""
 
 from collections.abc import Iterable
+from typing import TYPE_CHECKING, overload
 
 from pydexpi.pydexpi_classes.pydexpi_classes import PyDexpiBaseModel
 from pydexpi.validation import rules
 from pydexpi.validation.engine import (
+    ProfileValidationReport,
     ScopedValidationResult,
     ValidationEngine,
     ValidationIssue,
     ValidationRule,
 )
+
+if TYPE_CHECKING:
+    from pydexpi.profiles.registry import SchemaRegistry
 
 # Dynamically instantiate inbuilt rule classes for default validator
 INBUILT_RULES = [
@@ -70,7 +75,19 @@ class _DefaultValidator:
         return cls._instance
 
 
-def validate(model: PyDexpiBaseModel) -> list[ValidationIssue]:
+@overload
+def validate(model: PyDexpiBaseModel) -> list[ValidationIssue]: ...
+
+
+@overload
+def validate(
+    model: PyDexpiBaseModel, *, schema_registry: "SchemaRegistry"
+) -> ProfileValidationReport: ...
+
+
+def validate(
+    model: PyDexpiBaseModel, *, schema_registry: "SchemaRegistry | None" = None
+) -> list[ValidationIssue] | ProfileValidationReport:
     """Validate pyDEXPI model using default validation engine with all inbuilt rules.
 
     Lazy-initializes singleton engine on first call. Subsequent calls reuse same engine instance.
@@ -79,16 +96,33 @@ def validate(model: PyDexpiBaseModel) -> list[ValidationIssue]:
     ----------
     model : PyDexpiBaseModel
         PyDEXPI model to validate.
+    schema_registry : SchemaRegistry, optional
+        The registry of the model's DEXPI profiles; see `ValidationEngine.validate`.
 
     Returns
     -------
-    list[ValidationIssue]
-        List of validation issues found.
+    list[ValidationIssue] | ProfileValidationReport
+        List of validation issues found; with a registry, the report of standard, profile and
+        unevaluated constraints.
     """
-    return _DefaultValidator.get_instance().validate(model)
+    if schema_registry is None:
+        return _DefaultValidator.get_instance().validate(model)
+    return _DefaultValidator.get_instance().validate(model, schema_registry=schema_registry)
 
 
-def validate_objects(objects: Iterable[PyDexpiBaseModel]) -> ScopedValidationResult:
+@overload
+def validate_objects(objects: Iterable[PyDexpiBaseModel]) -> ScopedValidationResult: ...
+
+
+@overload
+def validate_objects(
+    objects: Iterable[PyDexpiBaseModel], *, schema_registry: "SchemaRegistry"
+) -> ProfileValidationReport: ...
+
+
+def validate_objects(
+    objects: Iterable[PyDexpiBaseModel], *, schema_registry: "SchemaRegistry | None" = None
+) -> ScopedValidationResult | ProfileValidationReport:
     """Validate the given objects with the default validation engine.
 
     The object-scoped counterpart of :func:`validate`. It runs only the rules that
@@ -109,10 +143,16 @@ def validate_objects(objects: Iterable[PyDexpiBaseModel]) -> ScopedValidationRes
     ----------
     objects : Iterable[PyDexpiBaseModel]
         The objects to validate.
+    schema_registry : SchemaRegistry, optional
+        The registry of their DEXPI profiles; see `ValidationEngine.validate_objects`.
 
     Returns
     -------
-    ScopedValidationResult
-        The issues found, and the record of which rules did not run.
+    ScopedValidationResult | ProfileValidationReport
+        The issues found, and the record of which rules did not run; with a registry, wrapped in
+        the report of profile and unevaluated constraints.
     """
-    return _DefaultValidator.get_instance().validate_objects(objects)
+    engine = _DefaultValidator.get_instance()
+    if schema_registry is None:
+        return engine.validate_objects(objects)
+    return engine.validate_objects(objects, schema_registry=schema_registry)

@@ -3,10 +3,16 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Protocol, TypeVar
+from typing import TYPE_CHECKING, Protocol, TypeVar, overload
 
-from pydexpi.pydexpi_classes.pydexpi_classes import PyDexpiBaseModel
+from pydexpi.profiles.classes import is_profile_class
+from pydexpi.profiles.errors import ProfileIssue
+from pydexpi.profiles.guard import reachable_objects, refuse_profile_information
+from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel, PyDexpiBaseModel
 from pydexpi.toolkits.model_toolkit import get_all_instances_in_model
+
+if TYPE_CHECKING:
+    from pydexpi.profiles.registry import SchemaRegistry
 
 T = TypeVar("T", bound=PyDexpiBaseModel)
 
@@ -147,6 +153,35 @@ class ScopedValidationResult:
             for rule in self.unchecked_rules
             if rule.level_of_recommendation is LevelOfRecommendation.MANDATORY
         )
+
+
+@dataclass(frozen=True)
+class ProfileValidationReport:
+    """What a validation with a schema registry found (R8 of ADR 0004), kept apart by kind.
+
+    Attributes
+    ----------
+    standard : list[ValidationIssue] | ScopedValidationResult
+        The standard DEXPI rules' result, as `ValidationEngine.validate` (or
+        `ValidationEngine.validate_objects`) gives it without profiles.
+    profile : list[ProfileIssue]
+        What does not fit the registry's profiles (`SchemaRegistry.validate`).
+    unevaluated : tuple[str, ...]
+        The profile properties that apply but are not evaluated yet (stage 4 of ADR 0004).
+    """
+
+    standard: "list[ValidationIssue] | ScopedValidationResult"
+    profile: list[ProfileIssue]
+    unevaluated: tuple[str, ...]
+
+    @property
+    def passed(self) -> bool:
+        """True only when nothing was found and nothing applicable went unevaluated: a report
+        with unevaluated constraints never reads as a success."""
+        scoped = isinstance(self.standard, ScopedValidationResult)
+        standard = self.standard.issues if scoped else self.standard  # type: ignore[union-attr]
+        complete = self.standard.all_rules_checked if scoped else True  # type: ignore[union-attr]
+        return complete and not standard and not self.profile and not self.unevaluated
 
 
 class ValidationRule(Protocol[T]):
@@ -304,7 +339,17 @@ class ValidationEngine:
             _rule_ref(rule) for rule_id, rule in self.rules.items() if rule_id not in object_scoped
         )
 
-    def validate(self, model: PyDexpiBaseModel) -> list[ValidationIssue]:
+    @overload
+    def validate(self, model: PyDexpiBaseModel) -> list[ValidationIssue]: ...
+
+    @overload
+    def validate(
+        self, model: PyDexpiBaseModel, *, schema_registry: "SchemaRegistry"
+    ) -> ProfileValidationReport: ...
+
+    def validate(
+        self, model: PyDexpiBaseModel, *, schema_registry: "SchemaRegistry | None" = None
+    ) -> "list[ValidationIssue] | ProfileValidationReport":
         """Validate the given pyDEXPI object against all applicable validation rules.
 
         This method retrieves all objects in the compositional hierarchy of the given model. Then,
@@ -315,15 +360,54 @@ class ValidationEngine:
         ----------
         model : PyDexpiBaseModel
             The pyDEXPI object to validate.
+        schema_registry : SchemaRegistry, optional
+            The registry of the model's DEXPI profiles. With it, the constraints of the profiles
+            the model's document names (its profile context) and its classes and values use are
+            checked too, as its load checked them, and a `ProfileValidationReport` is returned
+            (ADR 0004, R8).
 
         Returns
         -------
-        list[ValidationIssue]
-            A list of validation issues found during the validation process.
-        """
-        return self._apply_rules(get_all_instances_in_model(model), self.rules_by_type)
+        list[ValidationIssue] | ProfileValidationReport
+            The issues found; with a registry, the report of standard, profile and unevaluated
+            constraints.
 
-    def validate_objects(self, objects: Iterable[PyDexpiBaseModel]) -> ScopedValidationResult:
+        Raises
+        ------
+        pydexpi.profiles.ProfileInformationError
+            Without a registry, for a model that holds profile information or was read with
+            profiles, whose constraints would go unchecked.
+        """
+        if schema_registry is None:
+            refuse_profile_information("Validation without a schema registry", model)
+        issues = self._apply_rules(get_all_instances_in_model(model), self.rules_by_type)
+        if schema_registry is None:
+            return issues
+        objects = reachable_objects(model)
+        profiles = schema_registry._for_model(objects)
+        # The object graph is a whole model's: a part of one cannot tell a reference out of it
+        # from one into the rest (S2), so there it is listed as not evaluated.
+        whole = isinstance(model, EngineeringModel)
+        return ProfileValidationReport(
+            issues,
+            profiles._issues(objects, model if whole else None),
+            profiles._unevaluated(objects, whole),
+        )
+
+    @overload
+    def validate_objects(self, objects: Iterable[PyDexpiBaseModel]) -> ScopedValidationResult: ...
+
+    @overload
+    def validate_objects(
+        self, objects: Iterable[PyDexpiBaseModel], *, schema_registry: "SchemaRegistry"
+    ) -> ProfileValidationReport: ...
+
+    def validate_objects(
+        self,
+        objects: Iterable[PyDexpiBaseModel],
+        *,
+        schema_registry: "SchemaRegistry | None" = None,
+    ) -> "ScopedValidationResult | ProfileValidationReport":
         """Validate the given objects against the object-scoped rules only.
 
         Runs every rule whose scope is ``RuleScope.OBJECT`` and whose ``applies_to``
@@ -345,20 +429,32 @@ class ValidationEngine:
         ----------
         objects : Iterable[PyDexpiBaseModel]
             The objects to validate. Repeats are collapsed by identity.
+        schema_registry : SchemaRegistry, optional
+            As for `validate`: with it, the objects' profile constraints are checked too and a
+            `ProfileValidationReport` is returned; without it, profile information is refused.
 
         Returns
         -------
-        ScopedValidationResult
+        ScopedValidationResult | ProfileValidationReport
             The issues found, plus the record of what was not checked.
         """
         # By identity, not hash: the caller's set is typically a union of two
         # overlapping id lists, and identity needs no assumption about __eq__.
         deduplicated = list({id(obj): obj for obj in objects}.values())
-        return ScopedValidationResult(
+        if schema_registry is None:
+            refuse_profile_information("Validation without a schema registry", *deduplicated)
+        result = ScopedValidationResult(
             issues=self._apply_rules(deduplicated, self.object_scoped_rules_by_type),
             checked_rules=self._object_scoped_refs,
             unchecked_rules=self._not_object_scoped_refs,
             validated_object_ids=tuple(obj.id for obj in deduplicated),
+        )
+        if schema_registry is None:
+            return result
+        return ProfileValidationReport(
+            result,
+            schema_registry._for_model(deduplicated)._issues(deduplicated),
+            schema_registry._for_model(deduplicated)._unevaluated(deduplicated, whole=False),
         )
 
     @staticmethod
@@ -373,9 +469,27 @@ class ValidationEngine:
         """
         issues: list[ValidationIssue] = []
         for obj in objects:
-            for rule in rules_by_type.get(type(obj), []):
+            for rule in ValidationEngine._rules_for(type(obj), rules_by_type):
                 issues.extend(rule.validate(obj))
         return issues
+
+    @staticmethod
+    def _rules_for(
+        dexpi_class: type, rules_by_type: dict[type[PyDexpiBaseModel], list["ValidationRule"]]
+    ) -> list["ValidationRule"]:
+        """The rules of *dexpi_class*: indexed, or, for a class made after the index (a DEXPI profile's
+        class), those of every class it derives from, cached unless it is a profile class, which
+        the index must not keep alive."""
+        found = rules_by_type.get(dexpi_class)
+        if found is None:
+            found = list(
+                {
+                    id(r): r for base in dexpi_class.__mro__ for r in rules_by_type.get(base, [])
+                }.values()
+            )
+            if not is_profile_class(dexpi_class):
+                rules_by_type[dexpi_class] = found
+        return found
 
     @staticmethod
     def _extract_rules_by_type(
@@ -403,8 +517,9 @@ class ValidationEngine:
 
     @staticmethod
     def _get_all_subclasses(parent_type: type[PyDexpiBaseModel]) -> set[type[PyDexpiBaseModel]]:
-        """Recursively get all subclasses of a given class."""
-        subclasses = set(parent_type.__subclasses__())
-        for subclass in parent_type.__subclasses__():
+        """Recursively get all subclasses of a given class, but a DEXPI profile's: the index must
+        not keep one alive, and `_rules_for` finds its rules through its supertypes."""
+        subclasses = {sub for sub in parent_type.__subclasses__() if not is_profile_class(sub)}
+        for subclass in list(subclasses):
             subclasses.update(ValidationEngine._get_all_subclasses(subclass))
         return subclasses

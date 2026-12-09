@@ -43,6 +43,7 @@ from pydexpi.validation.default_validator import (
 )
 from pydexpi.validation.engine import (
     LevelOfRecommendation,
+    ProfileValidationReport,
     RuleRef,
     RuleScope,
     ScopedValidationResult,
@@ -53,6 +54,7 @@ from pydexpi.validation.engine import (
 
 __all__ = [
     "LevelOfRecommendation",
+    "ProfileValidationReport",
     "RuleRef",
     "RuleScope",
     "ScopedValidationResult",

@@ -1,0 +1,109 @@
+<!-- Generated with pyDEXPI pinned - https://github.com/process-intelligence-research/pyDEXPI -->
+<Model name="example" uri="http://www.example.org">
+  <Import prefix="Core" source="https://data.dexpi.org/models/2.0.1/Core.xml"/>
+  <Import prefix="Plant" source="https://data.dexpi.org/models/2.0.1/Plant.xml"/>
+  <Import prefix="Process" source="https://data.dexpi.org/models/2.0.1/Process.xml"/>
+  <Import prefix="Example" source="https://example.org/dexpi/profiles/Example/1.0"/>
+  <Import prefix="Graph" source="https://example.org/dexpi/profiles/Graph/1.0"/>
+  <Object id="M1" type="Core/EngineeringModel">
+    <Components property="ConceptualModel">
+      <Object id="PM1" type="Plant/PlantModel">
+        <Components property="MeasuringSystems">
+          <Object id="FM1" type="Example/Profile.FlowMeter">
+            <Data property="Example/Profile.FlowMeter.MeasuringPrinciple">
+              <String>Coriolis</String>
+            </Data>
+          </Object>
+        </Components>
+        <Components property="ProcessInstrumentationFunctions">
+          <Object id="PIF1" type="Plant/Instrumentation.ProcessInstrumentationFunction">
+            <Components property="ProcessSignalGeneratingFunctions">
+              <Object id="PSGF1" type="Plant/Instrumentation.ProcessSignalGeneratingFunction">
+                <References objects="#FM1" property="Systems"/>
+              </Object>
+            </Components>
+          </Object>
+        </Components>
+        <Components property="TaggedPlantItems">
+          <Object id="T1" type="Plant/ProcessEquipment.Tank">
+            <Components property="Nozzles">
+              <Object id="N1" type="Plant/ProcessEquipment.Nozzle">
+                <Data property="SubTagName">
+                  <String>N1</String>
+                </Data>
+                <References objects="#PIF1" property="Example/Profile.NozzleExtension.ConnectedInstrument"/>
+                <Data property="Example/Profile.NozzleExtension.Facing">
+                  <DataReference data="Example/Profile.FlangeFacing.RaisedFace"/>
+                </Data>
+                <Data property="Example/Profile.NozzleExtension.NominalDiameter">
+                  <AggregatedDataValue type="Core/PhysicalQuantities.PhysicalQuantity">
+                    <Data property="Unit">
+                      <DataReference data="Core/PhysicalQuantities.LengthUnit.Millimetre"/>
+                    </Data>
+                    <Data property="Value">
+                      <Double>50.0</Double>
+                    </Data>
+                  </AggregatedDataValue>
+                </Data>
+              </Object>
+              <Object id="N2" type="Plant/ProcessEquipment.Nozzle">
+                <Data property="SubTagName">
+                  <String>N2</String>
+                </Data>
+                <Data property="Example/Profile.NozzleExtension.NominalDiameter">
+                  <Undefined/>
+                </Data>
+              </Object>
+            </Components>
+            <Data property="TagName">
+              <String>T-101</String>
+            </Data>
+            <Data property="Example/Profile.ProcessEquipmentExtension.DesignCode">
+              <String>EN 13445</String>
+            </Data>
+            <Components property="Example/Profile.ProcessEquipmentExtension.InspectionRecords">
+              <Object id="IR1" type="Example/Profile.InspectionRecord">
+                <Data property="Example/Profile.InspectionRecord.InspectionDate">
+                  <DateTime>2026-03-01T09:30:00</DateTime>
+                </Data>
+                <Data property="Example/Profile.InspectionRecord.Inspector">
+                  <String>A. Smith</String>
+                </Data>
+              </Object>
+              <Object id="IR2" type="Example/Profile.InspectionRecord">
+                <Data property="Example/Profile.InspectionRecord.InspectionDate">
+                  <DateTime>2025-03-01T00:00:00</DateTime>
+                </Data>
+              </Object>
+            </Components>
+            <Data property="Example/Profile.ProcessEquipmentExtension.Operation">
+              <DataReference data="Plant/Enumerations.OperationClassification.ContinuousOperation"/>
+            </Data>
+            <Data property="Example/Profile.ProcessEquipmentExtension.Remarks">
+              <String>first</String>
+              <String>second</String>
+            </Data>
+            <Components property="Graph/Profile.EquipmentExtension.Attachments">
+              <Object id="A1" type="Graph/Profile.Attachment">
+                <References objects="#T1" property="Graph/Profile.Attachment.AttachedTo"/>
+                <Data property="Graph/Profile.Attachment.Title">
+                  <String>Data sheet</String>
+                </Data>
+              </Object>
+            </Components>
+            <References objects="#PIF1" property="Graph/Profile.EquipmentExtension.Watchers"/>
+          </Object>
+        </Components>
+      </Object>
+    </Components>
+    <Data property="OriginatingSystemName">
+      <String>pyDEXPI</String>
+    </Data>
+    <Data property="OriginatingSystemVendorName">
+      <String>Process Intelligence Research, TU Delft</String>
+    </Data>
+    <Data property="OriginatingSystemVersion">
+      <String>pinned</String>
+    </Data>
+  </Object>
+</Model>

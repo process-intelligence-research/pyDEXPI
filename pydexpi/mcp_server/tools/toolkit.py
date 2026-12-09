@@ -15,6 +15,7 @@ from pydexpi.exports.dataframe_export import (
     get_piping_connection_dataframe,
 )
 from pydexpi.mcp_server.errors import ErrorCode, error_response
+from pydexpi.mcp_server.json_reply import to_json
 from pydexpi.mcp_server.serialization import paginate, pagination_error
 from pydexpi.mcp_server.session import ModelEntry, SessionState
 
@@ -55,7 +56,7 @@ def _register_toolkit_tools(mcp, state: SessionState) -> None:
         try:
             df = get_equipment_dataframe(entry.model)
             records = json.loads(df.to_json(orient="records"))
-            return json.dumps(paginate(records, limit=limit, offset=offset))
+            return to_json(paginate(records, limit=limit, offset=offset))
         except Exception as exc:
             logger.debug("get_equipment_list failed", exc_info=True)
             return error_response(ErrorCode.EXPORT_ERROR, "Equipment list failed.", str(exc))
@@ -94,7 +95,7 @@ def _register_toolkit_tools(mcp, state: SessionState) -> None:
         try:
             df = get_line_dataframe(entry.model)
             records = json.loads(df.to_json(orient="records"))
-            return json.dumps(paginate(records, limit=limit, offset=offset))
+            return to_json(paginate(records, limit=limit, offset=offset))
         except Exception as exc:
             logger.debug("get_line_list failed", exc_info=True)
             return error_response(ErrorCode.EXPORT_ERROR, "Line list failed.", str(exc))
@@ -130,7 +131,7 @@ def _register_toolkit_tools(mcp, state: SessionState) -> None:
         try:
             df = get_instrument_dataframe(entry.model)
             records = json.loads(df.to_json(orient="records"))
-            return json.dumps(paginate(records, limit=limit, offset=offset))
+            return to_json(paginate(records, limit=limit, offset=offset))
         except Exception as exc:
             logger.debug("get_instrument_list failed", exc_info=True)
             return error_response(ErrorCode.EXPORT_ERROR, "Instrument list failed.", str(exc))
@@ -179,7 +180,7 @@ def _register_toolkit_tools(mcp, state: SessionState) -> None:
                 entry.model, include_valves=include_valves, include_connectors=include_connectors
             )
             records = json.loads(df.to_json(orient="records"))
-            return json.dumps(paginate(records, limit=limit, offset=offset))
+            return to_json(paginate(records, limit=limit, offset=offset))
         except Exception as exc:
             logger.debug("get_piping_component_list failed", exc_info=True)
             return error_response(ErrorCode.EXPORT_ERROR, "Piping component list failed.", str(exc))
@@ -240,7 +241,7 @@ def _register_toolkit_tools(mcp, state: SessionState) -> None:
             return resolved
         try:
             records = json.loads(get_nozzle_dataframe(resolved.model).to_json(orient="records"))
-            return json.dumps(paginate(records, limit=limit, offset=offset))
+            return to_json(paginate(records, limit=limit, offset=offset))
         except Exception as exc:
             logger.debug("get_nozzle_list failed", exc_info=True)
             return error_response(ErrorCode.EXPORT_ERROR, "Nozzle list failed.", str(exc))
@@ -268,7 +269,7 @@ def _register_toolkit_tools(mcp, state: SessionState) -> None:
             records = json.loads(
                 get_piping_connection_dataframe(resolved.model).to_json(orient="records")
             )
-            return json.dumps(paginate(records, limit=limit, offset=offset))
+            return to_json(paginate(records, limit=limit, offset=offset))
         except Exception as exc:
             logger.debug("get_piping_connection_list failed", exc_info=True)
             return error_response(
@@ -298,7 +299,7 @@ def _register_toolkit_tools(mcp, state: SessionState) -> None:
             records = json.loads(
                 get_instrument_relationship_dataframe(resolved.model).to_json(orient="records")
             )
-            return json.dumps(paginate(records, limit=limit, offset=offset))
+            return to_json(paginate(records, limit=limit, offset=offset))
         except Exception as exc:
             logger.debug("get_instrument_relationship_list failed", exc_info=True)
             return error_response(

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import json
 import logging
 
 from pydexpi import get_graph
 from pydexpi.loaders.graph_loader import GRAPH_LEVELS
 from pydexpi.mcp_server.errors import ErrorCode, error_response
+from pydexpi.mcp_server.json_reply import to_json
 from pydexpi.mcp_server.serialization import paginate, pagination_error
 from pydexpi.mcp_server.session import ModelEntry, SessionState
 
@@ -51,7 +51,7 @@ def _register_graph_tools(mcp, state: SessionState) -> None:
             g = get_graph(entry.model, graph_level=graph_level)  # type: ignore[arg-type]
             import networkx as nx
 
-            return json.dumps(
+            return to_json(
                 {
                     "graph_level": graph_level,
                     "node_count": g.number_of_nodes(),
@@ -114,7 +114,7 @@ def _register_graph_tools(mcp, state: SessionState) -> None:
                         "display_name": data.get("displayName", ""),
                     }
                 )
-            return json.dumps(paginate(items, limit=limit, offset=offset))
+            return to_json(paginate(items, limit=limit, offset=offset))
         except Exception as exc:
             logger.debug("get_graph_nodes failed", exc_info=True)
             return error_response(ErrorCode.INTERNAL_ERROR, "Graph nodes failed.", str(exc))
@@ -176,7 +176,7 @@ def _register_graph_tools(mcp, state: SessionState) -> None:
                         "label": data.get("label", ""),
                     }
                 )
-            return json.dumps(paginate(items, limit=limit, offset=offset))
+            return to_json(paginate(items, limit=limit, offset=offset))
         except Exception as exc:
             logger.debug("get_graph_edges failed", exc_info=True)
             return error_response(ErrorCode.INTERNAL_ERROR, "Graph edges failed.", str(exc))

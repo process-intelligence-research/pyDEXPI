@@ -5,7 +5,7 @@ from pydexpi.pydexpi_classes.pydexpi_classes import (
     PlantModel,
     ProcessInstrumentationFunction,
 )
-from pydexpi.toolkits.display_name import get_display_name
+from pydexpi.toolkits.display_name import distinct_object_names, get_display_name
 from pydexpi.validation.engine import LevelOfRecommendation, RuleScope, ValidationIssue
 
 
@@ -91,13 +91,16 @@ class InstrumentInAtMostOneLoop:
             count = loops.get(id(loop), (loop, 0))[1]
             loops[id(loop)] = (loop, count + 1)
         instrument = get_display_name(function)
+        # Two loops reading alike, such as two unnumbered ones, are told apart (#66).
+        held_by = [loop for loop, _count in loops.values()]
+        names = distinct_object_names(*held_by, subjects=held_by)
         if len(loops) == 1:
-            ((loop, _count),) = loops.values()
-            short = f"{instrument} is listed {_times(len(holders))} by {get_display_name(loop)}"
+            short = f"{instrument} is listed {_times(len(holders))} by {names[0]}"
         else:
             short = f"{instrument} is a member of {len(loops)} instrumentation loops"
         listing = ", ".join(
-            f"{_times(count)} by {get_display_name(loop)}" for loop, count in loops.values()
+            f"{_times(count)} by {name}"
+            for name, (_loop, count) in zip(names, loops.values(), strict=True)
         )
         return ValidationIssue(
             short_description=short,

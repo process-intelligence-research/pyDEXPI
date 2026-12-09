@@ -6,8 +6,9 @@ standardised error envelope so that agents can react programmatically.
 
 from __future__ import annotations
 
-import json
 from enum import StrEnum
+
+from pydexpi.mcp_server.json_reply import to_json
 
 
 class ErrorCode(StrEnum):
@@ -59,4 +60,4 @@ def error_response(
         payload["details"] = details
     if reason is not None:
         payload["reason"] = reason
-    return json.dumps(payload)
+    return to_json(payload)

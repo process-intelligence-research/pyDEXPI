@@ -4,6 +4,7 @@ import pandas as pd
 
 from pydexpi.exports.semantic_identity import IdentityContext, semantic_frame
 from pydexpi.exports.table_export import get_attribute_value
+from pydexpi.profiles.guard import refuse_profile_information
 from pydexpi.pydexpi_classes import (
     EngineeringModel,
     Nozzle,
@@ -22,6 +23,7 @@ def make_nozzle_list(model: EngineeringModel) -> pd.DataFrame:
     nozzles have empty connection arrays. Shared composition ownership is refused
     explicitly because a single parent column would be ambiguous.
     """
+    refuse_profile_information("The table export", model)
     context = IdentityContext(model)
     parents = {}
     for obj in context.objects:

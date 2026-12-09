@@ -32,6 +32,7 @@ from __future__ import annotations
 
 from functools import cache
 
+from pydexpi.pydexpi_classes._base import extension_container
 from pydexpi.pydexpi_classes.pydexpi_classes import (
     PipingNetworkSegment,
     PyDexpiBaseModel,
@@ -84,8 +85,24 @@ def is_spec_ordered(owner: _Owner, attribute: str) -> bool:
     -------
     bool
         Whether the generated field carries ``is_ordered``. ``False`` for an unknown field.
+        For an extension property of a DEXPI profile, named by its qualified name
+        (``<model uri>#<path>``, as `base_model_utils.extension_attributes` keys it) on an
+        object holding it, whether the profile declares it ``isOrdered``.
     """
+    if "#" in attribute:
+        return _extension_ordered(owner, attribute)
     return _spec_ordered(_class_of(owner), attribute)
+
+
+def _extension_ordered(owner: _Owner, attribute: str) -> bool:
+    """Whether *owner*'s extension property *attribute* is ordered; False where it holds none."""
+    container = extension_container(owner)
+    if not container:
+        return False
+    for name in container:
+        if str(name) == attribute:
+            return bool(container.kind(name).ordered)
+    return False
 
 
 def is_convention_ordered(owner: _Owner, attribute: str) -> bool:

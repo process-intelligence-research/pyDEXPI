@@ -11,6 +11,7 @@ import pydexpi.toolkits.base_model_utils as bmt
 import pydexpi.toolkits.equipment_toolkit as et
 import pydexpi.toolkits.model_toolkit as mt
 from pydexpi.attribution import generator_string
+from pydexpi.profiles.guard import refuse_profile_information
 from pydexpi.pydexpi_classes import (
     EngineeringModel,
     PhysicalQuantity,
@@ -311,6 +312,8 @@ class GraphLoader(AbstractGraphLoader):
         node.  The ``generator`` key is written alongside it, naming the software
         that produced the graph rather than the tool that authored the P&ID.
         """
+        # The graph carries standard fields only (ADR 0004, R5).
+        refuse_profile_information("The graph export", dexpi_model)
         dexpi_graph = nx.MultiDiGraph()
         dexpi_graph.graph.update(get_model_provenance(dexpi_model))
         # Set after the provenance, not inside it: this names the software writing

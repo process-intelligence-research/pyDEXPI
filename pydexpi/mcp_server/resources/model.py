@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 
 from pydexpi.exports.dataframe_export import (
@@ -12,6 +11,7 @@ from pydexpi.exports.dataframe_export import (
 )
 from pydexpi.exports.llm_context_export import export_llm_context_strings
 from pydexpi.mcp_server.errors import ErrorCode, error_response
+from pydexpi.mcp_server.json_reply import to_json
 from pydexpi.mcp_server.session import SessionState
 from pydexpi.toolkits.model_summary import summarize_model
 
@@ -24,7 +24,7 @@ def _register_resources(mcp, state: SessionState) -> None:
     @mcp.resource("dexpi://models")
     def list_models() -> str:
         """List all currently loaded DEXPI models."""
-        return json.dumps(state.list_models())
+        return to_json(state.list_models())
 
     @mcp.resource("dexpi://models/{model_id}/summary")
     def model_summary(model_id: str) -> str:
@@ -32,7 +32,7 @@ def _register_resources(mcp, state: SessionState) -> None:
         resolved = state.resolve_model(model_id)
         if isinstance(resolved, str):
             return resolved
-        return json.dumps({"model_id": model_id, **summarize_model(resolved.model).to_dict()})
+        return to_json({"model_id": model_id, **summarize_model(resolved.model).to_dict()})
 
     @mcp.resource("dexpi://models/{model_id}/equipment")
     def model_equipment(model_id: str) -> str:

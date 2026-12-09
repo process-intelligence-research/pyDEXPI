@@ -1,0 +1,24 @@
+pydexpiYaml: 1
+dexpiVersion: 2.0.1
+profiles:
+  Pipework: https://example.org/dexpi/profiles/Pipework/1.0
+model:
+  id: M1
+  class: EngineeringModel
+  conceptualModel:
+    id: PM1
+    class: PlantModel
+    measuringSystems:
+    - {id: FT1, class: Pipework/Profile.FlowMeter, Pipework/Profile.FlowMeter.MeasuringPrinciple: Coriolis}
+    processInstrumentationFunctions:
+    - id: PIF1
+      class: ProcessInstrumentationFunction
+      processSignalGeneratingFunctions:
+      - {id: PSGF1, class: ProcessSignalGeneratingFunction, systems: FT1}
+    taggedPlantItems:
+    - id: T1
+      class: Tank
+      tagName: T-101
+      nozzles:
+      - {id: N1, class: Nozzle, subTagName: N1, Pipework/Profile.NozzleExtension.NominalDiameter: {value: 80.0, unit: LengthUnit.MILLIMETRE}}
+      - {id: N2, class: Nozzle, subTagName: N2}

@@ -43,7 +43,10 @@ same = DiffResult.model_validate(payload)
 
 The payload carries its own metadata and nothing nondeterministic — no timestamps:
 
-- `format_version` — `"2"`; a reader should refuse a version it does not know. Format 2 added
+- `format_version` — `"3"`; a reader should refuse a version it does not know. Format 3 added the
+  `connectivity` section: the piping segments added, removed and rewired, in tags. A whole-model
+  `id_diff` fills it; a scoped one, and a format-2 payload read back, leave it `None` (not
+  computed, not "no change"). Format 2 added
   `AttributeChange.ordered` -- an ordered reference list is written in order, not as sorted ids --
   and compares the lists DEXPI declares ordered whether or not the diff tracks order. A stored
   format-1 payload still reads, for display, but it does not say what a format-2 diff of the same
@@ -99,7 +102,10 @@ Two different questions, with two different answers at a subtree's boundary:
 
 `diff.semantic_only()`, `graphics_only()`, `metadata_only()`, `in_domains(...)` and
 `filter(predicate)` narrow a result the same way; each returns a new `DiffResult` with the same
-metadata.
+metadata. The connectivity section is conceptual content, so a filter keeps it only when the
+result still covers piping: the object filters (`for_objects`, `filter`) leave it uncomputed,
+because a predicate over objects cannot say which segments they leave in view; the domain filters
+keep it when `"conceptual"` is among them, so `semantic_only()` does and `graphics_only()` does not.
 
 A move between two attributes of the same parent (a value moved from `pressure` to `temperature`
 of one process step) is a move too; `MovedObject` names the container attribute on both sides.
@@ -125,7 +131,7 @@ text = model_to_projection(model, include_graphics=False)
 The format is one block per object, sectioned by where objects live:
 
 ```text
-# pydexpi-projection 2
+# pydexpi-projection 4
 
 ## conceptualModel.pipingNetworkSystems
 
@@ -137,6 +143,10 @@ PipingNetworkSegment@758eb4aff283
 Pipe@c12277c7aa94
   sourceItem -> Nozzle@4ee07a0fc5c5
   targetItem -> Nozzle@bb77dc341f46
+
+## connectivity
+
+S1  P-101.N1 -> V-101
 ```
 
 - A header is `Class@token`, followed by the object's tag if it has one. The body lists its set
@@ -150,6 +160,12 @@ Pipe@c12277c7aa94
 - Format 2 also sorts an object's own unordered data lists (`MaterialTemplate.phaseLabel`), which
   format 1 wrote in file order: reordering one is no longer a changed line.
 - References are written `name -> Class@token`: connectivity is part of the review.
+- Format 3 added the `connectivity` section after the drawing: one line per piping segment,
+  `<segment>  <source> -> <target>`. Format 4 names segments and endpoints by token rather than by
+  tag, so a renamed item keeps its connections; a rewired segment still changes its line. With
+  `connection_names=True` (`--connection-names` on `git-projection`) each line also ends with
+  `  # <readable names>`, e.g. `# S1: H1007.N2 -> T4750.N1`. That annotation is off by default, so a
+  rename leaves the file unchanged; `pydexpi diff --projection` turns it on to show readable names.
 
 **Tokens.** A token is 12 hex digits of a SHA-256 — never Python's `hash()` — of the object's
 identity. An object with a trusted id is keyed by it, and nothing else. `id_policy="all"`
@@ -193,8 +209,8 @@ the models came from:
 - **Models maintained as JSON** keep every object id across saves and loads, including the
   `id_<hex>` ids `make_id` mints for objects created in code. Stable-id comparison (`id_diff`) is exact here.
 - **Models loaded from XML** keep the ids the file supplies, but objects the file did not identify
-  get a fresh id on *every* load. In the TrainingTestCases corpus that is 1996 of 2803
-  objects — every one of them recognisable by `base_model_utils.is_generated_id` — while all 286
+  get a fresh id on *every* load. In the TrainingTestCases corpus that is 2001 of 2808
+  objects — every one of them recognisable by `base_model_utils.is_generated_id` — while all 281
   tagged objects keep their ids. Two loads of the *same* file therefore do not compare equal under
   `id_diff`; use tag-based matching, or the projection's source-id policy.
 

@@ -210,6 +210,11 @@ node as `free` exactly when no connection or segment end names it: the check is
 not drawn has `drawn: false` and `positions: []`; a node drawn more than once lists every position
 with the group that holds it.
 
+A DEXPI `Double` may be a NaN or an infinity. Where one is a coordinate of a position or a point,
+a `rotation` or a bound in a discovery reply, it is the string `"NaN"`, `"Infinity"` or
+`"-Infinity"`, as in pyDEXPI's JSON documents, so every reply is strict JSON; a client reads a
+number or one of these three strings there.
+
 `describe_run` is `pydexpi.toolkits.piping_toolkit.run_items`: within a segment it lists items from
 source to target, then carries on into the segment that starts on the same item and node the
 previous one ends on -- at a tee, the run outlet, since a branch leaves from another node. It stops

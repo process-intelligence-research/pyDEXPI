@@ -38,6 +38,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from pydexpi.attribution import get_version
+from pydexpi.profiles.classes import is_profile_class, standard_classes
 from pydexpi.pydexpi_classes._spec_info import DEXPI_SPEC_VERSION
 
 #: What a stamp calls itself, and the layout of the one written here.
@@ -119,8 +120,16 @@ class _ClassRecordingPickler(pickle.Pickler):
         self._seen: set[type] = set()
 
     def reducer_override(self, obj: Any) -> Any:
-        """Record the class of *obj*, and leave pickling it to the default."""
+        """Record the class of *obj*, and leave pickling it to the default.
+
+        A DEXPI profile's class is recorded as its DEXPI supertypes, whose fields it holds: it is
+        generated, and pickles by its key rather than an import path (`pydexpi.profiles.classes`).
+        """
         cls = obj if isinstance(obj, type) else type(obj)
+        if is_profile_class(cls):
+            for base in standard_classes(cls):
+                self.reducer_override(base)
+            return NotImplemented
         if cls not in self._seen:
             self._seen.add(cls)
             signature = class_signature(cls)

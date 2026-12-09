@@ -3,6 +3,7 @@
 import pandas as pd
 
 from pydexpi.exports.semantic_identity import IdentityContext, semantic_frame
+from pydexpi.profiles.guard import refuse_profile_information
 from pydexpi.pydexpi_classes import (
     ActuatingElectricalFunction,
     ActuatingElectricalSystem,
@@ -54,6 +55,7 @@ def make_instrument_relationship_list(model: EngineeringModel) -> pd.DataFrame:
     id/relationship_id identify its owning DEXPI object, never a synthesized edge ID.
     Empty optional relationships are explicit rows with missing target status.
     """
+    refuse_profile_information("The table export", model)
     context = IdentityContext(model)
     selected = {
         id(child)

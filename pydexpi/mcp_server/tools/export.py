@@ -25,6 +25,7 @@ from pydexpi.loaders import DexpiXmlSerializer, JsonSerializer
 from pydexpi.loaders.graph_loader import GRAPH_LEVELS
 from pydexpi.mcp_server.access import FileAccess, FileAccessError
 from pydexpi.mcp_server.errors import ErrorCode, error_response
+from pydexpi.mcp_server.json_reply import to_json
 from pydexpi.mcp_server.serialization import pagination_error
 from pydexpi.mcp_server.session import ModelEntry, SessionState
 from pydexpi.toolkits.model_summary import summarize_model
@@ -391,7 +392,7 @@ def _register_export_tools(  # noqa: C901, PLR0915
             for name, df in tables.items():
                 rows = df.head(limit) if limit is not None else df
                 result[name] = json.loads(rows.to_json(orient="records"))
-            return json.dumps(result)
+            return to_json(result)
         except Exception as exc:
             logger.debug("export_tables failed", exc_info=True)
             return error_response(ErrorCode.EXPORT_ERROR, "Table export failed.", str(exc))
@@ -434,7 +435,7 @@ def _register_export_tools(  # noqa: C901, PLR0915
                 entry.model,
                 graph_level=graph_level,  # type: ignore[arg-type]
             )
-            return json.dumps(
+            return to_json(
                 {
                     "nodes_csv": result.nodes_csv,
                     "relationships_csv": result.relationships_csv,
@@ -574,9 +575,7 @@ def _register_export_tools(  # noqa: C901, PLR0915
             _write_atomically(p, data)
         except OSError as exc:
             return error_response(ErrorCode.EXPORT_ERROR, f"Failed to write {path}.", str(exc))
-        return json.dumps(
-            {"path": file_access.display(p), "format": file_format, "bytes": len(data)}
-        )
+        return to_json({"path": file_access.display(p), "format": file_format, "bytes": len(data)})
 
     # ------------------------------------------------------------------
     # Hashing / comparison
@@ -611,7 +610,7 @@ def _register_export_tools(  # noqa: C901, PLR0915
         entry: ModelEntry = resolved
         try:
             h = model_digest(entry.model)
-            return json.dumps({"hash": h})
+            return to_json({"hash": h})
         except Exception as exc:
             logger.debug("hash_model failed", exc_info=True)
             return error_response(ErrorCode.INTERNAL_ERROR, "Hashing failed.", str(exc))
@@ -650,7 +649,7 @@ def _register_export_tools(  # noqa: C901, PLR0915
             return resolved_b
         try:
             eq = canonical_json_equality(resolved_a.model, resolved_b.model)
-            return json.dumps({"equal": eq})
+            return to_json({"equal": eq})
         except Exception as exc:
             logger.debug("compare_models failed", exc_info=True)
             return error_response(ErrorCode.INTERNAL_ERROR, "Comparison failed.", str(exc))

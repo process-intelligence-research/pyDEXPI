@@ -53,6 +53,7 @@ from functools import cache
 from types import MappingProxyType
 from typing import Any, Literal
 
+from pydexpi.profiles.classes import fields_class, is_profile_class
 from pydexpi.pydexpi_classes import pydexpi_classes
 from pydexpi.pydexpi_classes.pydexpi_classes import (
     Composition,
@@ -253,7 +254,12 @@ def binding_of(owner: PyDexpiBaseModel | type, attribute: str) -> Binding | None
     Binding or None
         The binding the generated metadata records.
     """
-    return _binding(owner if isinstance(owner, type) else type(owner), attribute)
+    cls = fields_class(owner if isinstance(owner, type) else type(owner))
+    # A DEXPI profile's class goes uncached where no standard class has its fields: a cache
+    # entry would keep it alive (ADR 0004).
+    return (
+        _binding.__wrapped__(cls, attribute) if is_profile_class(cls) else _binding(cls, attribute)
+    )
 
 
 @cache
@@ -267,6 +273,9 @@ def _bound_attributes(cls: type) -> tuple[Binding, ...]:
 
 def bindings_of_class(cls: type) -> tuple[Binding, ...]:
     """Every bound property of a class, inherited ones included, in field order."""
+    cls = fields_class(cls)
+    if is_profile_class(cls):  # uncached, as in `binding_of`
+        return tuple(b for a in cls.model_fields if (b := binding_of(cls, a)) is not None)  # type: ignore[attr-defined]
     return _bound_attributes(cls)
 
 

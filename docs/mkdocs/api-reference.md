@@ -62,6 +62,14 @@ Convert DEXPI models to NetworkX graphs and manipulate graph structures.
         - graph_to_dexpi
       show_source: false
 
+#### convert_file
+
+Convert a DEXPI XML, Proteus XML or DEXPI JSON file to DEXPI XML or JSON; `pydexpi convert` shares its conversion. See [Converting a File](usage.md#converting-a-file).
+
+::: pydexpi.loaders.conversion.convert_file
+
+::: pydexpi.loaders.conversion.ConversionReport
+
 #### FormatConverter
 
 Convert directly between tree-reference-backed formats (DEXPI XML, JSON) without building a pyDEXPI model. Faster than loading and re-saving, but skips pydantic validation and error reporting.
@@ -161,6 +169,15 @@ Semantic diff and the Git projection. See [Versioning](versioning.md) for how th
       members: true
       show_source: false
 
+### Connectivity diff
+
+::: pydexpi.diff.connectivity_diff
+    options:
+      show_source: false
+
+::: pydexpi.diff.ConnectivityDiff
+    options:
+      show_source: false
 ::: pydexpi.diff.PyDexpiDiffEngine
     options:
       members: ["diff", "diff_objects"]
@@ -169,6 +186,41 @@ Semantic diff and the Git projection. See [Versioning](versioning.md) for how th
 ### Git projection
 
 ::: pydexpi.versioning.model_to_projection
+    options:
+      show_source: false
+
+## DEXPI profiles
+
+The schema registry for DEXPI profiles. See [DEXPI profiles](profiles.md).
+
+::: pydexpi.profiles.SchemaRegistry
+    options:
+      show_source: false
+      members:
+        - extended
+        - profile_class
+        - property
+        - properties_of
+        - get
+        - set
+        - create
+        - reference_data
+        - resolve
+        - check_reference_data
+
+::: pydexpi.profiles.QualifiedName
+    options:
+      show_source: false
+
+::: pydexpi.profiles.ProfileDatum
+    options:
+      show_source: false
+
+::: pydexpi.validation.engine.ProfileValidationReport
+    options:
+      show_source: false
+
+::: pydexpi.profiles.XmlLossReport
     options:
       show_source: false
 

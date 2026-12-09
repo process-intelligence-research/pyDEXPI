@@ -4,7 +4,7 @@ from pydexpi.pydexpi_classes.plant.piping import PipingConnection, PipingNetwork
 from pydexpi.toolkits.display_name import get_display_name
 from pydexpi.toolkits.piping_toolkit import segment_ends
 from pydexpi.validation.engine import LevelOfRecommendation, RuleScope, ValidationIssue
-from pydexpi.validation.rules._naming import referenced_object_name
+from pydexpi.validation.rules._naming import distinct_object_names, referenced_object_name
 
 
 class SegmentConnectivity:
@@ -155,24 +155,26 @@ class SegmentConnectivity:
         if not isinstance(point, PipingConnection):
             if declared_item is point:
                 return []
+            declared_name, point_name = distinct_object_names(declared_item, point)
             return [
                 self._issue(
                     segment,
                     f"{get_display_name(segment)} {direction}Item mismatch",
-                    f"Segment {direction}Item {referenced_object_name(declared_item)} does not "
-                    f"match {end_kind} item {referenced_object_name(point)}.",
+                    f"Segment {direction}Item {declared_name} does not match {end_kind} item "
+                    f"{point_name}.",
                 )
             ]
         issues = []
         for attribute in (f"{direction}Item", f"{direction}Node"):
             declared, actual = getattr(segment, attribute), getattr(point, attribute)
             if declared is not actual:
+                declared_name, actual_name = distinct_object_names(declared, actual)
                 issues.append(
                     self._issue(
                         segment,
                         f"{get_display_name(segment)} {attribute} mismatch",
-                        f"Segment {attribute} {referenced_object_name(declared)} does not match "
-                        f"{attribute} of {end_kind} connection {referenced_object_name(actual)}.",
+                        f"Segment {attribute} {declared_name} does not match "
+                        f"{attribute} of {end_kind} connection {actual_name}.",
                     )
                 )
         return issues
@@ -184,7 +186,20 @@ class SegmentConnectivity:
         end_kind = "start" if direction == "source" else "end"
         declared_item = getattr(segment, f"{direction}Item")
         declared_node = getattr(segment, f"{direction}Node")
-        places = "; ".join(self._place(point, direction) for point in points)
+        # Every object the message names, so that two of them reading alike are told apart.
+        mentioned = [declared_item, declared_node]
+        for point in points:
+            mentioned.append(point)
+            if isinstance(point, PipingConnection):
+                mentioned += [
+                    getattr(point, f"{direction}Item"),
+                    getattr(point, f"{direction}Node"),
+                ]
+        names = {
+            id(obj): name
+            for obj, name in zip(mentioned, distinct_object_names(*mentioned), strict=True)
+        }
+        places = "; ".join(self._place(point, direction, names) for point in points)
         # The attribute that fails: the node, when the item is one of the places' own --
         # an item end agrees on the item alone, so that leaves a connection's item whose
         # node is not the declared one.
@@ -197,8 +212,8 @@ class SegmentConnectivity:
         return self._issue(
             segment,
             f"{get_display_name(segment)} {failing} is none of its {end_kind}s",
-            f"Segment {direction}Item {referenced_object_name(declared_item)} with "
-            f"{direction}Node {referenced_object_name(declared_node)} is none of the "
+            f"Segment {direction}Item {names[id(declared_item)]} with "
+            f"{direction}Node {names[id(declared_node)]} is none of the "
             f"{len(points)} places its items and connections {end_kind}: {places}.",
         )
 
@@ -218,16 +233,13 @@ class SegmentConnectivity:
         )
 
     @staticmethod
-    def _place(point, direction: str) -> str:
-        """One start (or end) of a segment, as a message names it."""
+    def _place(point, direction: str, names: dict[int, str]) -> str:
+        """One start (or end) of a segment, as a message names it, by `names` (by `id()`)."""
         if not isinstance(point, PipingConnection):
-            return f"item {referenced_object_name(point)}"
+            return f"item {names[id(point)]}"
         item = getattr(point, f"{direction}Item")
         node = getattr(point, f"{direction}Node")
-        return (
-            f"connection {referenced_object_name(point)} at {referenced_object_name(item)} "
-            f"node {referenced_object_name(node)}"
-        )
+        return f"connection {names[id(point)]} at {names[id(item)]} node {names[id(node)]}"
 
     def _issue(
         self, segment: PipingNetworkSegment, short_description: str, long_description: str

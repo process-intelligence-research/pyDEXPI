@@ -43,7 +43,7 @@ The public loading API is `pydexpi.loaders.public` (`load_xml_file`, `load_json_
 | `pydexpi/pydexpi_classes/_base.py` | Hand-written, never generated: `make_id`, `PyDexpiBaseModel`, `PyDexpiDataTypeBaseModel` (cycle-safe `__eq__`/`__repr__`/`__str__`, `__deepcopy__`, value equality and hashing for data types, the unit hook). The generated file imports it; the generator ([pyDEXPI-builder](https://github.com/process-intelligence-research/pyDEXPI-builder)) never writes it. |
 | `pydexpi/pydexpi_classes/unit_resolution.py` | Hand-written. Resolves unit spellings; imports nothing from pyDEXPI. |
 | `pydexpi/pydexpi_classes/{core,plant,process}/` | Same classes split by domain (re-exports); the module a class sits in is its DEXPI package (`process/diagram.py` holds `Process.Diagram.PortNodePosition`). |
-| `pydexpi/loaders/` | Serializers: XML, JSON, Proteus, GraphML, and `public.py`. |
+| `pydexpi/loaders/` | Serializers: XML, JSON, Proteus, GraphML, and `public.py`; `yaml_notation.py`, the YAML notation for models edited in Git (ADR-0003). |
 | `pydexpi/loaders/compat/` | Reading a document written for an earlier DEXPI version: `dexpi_2_0_to_2_0_1.py` converts a parsed DEXPI 2.0 tree to 2.0.1. See *Reading DEXPI 2.0*. |
 | `pydexpi/toolkits/` | Analysis helpers (graph, piping, model, display names, labels, quantity formatting, …). |
 | `pydexpi/exports/` | Output formats: Excel/CSV tables, GraphML, Neo4j, SVG, PNG, PDF. |
@@ -51,6 +51,7 @@ The public loading API is `pydexpi.loaders.public` (`load_xml_file`, `load_json_
 | `pydexpi/validation/` | Validation engine and rules. |
 | `pydexpi/diff/` | Semantic diff between models. |
 | `pydexpi/versioning/` | `model_to_projection` (stable review text for Git), and the composition index it reads a model by. Depends on `diff`. |
+| `pydexpi/profiles/` | DEXPI profiles (ADR 0004): `SchemaRegistry`, the metamodel-XML reader, generated profile classes, extension values on the object, and the guard every operation that cannot carry them calls. |
 | `pydexpi/syndata/` | Synthetic P&ID generation. |
 | `pydexpi/hashing.py` | Canonical-JSON hashing, for order-insensitive model equality, and `model_digest`, the exact-state fingerprint. |
 | `pydexpi/cli.py` | Typer CLI for common workflows; plug-ins add commands through entry points. |
@@ -1075,8 +1076,17 @@ annotation admits `float` and neither `str` nor `Any` -- and leaves it a string 
 (`tagName = "NaN"`). That is the one decoder, and it decodes only what `non_finite_token` writes;
 `"nan"`, `"inf"` and `"1e999"` are still validation's to read. A regeneration that adds a field
 taking both a string and a float fails `test_value_codec.py`, and `number_fields` then leaves
-that field alone rather than guess. A `DateTime` on the same route still comes out as a `<String>`; the
-same place is where it would be read.
+that field alone rather than guess. A `DateTime` on the same route is read where XML has a type for
+it, not here (#38): the DEXPI XML writer reads a string in a field of
+`field_types.datetime_fields(cls)` -- the annotation admits `datetime` and neither `str` nor
+`Any` -- as the `datetime` pydantic reads it as (`read_datetime`), and writes `<DateTime>` in
+`xs:dateTime` form, where it wrote `<String>2026-09-30 09:00:00</String>`; one it cannot read
+stays a `<String>`. `read_datetime` is as lenient as the validated route, since it is pydantic's
+reading: `"0"` is 1970-01-01 and `"2026-09-30"` is written `2026-09-30T00:00:00`. Decoding it in
+the JSON reader instead would rewrite a hand-written
+`"2026-10-03T12:00:00Z"` on `--fast` JSON to JSON. `number_fields`, `datetime_fields` and
+`dexpi_attribute_names` are `class_cache`d: a profile class with several DEXPI supertypes is its
+own `fields_class`, and a cache keyed by it must hold it weakly.
 
 ### Display names and tags
 
@@ -1113,9 +1123,17 @@ list, so for it the message is the only pointer: name it with
 `display_name.referenced_object_name`, which appends the id when the object has no tag and its
 caption does not already show the id (`"Piping Node id_3f2a..."`). Do not add such ids to
 `affected_component_ids` instead; that list identifies the issue, and consumers fingerprint it.
-Messages outside validation name the objects they mention with it too, which is why it lives in
-the toolkit rather than the private validation module; `validation.rules._naming`
-re-exports it for the rules that import it from there.
+A tag is unique only within its owner, so a message naming two or more objects names them with
+`display_name.distinct_object_names`, which appends the id to those that would read alike (two
+nozzles `N1` on different equipment) and leaves the others as they would be named without it:
+by `referenced_object_name`, or, for the objects passed as `subjects=` (those the issue is
+about), by `get_display_name`. An issue whose text is several sentences, built apart, names the
+objects of all of them in one call, `display_name.compose_messages`, over each sentence's
+parts (text and objects), so that an object reads the same in each and two reading alike are told
+apart across them (`DelegationProblem.parts`, `PairingConflict.parts`).
+Messages outside validation name the objects they mention with them too, which is why they live
+in the toolkit rather than the private validation module; `validation.rules._naming`
+re-exports them for the rules that import them from there.
 
 An instrumentation function has two tags, and both are meant: `get_tag` resolves it by its
 number (`"4712.02"`), which is what the query index and the diff match on, while
@@ -1301,9 +1319,8 @@ which is the honest answer and keeps the deliberate repo/PyPI version gap out of
 
 The package version is pyDEXPI's own and is not the DEXPI version: package version **2.1.0** is the
 first version whose classes implement DEXPI **2.0.1** (`pydexpi.DEXPI_SPEC_VERSION`), and version
-2.0.0 implemented DEXPI 2.0. There is no DEXPI 2.1.0. Neither 2.0.0 nor 2.1.0 is on PyPI: both are
-versions of this development repository only, which is the repo/PyPI gap named above (the newest
-PyPI release is 1.2.0, which implements DEXPI 1.3). The generator string, and
+2.0.0 implemented DEXPI 2.0. There is no DEXPI 2.1.0. Version 2.0.0 was never published; 2.1.0
+was the first PyPI release since 1.2.0, which implements DEXPI 1.3, and 2.2.0 the next. The generator string, and
 `originatingSystemVersion` when pyDEXPI stamps it (the field was unset and the system is not
 rebranded), carry the package version; a document's `<Import>`s and `dexpiVersion` carry DEXPI's.
 
@@ -1680,6 +1697,55 @@ between them. In practice:
 - Whether an id can be trusted depends on where the model came from, not on its shape: XML loads
   re-mint every `make_id`-shaped id, while models kept as JSON keep them. See
   [`docs/mkdocs/versioning.md`](docs/mkdocs/versioning.md).
+
+**ADR-0003** (accepted) makes the YAML notation (`pydexpi.loaders.yaml_notation`,
+[`docs/mkdocs/yaml.md`](docs/mkdocs/yaml.md)) a spelling of the JSON model, the edited form of a
+model in Git. In practice:
+
+- The notation converts the JSON model's dict in both directions and nothing else. A feature the
+  model gains reaches the YAML through `JsonSerializer`; do not teach the notation about
+  engineering classes.
+- Ids are minted once, by `mint_ids` (through `prepare_from_xml`), when XML is exported to YAML,
+  and kept from then on. Reading YAML never makes up an id. Do not call `mint_ids` on a model read
+  from YAML or JSON: its ids are already the persisted ones.
+- XML come back from a CAE tool is exported `--against` the YAML it came from (`reattach_ids`):
+  matched objects take the YAML's ids, by tag and then by place, and only new ones are minted,
+  never with an id the YAML has. Exporting it without `--against` changes every id.
+- Reading is strict on purpose: an unknown attribute, a duplicate key or id, a model that does not
+  load as written raise `YamlNotationError` with file and line. Do not relax one of them into a
+  warning; an agent's typo must not become a silently dropped value.
+- The writer is deterministic: the same model gives the same bytes. A change to the spelling is a
+  new `NOTATION_VERSION`.
+
+**ADR-0004** (pull request #78) adds DEXPI profiles through a schema registry,
+`pydexpi.profiles.SchemaRegistry`: built once from its profiles, never changed, scoped to a
+document and passed as `schema_registry=` (the JSON and YAML loaders, `load_model`,
+`TreeReferenceLoader`, `ValidationEngine`). In practice:
+
+- Never touch `pydexpi_classes` or patch a lookup for a profile. A profile's class is a generated
+  subclass of its DEXPI supertypes without fields (`pydexpi.profiles.classes`), cached weakly per
+  qualified name, supertypes and profile fingerprint; a per-class cache of your own keys it by
+  `fields_class(cls)`, and skips it where that is still a profile class: nothing may keep one
+  alive.
+- A name is a `QualifiedName` (model URI and DEXPI path), never a prefix or a Python name. A
+  versioned URI names one definition per process (the profile's fingerprint).
+- Extension values live in the object's private slot (`_base.extension_container`), keyed by
+  qualified name, immutable, and set only through the registry. A standard object keeps its
+  class, and its private state stays None.
+- **An operation that walks `model_fields` does not see extension values.** Until it handles them,
+  it calls `pydexpi.profiles.guard.refuse_profile_information(operation, model)` first, which
+  raises for a model with any profile information and costs nothing in a process that never made
+  any. A new such operation must too; a walk that visits every object anyway refuses each one
+  (`refuse_own_profile_information`), as the exporter does. A helper
+  that reads standard fields of one object takes an explicit `standard_fields_only=True`.
+  The JSON writers (`JsonSerializer.export_to_string`, `model_to_dict`, and so `model_digest`)
+  and the YAML notation carry them (`pydexpi.profiles.documents`), by qualified names in JSON and
+  `<prefix>/<path>` in YAML; DEXPI XML writes without them only through
+  `DexpiXmlSerializer.export_lossy`.
+- A document names its profiles (JSON `"profiles"`, the YAML header). A load reads it through
+  `SchemaRegistry._for_document`, the registry of those profiles only, and records them (its
+  *profile context*) on its root and on every object they constrain, so the binding travels with
+  the object (R8). A document naming none is not bound, whatever registry reads it.
 
 ## Traps
 

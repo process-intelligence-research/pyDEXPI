@@ -116,6 +116,14 @@ class TestDiffEngineBasicSetup:
         _ = tag_diff_engine.diff(model1, model2)
 
         assert tag_diff_engine._semantic_map[original_item1.id] == original_item2.id
+        # `matches` is both passes' pairs, as a copy.
+        matches = tag_diff_engine.matches
+        assert matches[original_item1.id] == original_item2.id
+        assert len(matches) == len(tag_diff_engine._semantic_map) + len(
+            tag_diff_engine._second_semantic_map
+        )
+        matches.clear()
+        assert tag_diff_engine.matches
 
 
 class TestDiffEngineNoChanges:

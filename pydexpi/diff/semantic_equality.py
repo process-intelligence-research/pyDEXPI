@@ -4,7 +4,7 @@ from typing import TypeVar
 # TAG_ATTRIBUTES is re-exported: callers have long imported it from this module.
 from pydexpi.diff.engine import TAG_ATTRIBUTE_ORDER, TAG_ATTRIBUTES, same_value  # noqa: F401
 from pydexpi.pydexpi_classes.pydexpi_classes import PyDexpiBaseModel, Undefined
-from pydexpi.toolkits.base_model_utils import get_data_attributes
+from pydexpi.toolkits.base_model_utils import extension_attributes, get_data_attributes
 
 T = TypeVar("T", bound=PyDexpiBaseModel)
 
@@ -124,12 +124,21 @@ class TagEquality:
         Subclasses of TagEquality can override this method to implement a more suitable fallback
         equality, or future versions of TagEquality could fix this."""
         # Get all attribute names from both objects
-        attrs1 = get_data_attributes(object1)
-        attrs2 = get_data_attributes(object2)
+        attrs1 = get_data_attributes(object1, standard_fields_only=True)
+        attrs2 = get_data_attributes(object2, standard_fields_only=True)
 
         # Check if the sets of attribute names are the same
         if set(attrs1) != set(attrs2):
             raise RuntimeError("Attribute sets differ between objects, should be identical.")
+
+        # The data values of DEXPI profile extensions take part too (ADR 0004, R5): an object
+        # holding one the other does not is told apart, as by a differing standard value.
+        extensions1 = extension_attributes(object1, "data")
+        extensions2 = extension_attributes(object2, "data")
+        if set(extensions1) != set(extensions2):
+            return False
+        attrs1 |= extensions1
+        attrs2 |= extensions2
 
         # Compare values of all attributes. Two NaNs in the same place are the same value.
         for attr in attrs1:

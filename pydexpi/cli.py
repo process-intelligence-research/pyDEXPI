@@ -13,6 +13,9 @@ Available commands
 * ``pydexpi export-graph``  — export the plant graph at a chosen abstraction level.
 * ``pydexpi diff``          — compare two model states by stable id (``--json``, ``--patch``).
 * ``pydexpi git-projection`` — print stable review text of a model, for Git.
+* ``pydexpi yaml export``   — write a model in pyDEXPI's YAML notation, for editing in Git.
+* ``pydexpi yaml import``   — read a model in the YAML notation and write it as XML or JSON.
+* ``pydexpi yaml relabel``  — redraw the drawn labels a rename in the model file left stale.
 
 Plug-ins add commands: each callable declared under the entry-point group
 ``pydexpi.cli_plugins`` is called with the Typer app, and ``diff --patch`` prints with the
@@ -26,13 +29,22 @@ option details.
 .. _Typer: https://typer.tiangolo.com/
 """
 
+import functools
 import logging
+import shlex
 from collections import Counter
 from collections.abc import Callable
 from enum import StrEnum
 from importlib import metadata
 from pathlib import Path
-from typing import Annotated, Any
+from types import ModuleType
+from typing import TYPE_CHECKING, Annotated, Any
+
+if TYPE_CHECKING:
+    from pydexpi.loaders.yaml_notation import DrawnLabel, IdReattachment, ReattachedId
+    from pydexpi.profiles import SchemaRegistry
+    from pydexpi.pydexpi_classes import PyDexpiBaseModel
+    from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel
 
 try:
     import typer
@@ -173,7 +185,110 @@ Lenient = Annotated[
 ]
 
 
-def _load_model(file: Path, *, lenient: bool = False) -> "EngineeringModel":  # noqa: F821
+#: The ``--without-profiles`` option: read a DEXPI XML document that spells names with an import
+#: of no DEXPI model without the profile it may be, as before profiles (ADR 0004, R8), keeping
+#: the load strict. ``--lenient`` reads past it too, but also keeps objects that omit mandatory
+#: attributes.
+WithoutProfiles = Annotated[
+    bool,
+    typer.Option(
+        "--without-profiles",
+        help="Read a DEXPI XML document whose names use an import of no DEXPI model -- a "
+        "profile, or another vendor's model -- without it: those names are reported and left "
+        "out, as before profile support. Without this, --profile or --lenient, such a document "
+        "is refused rather than read without what it says.",
+    ),
+]
+
+
+#: The ``--profile`` option of the commands that read DEXPI profiles (ADR 0004, S7): one schema
+#: registry for the command, built from these local files in order. Nothing is fetched.
+Profiles = Annotated[
+    list[Path] | None,
+    typer.Option(
+        "--profile",
+        help="A DEXPI profile (metamodel XML) the document's profiles are read with; repeat it "
+        "for several, each after those it imports. A document naming a profile is refused "
+        "without it. Read from the local file only, never fetched.",
+    ),
+]
+
+
+def _schema_registry(profiles: list[Path] | None) -> "SchemaRegistry | None":
+    """The registry of *profiles*, or None for none; a profile that cannot be read ends the
+    command with code 1 and one message."""
+    if not profiles:
+        return None
+    from pydexpi.profiles import ProfileError, SchemaRegistry
+
+    try:
+        return SchemaRegistry(profiles)
+    except (ProfileError, OSError) as failure:
+        typer.echo(f"--profile: {failure}", err=True)
+        raise typer.Exit(1) from failure
+
+
+def _refusing_profile_information[**P, R](command: Callable[P, R]) -> Callable[P, R]:
+    """End *command* with code 1 and one message, never a traceback, where an operation refuses
+    the model's profile information (R5) or a profile does not fit it."""
+
+    @functools.wraps(command)
+    def run(*args: P.args, **kwargs: P.kwargs) -> R:
+        from pydexpi.profiles import ProfileError
+
+        try:
+            return command(*args, **kwargs)
+        except ProfileError as failure:
+            typer.echo(str(failure), err=True)
+            raise typer.Exit(1) from failure
+
+    return run
+
+
+def _refuse_unread_profiles(
+    file: Path,
+    data: bytes,
+    *,
+    lenient: bool,
+    schema_registry: "SchemaRegistry | None",
+    without_profiles: bool = False,
+) -> None:
+    """Raise ValueError, in one message, for a DEXPI XML document that spells names with a
+    prefix it imports from no DEXPI model, read without ``--profile``, ``--without-profiles``
+    or ``--lenient``.
+
+    The library reads such a document as before profiles, a profile's names as unknown
+    attributes, since it cannot tell a profile from another vendor's model; a command would then
+    convert or validate it cleanly while losing what the profile says (ADR 0004, R5, R8).
+    """
+    if schema_registry is not None or lenient or without_profiles or file.suffix.lower() != ".xml":
+        return
+    from lxml import etree
+
+    from pydexpi.loaders.xml_parsing import parse_xml_bytes
+    from pydexpi.loaders.xml_profiles import profile_spellings
+
+    try:
+        root = parse_xml_bytes(data)
+    except etree.XMLSyntaxError:
+        return  # the loader reports it
+    found = profile_spellings(root)
+    if found:
+        imports = " and ".join(f"{source} as {prefix}" for prefix, source in found)
+        them = "it" if len(found) == 1 else "them"
+        raise ValueError(
+            f"imports {imports} and spells names with {them}; pass --profile with that "
+            f"profile, or --without-profiles to read without it."
+        )
+
+
+def _load_model(
+    file: Path,
+    *,
+    lenient: bool = False,
+    schema_registry: "SchemaRegistry | None" = None,
+    without_profiles: bool = False,
+) -> "EngineeringModel":
     """Load a DEXPI model from an XML or JSON file.
 
     Uses the public convenience functions from ``pydexpi.loaders.public``
@@ -183,6 +298,9 @@ def _load_model(file: Path, *, lenient: bool = False) -> "EngineeringModel":  # 
     ----------
     file : Path
         Path to the input file (XML or JSON).
+    schema_registry : SchemaRegistry, optional
+        The registry of ``--profile``: a JSON document naming DEXPI profiles, or a DEXPI XML
+        document importing them, is read with it.
     lenient : bool, optional
         Load with ``strict=False``: an object omitting a mandatory attribute is kept rather than
         discarded, and a one-line count of the issues the loader recorded is written to stderr
@@ -211,14 +329,31 @@ def _load_model(file: Path, *, lenient: bool = False) -> "EngineeringModel":  # 
 
     try:
         if file.suffix.lower() == ".xml":
-            report = load_xml_with_report(file.read_bytes(), strict=not lenient)
+            data = file.read_bytes()
+            _refuse_unread_profiles(
+                file,
+                data,
+                lenient=lenient,
+                schema_registry=schema_registry,
+                without_profiles=without_profiles,
+            )
+            report = load_xml_with_report(data, strict=not lenient, schema_registry=schema_registry)
             reader = "load_xml_with_report"
         else:
-            report = load_json_with_report(file.read_text(encoding="utf-8"), strict=not lenient)
+            report = load_json_with_report(
+                file.read_text(encoding="utf-8"),
+                strict=not lenient,
+                schema_registry=schema_registry,
+            )
             reader = "load_json_with_report"
     except ConversionRefusedError as refusal:
         typer.echo(f"{file.name}: {refusal}", err=True)
         raise typer.Exit(1) from refusal
+    except ValueError as failure:
+        # A document that does not load -- one naming DEXPI profiles among them, which these
+        # commands read without a schema registry (ADR 0004) -- is said in one message.
+        typer.echo(f"{file.name}: {failure}", err=True)
+        raise typer.Exit(1) from failure
     # A strict load says so too when the loader left something out: an entry at ERROR or
     # CRITICAL is DEXPI data the model does not hold, and the command's own output cannot show it.
     lost = any(entry.level in (ErrorLevels.ERROR, ErrorLevels.CRITICAL) for entry in report.errors)
@@ -328,64 +463,37 @@ def _convert_without_model(file: Path, output: Path, target: "ConvertFormat") ->
         content; the validated route reads it as 2.0.1 instead.
     """
     from pydexpi import DEXPI_SPEC_VERSION
-    from pydexpi.loaders.compat import DEXPI_2_0, json_reading_version, xml_reading_version
-    from pydexpi.loaders.json_serializer import (
-        JsonDeserializationElement,
-        JsonSerializationElement,
-    )
-    from pydexpi.loaders.tree_ref_base import FormatConverter
-    from pydexpi.loaders.xml_serializer import (
-        DexpiXmlDeserializationElement,
-        DexpiXmlModelMetadata,
-        DexpiXmlSerializationElement,
-    )
+    from pydexpi.loaders.compat import DEXPI_2_0
+    from pydexpi.loaders.conversion import _convert_directly, _DirectRouteUnavailable, _write
 
     try:
-        content = file.read_text(encoding="utf-8")
-        if file.suffix.lower() == ".xml":
-            element = DexpiXmlDeserializationElement.load_from_string(content)
-            version = xml_reading_version(element.element)
+        converted = _convert_directly(file.read_bytes(), file.suffix.lower()[1:], target.value)
+    except _DirectRouteUnavailable as unavailable:
+        if unavailable.fallback == "dexpi 2.0":
+            # convert_file takes the validated route; the command refuses, since --fast
+            # promises a document as it is.
+            typer.echo(
+                f"--fast cannot convert {file.name}: the document {unavailable.detail}, so it is "
+                f"DEXPI {DEXPI_2_0}, and --fast rewrites a document without converting it -- its "
+                f"output would declare DEXPI {DEXPI_SPEC_VERSION} over DEXPI {DEXPI_2_0} content. "
+                f"Convert it without --fast, which reads it as DEXPI {DEXPI_SPEC_VERSION}.",
+                err=True,
+            )
+            raise typer.Exit(1) from unavailable
+        # The validated route reads the document, or refuses it in one message.
+        if unavailable.fallback == "profile spellings":
+            typer.echo(
+                f"--fast does not read DEXPI profiles, and {file.name} spells names of one "
+                f"({unavailable.detail}); using the validated route."
+            )
         else:
-            element = JsonDeserializationElement.load_from_string(content)
-            version = json_reading_version(element.data)
-    # As below: a document the direct converter cannot read is converted the validated way.
-    except Exception as exc:  # noqa: BLE001
-        typer.echo(f"Fast conversion unavailable ({exc}); falling back to validated conversion.")
+            typer.echo(
+                f"Fast conversion unavailable ({unavailable.detail}); falling back to validated "
+                f"conversion."
+            )
         return False
 
-    if version.declared == DEXPI_2_0:
-        typer.echo(
-            f"--fast cannot convert {file.name}: the document {version.evidence}, so it is DEXPI "
-            f"{DEXPI_2_0}, and --fast rewrites a document without converting it -- its output "
-            f"would declare DEXPI {DEXPI_SPEC_VERSION} over DEXPI {DEXPI_2_0} content. Convert "
-            f"it without --fast, which reads it as DEXPI {DEXPI_SPEC_VERSION}.",
-            err=True,
-        )
-        raise typer.Exit(1)
-
-    try:
-        if target == ConvertFormat.json:
-            factory = JsonSerializationElement
-        else:
-            # DexpiXmlSerializationElement requires metadata; use the same default the
-            # DexpiXmlSerializer applies so both routes emit the same document header.
-            def factory():
-                return DexpiXmlSerializationElement(metadata=DexpiXmlModelMetadata())
-
-        converted = FormatConverter(factory).convert_deser_to_ser(element).export_to_string()
-    # Any failure means the fast route cannot be used; fall back to validated conversion.
-    # Deliberately blind: the point is that *no* failure of the direct converter should stop the
-    # conversion, because the validated route can still do it (BLE001).
-    except Exception as exc:  # noqa: BLE001
-        typer.echo(f"Fast conversion unavailable ({exc}); falling back to validated conversion.")
-        return False
-
-    # newline="" so the fast route writes the document unmodified. Path.write_text takes
-    # the text-mode default, which rewrites every line feed to os.linesep and would make
-    # --fast emit CRLF on Windows where the validated route (via serializer.save) emits
-    # LF.
-    with open(output, "w", encoding="utf-8", newline="") as fh:
-        fh.write(converted)
+    _write(output, converted)
     return True
 
 
@@ -395,9 +503,12 @@ def _convert_without_model(file: Path, output: Path, target: "ConvertFormat") ->
 
 
 @_core_app.command()
+@_refusing_profile_information
 def info(
     file: Annotated[Path, typer.Argument(help="Path to a DEXPI XML or JSON file.")],
+    profiles: Profiles = None,
     lenient: Lenient = False,
+    without_profiles: WithoutProfiles = False,
 ) -> None:
     """Print a summary of a DEXPI model.
 
@@ -408,7 +519,14 @@ def info(
     """
     from pydexpi.toolkits.model_summary import summarize_model
 
-    summary = summarize_model(_load_model(file, lenient=lenient))
+    summary = summarize_model(
+        _load_model(
+            file,
+            lenient=lenient,
+            without_profiles=without_profiles,
+            schema_registry=_schema_registry(profiles),
+        )
+    )
 
     typer.echo(f"File: {file}")
     typer.echo(f"Model type:             {summary.conceptual_model_type or '—'}")
@@ -467,13 +585,23 @@ def _xml_id_lines(file: Path) -> dict[str, int]:
     return lines
 
 
-def _validate_file(file: Path, *, lenient: bool) -> dict[str, Any]:
+def _validate_file(
+    file: Path,
+    *,
+    lenient: bool,
+    schema_registry: "SchemaRegistry | None" = None,
+    without_profiles: bool = False,
+) -> dict[str, Any]:
     """Load and validate one file, returning a JSON-safe report.
 
     Loads directly rather than through :func:`_load_model`, which reports only a count of the
     loader's entries: here each entry is part of the result. The report holds ``loader`` (what the loader dropped, defaulted or could not resolve, with
     its source location) and ``issues`` (what the validation rules found, each affected id with
     its line when the file is XML). ``loaded`` is False when nothing could be built.
+
+    With *schema_registry* (``--profile``), the constraints of the document's DEXPI profiles are
+    checked too: each issue is at the level ``Mandatory`` under the rule ``profile``, and what
+    could not be evaluated is listed in ``unevaluated``, which fails the run (R8).
     """
     import json
 
@@ -486,9 +614,21 @@ def _validate_file(file: Path, *, lenient: bool) -> dict[str, Any]:
     report: dict[str, Any] = {"file": str(file), "loaded": False, "loader": [], "issues": []}
     try:
         if file.suffix.lower() == ".xml":
-            loaded = load_xml_with_report(file.read_bytes(), strict=not lenient)
+            data = file.read_bytes()
+            _refuse_unread_profiles(
+                file,
+                data,
+                lenient=lenient,
+                schema_registry=schema_registry,
+                without_profiles=without_profiles,
+            )
+            loaded = load_xml_with_report(data, strict=not lenient, schema_registry=schema_registry)
         else:
-            loaded = load_json_with_report(file.read_text(encoding="utf-8"), strict=not lenient)
+            loaded = load_json_with_report(
+                file.read_text(encoding="utf-8"),
+                strict=not lenient,
+                schema_registry=schema_registry,
+            )
     except etree.XMLSyntaxError as failure:
         line, column = failure.position
         report["loader"].append(
@@ -534,6 +674,11 @@ def _validate_file(file: Path, *, lenient: bool) -> dict[str, Any]:
         if entry["object_id"] and entry["line"]
     }
     id_lines.update(_xml_id_lines(file))
+    if schema_registry is None:
+        standard, profile, unevaluated = validate(loaded.model), [], ()
+    else:
+        checked = validate(loaded.model, schema_registry=schema_registry)
+        standard, profile, unevaluated = checked.standard, checked.profile, checked.unevaluated
     report["issues"] = [
         {
             "level": issue.level_of_recommendation.value,
@@ -545,8 +690,19 @@ def _validate_file(file: Path, *, lenient: bool) -> dict[str, Any]:
                 for object_id in issue.affected_component_ids
             ],
         }
-        for issue in validate(loaded.model)
+        for issue in standard
+    ] + [
+        {
+            "level": "Mandatory",
+            "rule": "profile",
+            "message": issue.message,
+            "details": str(issue),
+            "objects": [{"id": issue.object_id, "line": id_lines.get(issue.object_id)}],
+        }
+        for issue in profile
     ]
+    if schema_registry is not None:
+        report["unevaluated"] = list(unevaluated)
     return report
 
 
@@ -558,8 +714,13 @@ def _report_fails(report: dict[str, Any], fail_on: FailOn) -> bool:
     """
     from pydexpi.loaders.error_registry import ErrorLevels
 
-    if not report["loaded"] or any(
-        entry["level"] in (ErrorLevels.ERROR, ErrorLevels.CRITICAL) for entry in report["loader"]
+    if (
+        not report["loaded"]
+        or report.get("unevaluated")
+        or any(
+            entry["level"] in (ErrorLevels.ERROR, ErrorLevels.CRITICAL)
+            for entry in report["loader"]
+        )
     ):
         return True
     failing = {
@@ -586,7 +747,9 @@ def validate(
             case_sensitive=False,
         ),
     ] = FailOn.mandatory,
+    profiles: Profiles = None,
     lenient: Lenient = False,
+    without_profiles: WithoutProfiles = False,
 ) -> None:
     """Load each file and run every validation rule on it.
 
@@ -600,7 +763,13 @@ def validate(
     for file in files:
         _check_input_file(file)
 
-    reports = [_validate_file(file, lenient=lenient) for file in files]
+    registry = _schema_registry(profiles)
+    reports = [
+        _validate_file(
+            file, lenient=lenient, without_profiles=without_profiles, schema_registry=registry
+        )
+        for file in files
+    ]
     if as_json:
         _write_stdout(json.dumps(reports if len(reports) > 1 else reports[0], indent=2) + "\n")
     else:
@@ -624,6 +793,8 @@ def _echo_validation_report(report: dict[str, Any]) -> None:
         ids = ", ".join(entry["id"] for entry in objects if entry["id"])
         subject = f" [{ids}]" if ids else ""
         typer.echo(f"{where}: {issue['level']} {issue['rule']}{subject}: {issue['message']}")
+    for constraint in report.get("unevaluated", ()):
+        typer.echo(f"{name}: not evaluated: {constraint}")
     if not report["loaded"]:
         typer.echo(f"{name}: not loaded")
     else:
@@ -634,6 +805,7 @@ def _echo_validation_report(report: dict[str, Any]) -> None:
 
 
 @_core_app.command()
+@_refusing_profile_information
 def convert(
     file: Annotated[
         Path, typer.Argument(help="Path to a DEXPI XML, Proteus XML, or DEXPI JSON file.")
@@ -660,7 +832,9 @@ def convert(
             "normal route converts to 2.0.1.",
         ),
     ] = False,
+    profiles: Profiles = None,
     lenient: Lenient = False,
+    without_profiles: WithoutProfiles = False,
 ) -> None:
     """Convert a DEXPI or Proteus file to DEXPI XML or JSON.
 
@@ -684,10 +858,13 @@ def convert(
     produces JSON output, and vice-versa).
 
     By default the file is parsed into a pyDEXPI model and re-serialized, which
-    validates it but also assigns a fresh id to every object that did not carry
-    one. A DEXPI 2.0 document is read as 2.0.1 on that route. ``--fast``
-    translates the document directly instead, preserving it as-is, so it refuses
-    a DEXPI 2.0 document: its output would declare 2.0.1 over 2.0 content.
+    validates it. The model gives every object an id, but an object the file gives
+    none is written without one, as in the file, unless another refers to it, so
+    the same DEXPI XML or JSON file always converts to the same document (#54); a
+    document with DEXPI profiles, or Proteus input, may still differ between runs. A DEXPI 2.0 document is read as 2.0.1 on that
+    route. ``--fast`` translates the document directly instead, preserving it
+    as-is, so it refuses a DEXPI 2.0 document: its output would declare 2.0.1 over
+    2.0 content.
     ``--lenient`` applies to the validated route: a process export that omits
     the mandatory ``Identifier`` otherwise loses most of its objects there (a
     strict load builds 146 objects from the CO2 terminal example, a lenient one
@@ -695,8 +872,7 @@ def convert(
     or dropping data -- the Tennessee Eastman example's ten Compositions that no
     owner claims -- is refused unless it is given.
     """
-    from pydexpi.loaders.json_serializer import JsonSerializer
-    from pydexpi.loaders.xml_serializer import DexpiXmlSerializer
+    from pydexpi.loaders.conversion import _write_validated
 
     _check_input_file(file)
 
@@ -714,12 +890,11 @@ def convert(
     else:
         target = ConvertFormat.json if file.suffix.lower() == ".xml" else ConvertFormat.xml
 
-    # Determine output path and normalise the suffix so the echoed path always matches the
-    # file that the serializer actually writes. The comparison is case-*sensitive* on
-    # purpose: the serializers append a lowercase extension, so `out.XML` is announced as
-    # `out.XML` while `out.xml` is what lands on disk, so a reader following the announced
-    # path on a case-sensitive filesystem finds nothing there. Uppercase extensions are not
-    # hypothetical here -- two files in the DEXPI 1.2 tier use `.XML`.
+    # Determine output path and normalise the suffix to the lowercase extension of the format,
+    # the name the command has always written (`out.XML` is written as `out.xml`), so that the
+    # echoed path is the file on disk. The comparison is case-*sensitive* on purpose: on a
+    # case-sensitive filesystem `out.XML` and `out.xml` are two files. Uppercase extensions are
+    # not hypothetical here -- two files in the DEXPI 1.2 tier use `.XML`.
     if output is None:
         output = file.with_suffix(f".{target.value}")
     else:
@@ -728,6 +903,11 @@ def convert(
             output = output.with_suffix(expected_suffix)
 
     _ensure_parent(output)
+
+    if fast and profiles:
+        # The direct translation builds no model, so it has no registry to read profiles with.
+        typer.echo("--fast does not read DEXPI profiles; using the validated route.")
+        fast = False
 
     # Only --fast needs to know, and probing here would parse every XML input a second
     # time on the normal route.
@@ -745,14 +925,16 @@ def convert(
         _announce_written(output, target)
         return
 
-    model = _load_model(file, lenient=lenient)
-
-    if target == ConvertFormat.json:
-        serializer = JsonSerializer()
-        serializer.save(model, output.parent, output.name)
-    else:
-        serializer = DexpiXmlSerializer()
-        serializer.save(model, output.parent, output.stem)
+    registry = _schema_registry(profiles)
+    model = _load_model(
+        file, lenient=lenient, without_profiles=without_profiles, schema_registry=registry
+    )
+    # As convert_file writes it: without the ids the load made up, so the document is the same
+    # on every run, and the one --fast writes (#54); with --profile, DEXPI XML carries the
+    # model's profile information (ADR 0004, X1).
+    _write_validated(
+        model, file.read_bytes(), file.suffix.lower()[1:], output, target.value, registry
+    )
 
     _announce_written(output, target)
 
@@ -769,6 +951,7 @@ def svg(
         typer.Option("--pretty", help="Enable pretty mode (thinner lines, A3 scaling)."),
     ] = False,
     lenient: Lenient = False,
+    without_profiles: WithoutProfiles = False,
 ) -> None:
     """Render a DEXPI P&ID diagram to SVG.
 
@@ -777,7 +960,7 @@ def svg(
     """
     from pydexpi.exports.svg_export import DrawDiagram
 
-    model = _load_model(file, lenient=lenient)
+    model = _load_model(file, lenient=lenient, without_profiles=without_profiles)
 
     if not model.diagram:
         typer.echo("Error: model has no diagram data.", err=True)
@@ -828,6 +1011,7 @@ def export_table(
         ),
     ] = False,
     lenient: Lenient = False,
+    without_profiles: WithoutProfiles = False,
 ) -> None:
     """Export equipment, line, instrument, piping-component, or valve tables.
 
@@ -835,7 +1019,7 @@ def export_table(
     """
     from pydexpi.exports.table_export import export_tables
 
-    model = _load_model(file, lenient=lenient)
+    model = _load_model(file, lenient=lenient, without_profiles=without_profiles)
 
     if output is None:
         output = file.with_suffix("")
@@ -885,6 +1069,7 @@ def export_graph(
         ),
     ] = None,
     lenient: Lenient = False,
+    without_profiles: WithoutProfiles = False,
 ) -> None:
     """Export the plant graph at a chosen abstraction level.
 
@@ -909,7 +1094,7 @@ def export_graph(
     )
     from pydexpi.loaders.public import get_graph
 
-    model = _load_model(file, lenient=lenient)
+    model = _load_model(file, lenient=lenient, without_profiles=without_profiles)
 
     if output is None:
         output = file.with_suffix(f".{fmt.value}")
@@ -977,8 +1162,96 @@ def _describe(entry) -> str:
     return f"{entry.object_type}{tag} ({object_id})"
 
 
+_CONNECTIVITY_METHODS = {"piping-toolkit": "piping_toolkit", "query": "query"}
+_CONNECTIVITY_KEYS = ("tag", "token")
+_REPORT_KINDS = ("category", "svg")
+_REPORT_CATEGORIES = ", ".join(
+    ("Equipment", "Actuation", "Loops", "Instrumentation", "Sensors", "Piping", "Other")
+)
+
+
+def _print_connectivity(
+    old_model: "PyDexpiBaseModel",
+    new_model: "PyDexpiBaseModel",
+    *,
+    as_json: bool,
+    exit_code: bool,
+    method: str = "piping_toolkit",
+) -> None:
+    """Print the segment connectivity diff; ``--exit-code`` exits 1 when it changed."""
+    from pydexpi.diff import connectivity_diff
+
+    result = connectivity_diff(old_model, new_model, method=method)
+    if as_json:
+        _write_stdout(result.model_dump_json(indent=2) + "\n")
+    else:
+        _echo_connectivity(result)
+    if exit_code and result.has_changes:
+        raise typer.Exit(1)
+
+
+def _echo_connectivity(result: "ConnectivityDiff") -> None:  # noqa: F821
+    """Write the added, removed and rewired segment connections, in tags."""
+
+    def ends(source: str | None, target: str | None) -> str:
+        return f"{source or '(none)'} -> {target or '(none)'}"
+
+    for title, edges, mark in (
+        ("Added", result.added, "+"),
+        ("Removed", result.removed, "-"),
+    ):
+        if not edges:
+            continue
+        typer.echo(f"{title} ({len(edges)})")
+        for edge in edges:
+            typer.echo(f"  {mark} {edge.segment}: {ends(edge.source, edge.target)}")
+    if result.rewired:
+        typer.echo(f"Rewired ({len(result.rewired)})")
+        for change in result.rewired:
+            typer.echo(
+                f"  ~ {change.segment}: {ends(change.old_source, change.old_target)}"
+                f" => {ends(change.new_source, change.new_target)}"
+            )
+    typer.echo(
+        f"{len(result.added)} added, {len(result.removed)} removed, {len(result.rewired)} rewired"
+    )
+
+
+def _print_projection_diff(result: "ProjectionDiff") -> None:  # noqa: F821
+    """Print an object-level projection diff: objects by label, then connectivity lines."""
+    if result.added:
+        typer.echo(f"Added ({len(result.added)})")
+        for label in result.added:
+            typer.echo(f"  + {label}")
+    if result.removed:
+        typer.echo(f"Removed ({len(result.removed)})")
+        for label in result.removed:
+            typer.echo(f"  - {label}")
+    if result.modified:
+        typer.echo(f"Modified ({len(result.modified)})")
+        for entry in result.modified:
+            typer.echo(f"  ~ {entry.label}")
+            for change in entry.changes:
+                typer.echo(
+                    f"      {change.name}: {change.old or '(none)'} => {change.new or '(none)'}"
+                )
+            for endpoints in entry.connections_removed:
+                typer.echo(f"      connects - {endpoints}")
+            for endpoints in entry.connections_added:
+                typer.echo(f"      connects + {endpoints}")
+    if result.connectivity_removed or result.connectivity_added:
+        typer.echo("Connectivity")
+        for line in result.connectivity_removed:
+            typer.echo(f"  - {line}")
+        for line in result.connectivity_added:
+            typer.echo(f"  + {line}")
+    if not result.has_changes:
+        typer.echo("No differences.")
+
+
 @_core_app.command()
-def diff(
+@_refusing_profile_information
+def diff(  # noqa: PLR0913,PLR0917
     old: Annotated[Path, typer.Argument(help="The old model: DEXPI XML or JSON.")],
     new: Annotated[Path, typer.Argument(help="The new model: DEXPI XML or JSON.")],
     as_json: Annotated[
@@ -1013,7 +1286,69 @@ def diff(
             "to it.",
         ),
     ] = False,
+    connectivity: Annotated[
+        bool,
+        typer.Option(
+            "--connectivity",
+            help="Compare the segment connections in tags instead: added, removed and rewired "
+            "(a segment whose source or target changed).",
+        ),
+    ] = False,
+    connectivity_method: Annotated[
+        str | None,
+        typer.Option(
+            "--connectivity-method",
+            help="How connections are read with --connectivity: 'piping-toolkit' (segment chains "
+            "from piping_toolkit, the default) or 'query' (the segment's sourceItem and "
+            "targetItem). Compare both to see where they disagree.",
+        ),
+    ] = None,
+    projection: Annotated[
+        bool,
+        typer.Option(
+            "--projection",
+            help="Compare the Git projections of the two models instead (review view): objects "
+            "matched by their projection token, so an XML export's re-minted ids do not show as "
+            "added and removed. --semantic-only leaves out the drawing.",
+        ),
+    ] = False,
+    connectivity_key: Annotated[
+        str | None,
+        typer.Option(
+            "--connectivity-key",
+            help="With --projection: name connections by 'token' (the default; object tokens, so a "
+            "renamed item keeps its connections, and a rewired segment is shown under its object) "
+            "or 'tag' (a renamed item changes its connections).",
+        ),
+    ] = None,
+    report: Annotated[
+        str | None,
+        typer.Option(
+            "--report",
+            help="A report view instead of the default change list. 'category' groups changes "
+            f"by DEXPI class family ({_REPORT_CATEGORIES}) and labels each object by its tag. "
+            "Works with --projection too, grouping that diff's changes the same way.",
+        ),
+    ] = None,
+    depth: Annotated[
+        int,
+        typer.Option(
+            "--depth",
+            help="With --report category: 1 summary (counts per category), 2 objects, 3 "
+            "attribute changes in full.",
+        ),
+    ] = 2,
+    svg_output: Annotated[
+        Path | None,
+        typer.Option(
+            "--svg-output",
+            help="With --report svg: where to write the redline SVG (a directory yields a "
+            "generated name). Defaults to the old model's path with a .redline.svg suffix.",
+        ),
+    ] = None,
+    profiles: Profiles = None,
     lenient: Lenient = False,
+    without_profiles: WithoutProfiles = False,
 ) -> None:
     """Compare two model states by stable id.
 
@@ -1022,10 +1357,48 @@ def diff(
     their ids -- revisions of one model saved as JSON. Two independent exports of a
     third-party file re-mint many ids on every load, and compare as mostly added and removed.
     """
-    from pydexpi.diff import id_diff
+    from pydexpi.diff import (
+        id_diff,
+        render_category_report,
+        render_category_report_projection,
+    )
 
     if as_json and as_patch:
         raise typer.BadParameter("--json and --patch are exclusive: pick one output.")
+    if report is not None and report not in _REPORT_KINDS:
+        raise typer.BadParameter(
+            f"--report must be one of: {', '.join(_REPORT_KINDS)}. "
+            f"Category report sections: {_REPORT_CATEGORIES}."
+        )
+    if report is not None and (as_json or as_patch or connectivity):
+        raise typer.BadParameter(
+            "--report prints its own view; it cannot be combined with --json, --patch or "
+            "--connectivity."
+        )
+    if report == "svg" and not projection:
+        raise typer.BadParameter("--report svg redlines a projection diff; it needs --projection.")
+    if connectivity and (as_patch or semantic_only or order):
+        raise typer.BadParameter(
+            "--connectivity lists its own changes; it cannot be combined with --patch, "
+            "--semantic-only or --order."
+        )
+    if projection and (as_json or as_patch or connectivity or order or connectivity_method):
+        raise typer.BadParameter(
+            "--projection prints its own view; it cannot be combined with --json, --patch, "
+            "--connectivity, --connectivity-method or --order."
+        )
+    if connectivity_method is not None and connectivity_method not in _CONNECTIVITY_METHODS:
+        raise typer.BadParameter(
+            f"--connectivity-method must be one of: {', '.join(_CONNECTIVITY_METHODS)}."
+        )
+    if connectivity_method is not None and not connectivity:
+        raise typer.BadParameter("--connectivity-method needs --connectivity.")
+    if connectivity_key is not None and connectivity_key not in _CONNECTIVITY_KEYS:
+        raise typer.BadParameter(
+            f"--connectivity-key must be one of: {', '.join(_CONNECTIVITY_KEYS)}."
+        )
+    if connectivity_key is not None and not projection:
+        raise typer.BadParameter("--connectivity-key needs --projection.")
     if as_patch and (semantic_only or order):
         # A patch reproduces the whole change, so a partial view of it is refused rather than
         # the option ignored.
@@ -1044,8 +1417,65 @@ def diff(
             )
             raise typer.Exit(2)
         write_patch = writers[0]
-    old_model = _load_model(old, lenient=lenient)
-    new_model = _load_model(new, lenient=lenient)
+    registry = _schema_registry(profiles)
+    old_model = _load_model(
+        old, lenient=lenient, without_profiles=without_profiles, schema_registry=registry
+    )
+    new_model = _load_model(
+        new, lenient=lenient, without_profiles=without_profiles, schema_registry=registry
+    )
+
+    if connectivity:
+        _print_connectivity(
+            old_model,
+            new_model,
+            as_json=as_json,
+            exit_code=exit_code,
+            method=_CONNECTIVITY_METHODS[connectivity_method or "piping-toolkit"],
+        )
+        return
+
+    if projection:
+        from pydexpi.versioning import diff_projections, model_to_projection
+
+        key = connectivity_key or "token"
+        result_projection = diff_projections(
+            model_to_projection(
+                old_model,
+                include_graphics=not semantic_only,
+                connectivity_key=key,
+                connection_names=True,
+            ),
+            model_to_projection(
+                new_model,
+                include_graphics=not semantic_only,
+                connectivity_key=key,
+                connection_names=True,
+            ),
+        )
+        if report == "svg":
+            from pydexpi.exports.redline import redline_svg
+
+            result = redline_svg(
+                old_model,
+                new_model,
+                # Beside the old model, as the option's help says; never the working directory.
+                output=str(svg_output or old.with_suffix(".redline.svg")),
+            )
+            typer.echo(
+                f"Redline: {result.path} (added {result.added}, removed {result.removed}, "
+                f"modified {result.modified})"
+            )
+            if exit_code and result.has_changes:
+                raise typer.Exit(1)
+            return
+        if report is not None:
+            _write_stdout(render_category_report_projection(result_projection, depth=depth))
+        else:
+            _print_projection_diff(result_projection)
+        if exit_code and result_projection.has_changes:
+            raise typer.Exit(1)
+        return
 
     if write_patch is not None:
         write_patch(old_model, new_model, exit_code=exit_code)
@@ -1062,6 +1492,11 @@ def diff(
     if exit_code and not order and not differs:
         status = id_diff(old_model, new_model, track_order=True)
         differs = (status.semantic_only() if semantic_only else status).has_changes
+    if report is not None:
+        _write_stdout(render_category_report(result, depth=depth))
+        if exit_code and differs:
+            raise typer.Exit(1)
+        return
     if as_json:
         _write_stdout(result.model_dump_json(indent=2) + "\n")
     else:
@@ -1088,11 +1523,15 @@ def diff(
             f"{len(result.added_objects)} added, {len(result.removed_objects)} removed, "
             f"{len(result.moved_objects)} moved, {len(result.modified_objects)} modified"
         )
+        if result.connectivity is not None and result.connectivity.has_changes:
+            typer.echo("Connectivity")
+            _echo_connectivity(result.connectivity)
     if exit_code and differs:
         raise typer.Exit(1)
 
 
 @_core_app.command("git-projection")
+@_refusing_profile_information
 def git_projection(
     file: Annotated[Path, typer.Argument(help="Path to a DEXPI XML or JSON file.")],
     id_policy: Annotated[
@@ -1106,10 +1545,20 @@ def git_projection(
     no_graphics: Annotated[
         bool, typer.Option("--no-graphics", help="Leave the drawing out.")
     ] = False,
+    connection_names: Annotated[
+        bool,
+        typer.Option(
+            "--connection-names",
+            help="Append each connection's readable names, e.g. '# S1: H1007.N2 -> T4750.N1'. "
+            "A renamed item then changes its connection lines.",
+        ),
+    ] = False,
     output: Annotated[
         Path | None, typer.Option("-o", "--output", help="Write to a file instead of stdout.")
     ] = None,
+    profiles: Profiles = None,
     lenient: Lenient = False,
+    without_profiles: WithoutProfiles = False,
 ) -> None:
     """Print a stable, reviewable text projection of a model, for Git.
 
@@ -1119,10 +1568,18 @@ def git_projection(
     """
     from pydexpi.versioning import model_to_projection
 
-    loaded = _load_model(file, lenient=lenient)
+    loaded = _load_model(
+        file,
+        lenient=lenient,
+        without_profiles=without_profiles,
+        schema_registry=_schema_registry(profiles),
+    )
     try:
         text = model_to_projection(
-            loaded, id_policy=id_policy.value, include_graphics=not no_graphics
+            loaded,
+            id_policy=id_policy.value,
+            include_graphics=not no_graphics,
+            connection_names=connection_names,
         )
     except ValueError as error:
         # The model itself cannot be projected: two objects share an id, or one object is
@@ -1137,8 +1594,316 @@ def git_projection(
     typer.echo(f"Projection written: {output}")
 
 
-#: What every app gets before its plug-ins: the commands registered above, in their order.
+# ---------------------------------------------------------------------------
+# The YAML notation
+# ---------------------------------------------------------------------------
+
+#: ``pydexpi yaml``: pyDEXPI's YAML notation, which needs the ``yaml`` extra.
+_yaml_app = typer.Typer(
+    name="yaml",
+    help="Write a model in pyDEXPI's YAML notation, for editing in Git, and read it back.",
+    no_args_is_help=True,
+)
+_core_app.add_typer(_yaml_app)
+
+
+def _yaml_notation() -> ModuleType:
+    """``pydexpi.loaders.yaml_notation``, or exit 2 when PyYAML is not installed."""
+    try:
+        from pydexpi.loaders import yaml_notation
+    except ImportError as missing:
+        typer.echo(str(missing), err=True)
+        raise typer.Exit(2) from missing
+    return yaml_notation
+
+
+@_yaml_app.command("export")
+@_refusing_profile_information
+def yaml_export(
+    file: Annotated[
+        Path, typer.Argument(help="Path to a DEXPI XML, Proteus XML or DEXPI JSON file.")
+    ],
+    stem: Annotated[
+        Path,
+        typer.Argument(
+            help="Where to write, without the file ending: <stem>.dexpi.yaml and "
+            "<stem>.drawing.dexpi.yaml."
+        ),
+    ],
+    against: Annotated[
+        Path | None,
+        typer.Option(
+            "--against",
+            help="The model file, <stem>.dexpi.yaml, this document was written from, when it "
+            "comes back from a CAE tool: objects matched to it by tag keep its ids, and only "
+            "new ones get a new id. The drawing file beside it is read too.",
+        ),
+    ] = None,
+    profiles: Profiles = None,
+    lenient: Lenient = False,
+    without_profiles: WithoutProfiles = False,
+) -> None:
+    """Write a model in the YAML notation: the conceptual model and its drawing, two files.
+
+    From XML, every object the document gives no id gets one derived from where it sits, the
+    same on every export of the same document, and the YAML keeps it from then on; the name and
+    uri of the document's Model are kept for the XML written back. From JSON, every id is the
+    document's.
+
+    With --against, the document is a model come back from a CAE tool, which keeps tags but not
+    ids. Its objects are matched to the YAML's by tag and keep the YAML's ids; what is new gets
+    an id, and what the YAML has and the document lacks is reported as removed. A model that
+    went through the tool unchanged is written as the same text.
+    """
+    notation = _yaml_notation()
+    registry = _schema_registry(profiles)
+    previous = None
+    if against is not None:
+        if not against.exists():
+            raise typer.BadParameter(f"File not found: {against}")
+        try:
+            previous = notation.load_yaml_file(
+                against, strict=not lenient, schema_registry=registry
+            )
+        except notation.YamlNotationError as error:
+            typer.echo(str(error), err=True)
+            raise typer.Exit(1) from error
+    model = _load_model(
+        file, lenient=lenient, without_profiles=without_profiles, schema_registry=registry
+    )
+    metadata = None
+    if file.suffix.lower() == ".xml":
+        metadata = notation.prepare_from_xml(model, file.read_bytes())
+    if previous is not None:
+        _report_reattachment(notation.reattach_ids(model, previous.model))
+    model_file, drawing_file = notation.save_yaml(model, stem, metadata, schema_registry=registry)
+    typer.echo(f"Written: {model_file} and {drawing_file}")
+
+
+def _report_reattachment(reattachment: "IdReattachment") -> None:
+    """Say how ``yaml export --against`` matched the objects: counts, then each exception."""
+    typer.echo(
+        f"Ids: {len(reattachment.by_tag)} kept by tag, {len(reattachment.by_place)} kept by "
+        f"place, {len(reattachment.minted)} new, {len(reattachment.removed)} removed."
+    )
+
+    def described(entry: "ReattachedId") -> str:
+        tag = f" {entry.tag}" if entry.tag else ""
+        return f"{entry.class_name}{tag} [{entry.id}]"
+
+    for entry in reattachment.by_place:
+        renamed = f" (was {entry.previous_tag})" if entry.previous_tag else ""
+        typer.echo(f"  kept by place: {described(entry)}{renamed}")
+    for entry in reattachment.minted:
+        typer.echo(f"  new: {described(entry)}")
+    for entry in reattachment.removed:
+        typer.echo(f"  removed: {described(entry)}")
+
+
+@_yaml_app.command("import")
+@_refusing_profile_information
+def yaml_import(
+    file: Annotated[Path, typer.Argument(help="Path to a model file, <stem>.dexpi.yaml.")],
+    output: Annotated[
+        Path, typer.Argument(help="Path to write: a .xml (DEXPI XML) or .json file.")
+    ],
+    drawing: Annotated[
+        Path | None,
+        typer.Option(
+            "--drawing",
+            help="The drawing file. By default <stem>.drawing.dexpi.yaml beside the model "
+            "file, if it exists.",
+        ),
+    ] = None,
+    profiles: Profiles = None,
+    lenient: Lenient = False,
+) -> None:
+    """Read a model in the YAML notation and write it as DEXPI XML or JSON.
+
+    A file that is not the notation -- an attribute or a class pyDEXPI does not have, an object
+    without an id, an id given twice -- is reported with its line, and nothing is written (exit
+    1). So is a model the loader cannot build as written, unless --lenient is given.
+
+    Drawn labels are written as the drawing file has them. When one shows a value the model file
+    no longer gives, such as a renamed tag, a warning names `pydexpi yaml relabel`, which redraws
+    them in the drawing file.
+    """
+    from pydexpi.loaders.json_serializer import JsonSerializer
+    from pydexpi.loaders.xml_serializer import DexpiXmlSerializer
+
+    notation = _yaml_notation()
+    for path in (file, drawing):
+        if path is not None and not path.exists():
+            raise typer.BadParameter(f"File not found: {path}")
+    target = output.suffix.lower()
+    if target not in (".xml", ".json"):
+        raise typer.BadParameter(f"Unsupported output format '{target}'. Use .xml or .json.")
+    # The serializers write a lowercase ending; announce the file they write.
+    output = output.with_suffix(target)
+    registry = _schema_registry(profiles)
+    try:
+        loaded = notation.load_yaml_file(
+            file, drawing, strict=not lenient, schema_registry=registry
+        )
+    except notation.YamlNotationError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
+    if lenient and loaded.errors:
+        levels = Counter(str(entry.level) for entry in loaded.errors)
+        breakdown = ", ".join(f"{level}: {levels[level]}" for level in sorted(levels))
+        typer.echo(
+            f"--lenient: the loader recorded {len(loaded.errors)} issue(s) for {file.name} "
+            f"({breakdown}); pydexpi.loaders.yaml_notation.load_yaml_file returns them.",
+            err=True,
+        )
+    _warn_of_stale_labels(loaded.model, file, drawing, lenient)
+    _ensure_parent(output)
+    if target == ".json":
+        JsonSerializer().save(loaded.model, output.parent, output.name)
+    else:
+        serializer = DexpiXmlSerializer(export_metadata=loaded.metadata, schema_registry=registry)
+        serializer.save(loaded.model, output.parent, output.stem)
+    typer.echo(f"Written: {output}")
+
+
+def _relabel_command(file: Path, drawing: Path | None, lenient: bool) -> str:
+    """The ``pydexpi yaml relabel`` command for these files and options, ready to paste."""
+    words = ["pydexpi", "yaml", "relabel", str(file)]
+    if drawing is not None:
+        words += ["--drawing", str(drawing)]
+    if lenient:
+        words.append("--lenient")
+    return shlex.join(words)
+
+
+def _warn_of_stale_labels(
+    model: "EngineeringModel", file: Path, drawing: Path | None, lenient: bool
+) -> None:
+    """One warning line when a drawn label shows a value the model no longer gives."""
+    from pydexpi.toolkits.label_toolkit import LabelStatus, check_labels
+
+    statuses = Counter(check.status for check in check_labels(model))
+    stale, lossy_stale = statuses[LabelStatus.STALE], statuses[LabelStatus.LOSSY_STALE]
+    if not stale and not lossy_stale:
+        return
+    command = f"`{_relabel_command(file, drawing, lenient)}`"
+    if not lossy_stale:
+        action = f"{command} redraws them"
+    elif not stale:
+        action = f"they are lossy and must be redrawn by hand; {command} lists them"
+    else:
+        action = (
+            f"{command} redraws {stale} and lists the {lossy_stale} lossy one(s) to redraw by hand"
+        )
+    typer.echo(
+        f"Warning: {stale + lossy_stale} drawn label(s) show a value the model file no longer "
+        f"gives; {action}.",
+        err=True,
+    )
+
+
+@_yaml_app.command("relabel")
+def yaml_relabel(
+    file: Annotated[Path, typer.Argument(help="Path to a model file, <stem>.dexpi.yaml.")],
+    drawing: Annotated[
+        Path | None,
+        typer.Option(
+            "--drawing",
+            help="The drawing file. By default <stem>.drawing.dexpi.yaml beside the model file.",
+        ),
+    ] = None,
+    check: Annotated[
+        bool,
+        typer.Option(
+            "--check",
+            help="Write nothing; exit 1 if a label is stale, lossy ones included. For CI.",
+        ),
+    ] = False,
+    verbose: Annotated[
+        bool,
+        typer.Option(
+            "--verbose",
+            "-v",
+            help="Also list the labels left as drawn (lossy, not rendered) when none is stale.",
+        ),
+    ] = False,
+    lenient: Lenient = False,
+) -> None:
+    """Redraw the drawn labels a change in the model file left stale, in the drawing file.
+
+    A drawn label holds the text it was drawn with, and a template that says which attributes it
+    shows. Each label whose template now renders another text -- after a tag was renamed in the
+    model file -- is redrawn, and only its text changes in the drawing file; a drawing with no
+    stale label is not written. A label whose template could not have drawn its text (lossy: it
+    shows more than the template says) or does not render is left as drawn. A lossy label that
+    no longer shows the values its template renders is listed as lossy and stale: redraw it by
+    hand.
+
+    Prints how many labels are current, stale, lossy and not rendered, and lists each stale
+    one. The labels left as drawn are listed too when a label is stale, or with --verbose.
+
+    With --check nothing is written, and the command exits 1 if a label is stale, lossy ones
+    included.
+    """
+    notation = _yaml_notation()
+    drawing_file = drawing if drawing is not None else notation.drawing_path(file)
+    for path in (file, drawing_file):
+        if not path.exists():
+            raise typer.BadParameter(f"File not found: {path}")
+    try:
+        report = notation.relabel_file(file, drawing_file, write=not check, strict=not lenient)
+    except notation.YamlNotationError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
+
+    typer.echo(
+        f"Labels: {len(report.current)} current, {len(report.stale)} stale, "
+        f"{len(report.lossy)} lossy, {len(report.lossy_stale)} lossy and stale, "
+        f"{len(report.unrendered)} not rendered."
+    )
+
+    def place(label: "DrawnLabel") -> str:
+        return f"{drawing_file}:{label.line}: {label.id}"
+
+    verb = "stale" if check else "relabelled"
+    for label in report.stale:
+        typer.echo(f"  {verb}: {place(label)}: {label.text!r} -> {label.rendered!r}")
+    for label in report.lossy_stale:
+        typer.echo(
+            f"  lossy and stale, left as drawn: {place(label)}: {label.text!r} "
+            f"(its template now draws {label.rendered!r}; redraw it by hand)"
+        )
+    if verbose or report.stale or report.lossy_stale:
+        for label in report.lossy:
+            typer.echo(
+                f"  lossy, left as drawn: {place(label)}: {label.text!r} "
+                f"(its template draws {label.rendered!r})"
+            )
+        for label in report.unrendered:
+            typer.echo(f"  {label.status}, left as drawn: {place(label)}: {label.text!r}")
+    command = _relabel_command(file, drawing, lenient)
+    if report.lossy_stale:
+        typer.echo(
+            f"{len(report.lossy_stale)} lossy label(s) show a value the model file no longer "
+            "gives, and cannot be redrawn from their template: redraw them by hand.",
+            err=True,
+        )
+    if check:
+        if report.stale:
+            typer.echo(
+                f"{len(report.stale)} stale label(s); `{command}` redraws them.",
+                err=True,
+            )
+        if report.stale or report.lossy_stale:
+            raise typer.Exit(1)
+        return
+    typer.echo(f"Written: {drawing_file}" if report.stale else f"Unchanged: {drawing_file}")
+
+
+#: What every app gets before its plug-ins: the commands registered above, in their order, and
+#: the command groups (``yaml``).
 _CORE_COMMANDS = tuple(_core_app.registered_commands)
+_CORE_GROUPS = tuple(_core_app.registered_groups)
 
 
 def build_app() -> typer.Typer:
@@ -1149,6 +1914,7 @@ def build_app() -> typer.Typer:
     """
     built = typer.Typer(**_APP_SETTINGS)
     built.registered_commands.extend(_CORE_COMMANDS)
+    built.registered_groups.extend(_CORE_GROUPS)
     for register in discover_plugins(CLI_PLUGIN_GROUP):
         register(built)
     return built

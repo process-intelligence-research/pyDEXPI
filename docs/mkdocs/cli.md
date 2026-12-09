@@ -284,6 +284,55 @@ pydexpi diff old.json new.json                      # human-readable summary
 pydexpi diff old.json new.json --json               # the DiffResult, machine-readable
 pydexpi diff old.json new.json --semantic-only      # leave out graphics and metadata
 pydexpi diff old.json new.json --exit-code          # exit 1 if they differ, like git diff
+pydexpi diff old.json new.json --connectivity       # added, removed and rewired segment connections
+```
+
+`--connectivity` compares the piping segments by their endpoints, named in tags: a nozzle is
+`<equipment tag>.<nozzle tag>`, and an untagged endpoint is named by its stable token. A segment
+whose endpoint moved is reported as rewired. The plain diff also prints a `Connectivity` block with
+the same changes, and its `--json` carries them as the `connectivity` section (format 3). The
+`--connectivity` flag still prints the connectivity alone, as a `ConnectivityDiff`. It cannot be
+combined with `--patch`, `--order` or `--semantic-only`.
+
+`--connectivity-method` chooses how each segment's endpoints are read. `piping-toolkit` (the
+default) takes the ends of the segment's flow chain, and fails on a segment that is not one linear
+chain. `query` takes the segment's `sourceItem` and `targetItem` directly. Run both to compare them:
+
+```bash
+pydexpi diff old.xml new.xml --connectivity --connectivity-method query
+```
+
+`--projection` compares the two models' Git projections instead (see
+[versioning](versioning.md)): each object is matched by its projection token, so the re-minted ids
+of two XML exports of one file do not show as added and removed. It reports added, removed and
+modified objects (with the attribute lines that changed) and the connectivity lines that changed.
+A rewired segment is listed under its object. `--connectivity-key` chooses how connections are
+named: `token` (the default) keys them by projection token, so a rename leaves its connections
+alone (only their readable names change) and a rewired segment shows under its object, with
+endpoints named as `H1007.N2`; `tag` names endpoints by tag, so renaming an item also shows its
+connections as changed; it needs `--projection`. `--semantic-only` leaves the drawing out of the
+projection. `--projection` prints its own view, so it cannot be combined with `--json`, `--patch`,
+`--connectivity`, `--connectivity-method` or `--order`; `--exit-code` still applies.
+
+```bash
+pydexpi diff old.xml new.xml --projection
+```
+
+`--report category` prints the changes grouped by DEXPI class family (Equipment, Actuation,
+Loops, Instrumentation, Sensors, Piping, Other), labeling each object by its tag. It works on the
+plain diff and with `--projection`, and cannot be combined with `--json`, `--patch` or
+`--connectivity`. `--depth` sets how far it goes: `1` is a summary (counts per category), `2`
+lists the objects (the default), and `3` gives the attribute changes in full.
+
+```bash
+pydexpi diff old.xml new.xml --report category --depth 3
+```
+
+`--report svg` redlines a `--projection` diff into a redline SVG, written to the old model's path
+with a `.redline.svg` suffix, or to `--svg-output` (a directory yields a generated name).
+
+```bash
+pydexpi diff old.xml new.xml --projection --report svg --svg-output out/
 ```
 
 Lists DEXPI declares ordered -- z-order, a vector's values, a template's component list -- are
@@ -291,7 +340,9 @@ always compared by position; `--order` also reports reorders of a segment's flow
 `--exit-code`'s status compares every ordered list, flow order included, with or without
 `--order`, and what is printed stays the diff you asked for. Two independent exports of a
 third-party file re-mint many ids on every load, and compare as mostly added and removed.
-`--patch` hands both models to an installed patch writer, and exits 2 when none is installed.
+`--patch` hands both models to an installed patch writer, and exits 2 when none is installed. A
+patch always reproduces the whole change, so it cannot be combined with `--semantic-only` or
+`--order`.
 
 ### `pydexpi git-projection`
 
@@ -302,6 +353,7 @@ a small diff, and the same model gives the same text however it was serialized.
 pydexpi git-projection plant.xml                  # XML exports: trust only the file's own ids
 pydexpi git-projection plant.json --id-policy all # models kept as JSON with stable ids
 pydexpi git-projection plant.xml --no-graphics -o plant.projection.txt
+pydexpi git-projection plant.xml --connection-names # append readable connection names
 ```
 
 To see projections instead of raw JSON in `git diff`, register it as a textconv driver:
@@ -316,6 +368,46 @@ git config diff.dexpi.textconv "pydexpi git-projection --id-policy all"
 
 The projection is a review view only. It is not read back, and a textual diff of it is never an
 executable change: load both revisions and use `pydexpi diff`.
+
+### `pydexpi yaml export`, `pydexpi yaml import` and `pydexpi yaml relabel`
+
+Write a model in pyDEXPI's [YAML notation](yaml.md), for editing in Git, and read it back. Needs
+the `yaml` extra (`pip install pydexpi[yaml,cli]`).
+
+```bash
+pydexpi yaml export P-101.xml pid/P-101          # pid/P-101.dexpi.yaml and pid/P-101.drawing.dexpi.yaml
+pydexpi yaml import pid/P-101.dexpi.yaml P-101.xml
+pydexpi yaml import pid/P-101.dexpi.yaml P-101.json --drawing other.drawing.dexpi.yaml
+pydexpi yaml export P-101-cae.xml pid/P-101 --against pid/P-101.dexpi.yaml
+pydexpi yaml relabel pid/P-101.dexpi.yaml           # redraw labels a rename left stale
+pydexpi yaml relabel pid/P-101.dexpi.yaml --check   # CI: write nothing, exit 1 if a label is stale
+pydexpi yaml relabel pid/P-101.dexpi.yaml [--drawing PATH] [--check] [--verbose] [--lenient]
+```
+
+`export` reads DEXPI XML, Proteus XML or pyDEXPI JSON. From XML, every object the document gives
+no id gets one derived from where it sits, the same on every export of the same document, and the
+name and uri of the document's `Model` are kept for the XML written back. `import` reads the
+drawing file beside the model file when there is one, and writes DEXPI XML or JSON by the output's
+ending. A file that is not the notation -- an unknown attribute or class, an object without an id,
+an id given twice -- is reported with its file and line and exits 1, writing nothing. Both take
+`--lenient`.
+
+`export --against <model.dexpi.yaml>` is for a document come back from a CAE tool, which keeps tags
+but not ids: its objects are matched to the YAML's by tag, then by place, and keep the YAML's ids;
+only new objects get a new one. It prints what it kept by place, what is new and what was removed.
+See [Back from a CAE tool](yaml.md#back-from-a-cae-tool).
+
+`relabel <model.dexpi.yaml>` redraws, in the drawing file (`--drawing` to name another), each
+drawn label whose template now renders another text, such as after a tag was renamed in the model
+file. Only those labels' `text` changes, and a drawing with no stale label is not written. A
+label whose template could not have drawn its text (lossy) or does not render is left as drawn; a
+lossy one that no longer shows the values its template renders is listed as lossy and stale, to
+redraw by hand. It prints the counts and each stale label with its file and line, and lists the
+labels left as drawn when a label is stale, or with `--verbose`. `--check` writes nothing and
+exits 1 if a label is stale, lossy ones included. `--lenient` reads the files as `import
+--lenient` does. `import` never redraws a label; when one is stale, it prints one warning line
+naming the `relabel` command, with the `--drawing` and `--lenient` it was given, and still
+writes. See [Drawn labels after a rename](yaml.md#drawn-labels-after-a-rename).
 
 ## Error handling
 

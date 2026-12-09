@@ -1,17 +1,21 @@
 """Test the format converter"""
 
 import json
+import typing
+from datetime import datetime
 from typing import Any
 
 import pytest
 from lxml import etree
 
+from pydexpi.loaders.conversion import document_ids, made_up_ids
+from pydexpi.loaders.field_types import datetime_fields
 from pydexpi.loaders.json_serializer import (
     JsonDeserializationElement,
     JsonSerializationElement,
     JsonSerializer,
 )
-from pydexpi.loaders.public import load_xml_file
+from pydexpi.loaders.public import load_json_string, load_xml_bytes, load_xml_file
 from pydexpi.loaders.tree_ref_base.format_converter import FormatConverter
 from pydexpi.loaders.xml_serializer import (
     DexpiXmlDeserializationElement,
@@ -20,6 +24,7 @@ from pydexpi.loaders.xml_serializer import (
     DexpiXmlSerializationElement,
     DexpiXmlSerializer,
 )
+from pydexpi.pydexpi_classes import PyDexpiBaseModel, PyDexpiDataTypeBaseModel, pydexpi_classes
 from tests.conftest import REFERENCE_PIDS
 from tests.test_loaders.helpers import normalize_file
 
@@ -323,59 +328,178 @@ def test_xml_json_roundtrip(dexpi_xsd, tmp_path):
     assert converted == source
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="JSON has no date-time type, so the direct route writes the release's "
-    "ExportDateTime back to XML as <String>2026-09-30 09:00:00</String>, where the source says "
-    "<DateTime>2026-09-30T09:00:00</DateTime>. Everything else of the document round-trips.",
-)
 def test_the_direct_route_keeps_a_date_time(dexpi_xsd, tmp_path):
-    """The same round trip on the DEXPI 2.0.1 release's reference P&ID.
+    """The same round trip on the DEXPI 2.0.1 release's reference P&ID (#38).
 
     The two reference P&IDs differ in three things, and this route is blind to two of them: it
     builds no model, so a nozzle's class and a symbol's registration number are text it copies.
-    The third is the release's ``ExportDateTime``, the one ``DateTime`` value in either document.
+    The third is the release's ``ExportDateTime``, the one ``DateTime`` value in either document:
+    JSON holds it as a string, and the DEXPI XML writer reads it as the date and time its field
+    takes, as the validated route does.
     """
     converted, source = _xml_json_xml("2.0.1", dexpi_xsd, tmp_path)
 
+    assert source.count(b"<DateTime>2026-09-30T09:00:00</DateTime>") == 1
     assert converted == source
 
 
-def test_the_direct_route_loses_nothing_but_the_date_time(dexpi_xsd, tmp_path):
-    """What the xfail above stands for, exactly: one element, and no other byte."""
-    converted, source = _xml_json_xml("2.0.1", dexpi_xsd, tmp_path)
+def _export_date_time(xml: str) -> list[bytes]:
+    root = etree.fromstring(xml.encode())
+    return [
+        etree.tostring(value, with_tail=False)
+        for value in root.iterfind(".//Data[@property='ExportDateTime']/*")
+    ]
 
-    assert converted != source
-    assert source.count(b"<DateTime>2026-09-30T09:00:00</DateTime>") == 1
-    assert converted.count(b"<String>2026-09-30 09:00:00</String>") == 1
+
+@pytest.mark.parametrize(
+    ("written", "expected"),
+    [
+        # As pyDEXPI's JSON writes a date and time, `str(datetime)`.
+        ("2026-09-30 09:00:00", b"<DateTime>2026-09-30T09:00:00</DateTime>"),
+        ("2026-09-30T09:00:00", b"<DateTime>2026-09-30T09:00:00</DateTime>"),
+        ("2026-09-30T09:00:00+02:00", b"<DateTime>2026-09-30T09:00:00+02:00</DateTime>"),
+        # No date and time: kept as the text it is, where the validated route refuses it.
+        ("last Tuesday", b"<String>last Tuesday</String>"),
+    ],
+)
+def test_the_direct_route_writes_a_json_date_time_to_xml_as_one(written, expected) -> None:
+    """JSON -> DEXPI XML without a model: a ``DateTime`` attribute is written ``<DateTime>`` in
+    ``xs:dateTime`` form, where it was written ``<String>`` as JSON spells it (#38)."""
+    document = json.loads(JsonSerializer().export_to_string(load_xml_file(REFERENCE_PIDS["2.0.1"])))
+    document["data"]["exportDateTime"] = written
+    json_deser_element = JsonDeserializationElement.load_from_string(json.dumps(document))
+    to_xml = FormatConverter[DexpiXmlSerializationElement, DexpiXmlSerializationElement](
+        serialization_element_factory=_create_xml_factory("2.0.1")
+    )
+
+    converted = to_xml.convert_deser_to_ser(json_deser_element).export_to_string()
+
+    assert _export_date_time(converted) == [expected]
+
+
+def test_the_direct_route_writes_a_date_time_as_the_validated_route() -> None:
+    """The JSON the validated route writes, taken to DEXPI XML by either route (#38)."""
+    model = load_xml_file(REFERENCE_PIDS["2.0.1"])
+    json_text = JsonSerializer().export_to_string(model)
+    to_xml = FormatConverter[DexpiXmlSerializationElement, DexpiXmlSerializationElement](
+        serialization_element_factory=_create_xml_factory("2.0.1")
+    )
+
+    direct = to_xml.convert_deser_to_ser(
+        JsonDeserializationElement.load_from_string(json_text)
+    ).export_to_string()
+    validated = DexpiXmlSerializer().export_to_string(load_json_string(json_text))
+
+    assert _export_date_time(direct) == _export_date_time(validated)
+    assert _export_date_time(direct) == [b"<DateTime>2026-09-30T09:00:00</DateTime>"]
+
+
+def test_the_fields_that_hold_a_date_time_are_the_ones_a_datetime_can_sit_in() -> None:
+    """`datetime_fields` is what the DEXPI XML writer reads a date and time by. It names every field
+    a `datetime` can sit in, whatever a regeneration adds, and none a string can."""
+
+    def members(annotation) -> set:
+        arguments = typing.get_args(annotation)
+        if not arguments:
+            return {annotation}
+        return set().union(*(members(argument) for argument in arguments))
+
+    generated = [
+        cls
+        for cls in vars(pydexpi_classes).values()
+        if isinstance(cls, type) and issubclass(cls, (PyDexpiBaseModel, PyDexpiDataTypeBaseModel))
+    ]
+    found = {cls.__name__: set(datetime_fields(cls)) for cls in generated}
+    expected = {
+        cls.__name__: {
+            name
+            for name, annotation in typing.get_type_hints(cls).items()
+            if name in cls.model_fields and datetime in members(annotation)
+        }
+        for cls in generated
+    }
+
+    assert found == expected
+    assert {name: fields for name, fields in found.items() if fields} == {
+        "EngineeringModel": {"exportDateTime"}
+    }
+
+
+@pytest.mark.parametrize(
+    "written", ["2026-09-30 09:00:00", "2026-10-03T12:00:00Z", "2026-09-30", "noon"]
+)
+def test_the_direct_route_keeps_a_json_date_time_as_written_in_json(written) -> None:
+    """JSON -> JSON without a model writes a date and time as the document spells it: only the
+    DEXPI XML writer reads it as one, where XML has a type for it (#38)."""
+    document = json.loads(JsonSerializer().export_to_string(load_xml_file(REFERENCE_PIDS["2.0.1"])))
+    document["data"]["exportDateTime"] = written
+    source = json.dumps(document)
+
+    converted = (
+        FormatConverter(JsonSerializationElement)
+        .convert_deser_to_ser(JsonDeserializationElement.load_from_string(source))
+        .export_to_string()
+    )
+
+    assert json.loads(converted)["data"]["exportDateTime"] == written
     assert (
-        converted.replace(
-            b"<String>2026-09-30 09:00:00</String>", b"<DateTime>2026-09-30T09:00:00</DateTime>"
-        )
-        == source
+        JsonDeserializationElement.load_from_string(source).get_data_attributes()["exportDateTime"]
+        == written
     )
 
 
-@pytest.mark.skip(
-    reason="The two conversion routes do not agree yet. Building a pyDEXPI model mints a "
-    "fresh uuid for every object the source did not identify, so the validated route emits "
-    "1612 ids where the converter emits 298, and its output differs between runs. Whether "
-    "the routes should agree, and which one is correct, is undecided. This test "
-    "is written to pass once they are reconciled, so un-skipping it is the acceptance "
-    "criterion."
-)
-def test_validated_and_direct_conversion_agree(reference_pid_xml) -> None:
-    """Test converting via a pyDEXPI model and converting directly yield the same JSON."""
+def _validated_json(source: bytes) -> str:
+    """The validated conversion of DEXPI XML to JSON, as ``pydexpi convert`` writes it."""
+    model = load_xml_bytes(source)
+    omit_ids = made_up_ids(model, document_ids(source, xml=True))
+    return JsonSerializer(omit_ids=omit_ids).export_to_string(model)
 
-    xml_path = reference_pid_xml
 
-    # Validated route: parse into a pyDEXPI model, then serialize it back out.
-    validated = json.loads(JsonSerializer().export_to_string(load_xml_file(xml_path)))
+def _direct_json(source: bytes) -> str:
+    element = DexpiXmlDeserializationElement.load_from_string(source.decode("utf-8"))
+    return (
+        FormatConverter(JsonSerializationElement).convert_deser_to_ser(element).export_to_string()
+    )
 
-    # Direct route: translate the element tree without ever building a model.
-    with open(xml_path, encoding="utf-8") as f:
-        xml_deser_element = DexpiXmlDeserializationElement.load_from_string(f.read())
-    converter = FormatConverter(JsonSerializationElement)
-    direct = json.loads(converter.convert_deser_to_ser(xml_deser_element).export_to_string())
 
-    assert direct == validated
+@pytest.mark.parametrize("version", REFERENCE_PIDS)
+def test_validated_and_direct_conversion_agree(version) -> None:
+    """Converting through a model and converting directly write the same JSON (#54): the ids
+    the load made up are left out, as the source has those objects."""
+    source = REFERENCE_PIDS[version].read_bytes()
+
+    assert json.loads(_validated_json(source)) == json.loads(_direct_json(source))
+
+
+def test_the_validated_conversion_is_the_same_on_every_run(reference_pid_xml) -> None:
+    source = reference_pid_xml.read_bytes()
+
+    assert _validated_json(source) == _validated_json(source)
+
+
+@pytest.mark.parametrize("version", REFERENCE_PIDS)
+def test_the_validated_conversion_to_xml_agrees_with_the_direct_one(
+    version, dexpi_xsd, tmp_path
+) -> None:
+    """JSON to DEXPI XML too, up to the order of a model's ``Components`` elements, which the
+    validated route writes in the order of its class's fields (#54); the 2.0.1 release's
+    ``ExportDateTime`` included (#38)."""
+    source = _direct_json(REFERENCE_PIDS[version].read_bytes())
+    model = load_json_string(source)
+    validated = DexpiXmlSerializer(
+        omit_ids=made_up_ids(model, document_ids(source.encode(), xml=False))
+    ).export_to_string(model)
+    element = JsonDeserializationElement.load_from_string(source)
+    direct = (
+        FormatConverter(lambda: DexpiXmlSerializationElement(metadata=DexpiXmlModelMetadata()))
+        .convert_deser_to_ser(element)
+        .export_to_string()
+    )
+
+    written = []
+    for name, text in (("validated", validated), ("direct", direct)):
+        path = tmp_path / f"{name}.xml"
+        path.write_text(text, encoding="utf-8")
+        DexpiXmlSerializer.validate_xml_schema(path, dexpi_xsd)
+        written.append(etree.tostring(normalize_file(path)))
+    assert written[0] == written[1]

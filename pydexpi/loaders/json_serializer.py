@@ -7,20 +7,39 @@ from __future__ import annotations
 
 import json
 import math
-import typing
+from collections.abc import Callable, Collection
 from datetime import datetime
 from enum import StrEnum
-from functools import cache
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import pydexpi.toolkits.base_model_utils as bmt
 from pydexpi import pydexpi_classes
+from pydexpi.attribution import stamp_exported_model
 from pydexpi.loaders.compat.dexpi_2_0_to_2_0_1 import JSON_VERSION_KEY, upgrade_json_document
+from pydexpi.loaders.conversion import KEEPS_ITS_IDS
 from pydexpi.loaders.error_registry import ErrorLevels, ErrorRegistry, SourceLocation
+from pydexpi.loaders.field_types import number_fields
 from pydexpi.loaders.source_location import describe_json_value, join_json_pointer
-from pydexpi.loaders.tree_ref_base.exporter import SerializerDataFieldType
+from pydexpi.loaders.tree_ref_base.exporter import (
+    SerializerDataFieldType,
+    TreeReferenceExporter,
+    _canonical_sort_key,
+)
 from pydexpi.loaders.tree_ref_base.loader import DeserializerDataFieldType, UnreadStructure
 from pydexpi.loaders.tree_ref_base.utility_base import AbstractTreeReferenceSerializer
+from pydexpi.profiles.classes import fields_class
+from pydexpi.profiles.documents import (
+    EXTENSIONS_KEY,
+    PROFILES_KEY,
+    holds_profile_spellings,
+    read_extensions,
+    set_extensions,
+    write_profile_information,
+)
+from pydexpi.profiles.errors import ProfileError
+from pydexpi.profiles.guard import profile_information, refuse_broken_graph
+from pydexpi.profiles.identity import QualifiedName
+from pydexpi.profiles.value_types import BuiltinType, ProfileDatum, ProfileLiteral, UnionValue
 from pydexpi.pydexpi_classes import (
     PyDexpiBaseModel,
     PyDexpiDataTypeBaseModel,
@@ -29,6 +48,25 @@ from pydexpi.pydexpi_classes._spec_info import DEXPI_SPEC_VERSION
 from pydexpi.toolkits.base_model_utils import (
     get_data_attributes,
 )
+
+if TYPE_CHECKING:
+    from pydexpi.profiles.registry import SchemaRegistry
+    from pydexpi.profiles.schema import ExtensionProperty
+    from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel
+
+
+#: The key of a tagged date and time in an extension block (S4): ``{"__datetime__": <ISO 8601>}``.
+DATETIME_KEY = "__datetime__"
+
+
+def _only_datetime(value_type: Any) -> bool:
+    """Whether a value of an extension property of *value_type* may be a date and time, and no
+    member takes a text: an untagged string is then a date and time."""
+    members = value_type.members if isinstance(value_type, UnionValue) else (value_type,)
+    return BuiltinType("DateTime") in members and not (
+        {BuiltinType("String"), BuiltinType("AnyURI")} & set(members)
+    )
+
 
 #: How JSON may spell a number that is not finite, for `JsonSerializer`'s ``non_finite``.
 NonFiniteSpelling = Literal["constants", "strings"]
@@ -75,48 +113,6 @@ def non_finite_token(value: float) -> str:
     return "Infinity" if value > 0 else "-Infinity"
 
 
-def _annotation_members(annotation: Any) -> set[Any]:
-    """The types an annotation admits, at any depth of its unions and lists."""
-    arguments = typing.get_args(annotation)
-    if not arguments:
-        return {annotation}
-    return set().union(*(_annotation_members(argument) for argument in arguments))
-
-
-@cache
-def number_fields(dexpi_class: type) -> frozenset[str]:
-    """The fields of a generated class that hold a float and never a string.
-
-    A number that is not finite is a string in a JSON document (`non_finite_token`), and what
-    says that the string is that number is the field it sits in: ``"NaN"`` is a NaN in
-    ``PhysicalQuantity.value`` and three letters in ``Tank.tagName``. No generated class has a
-    field that takes both, which ``tests/test_loaders/test_value_codec.py`` holds a
-    regeneration to; one that did, or an untyped one, is not listed here, and its string is
-    left for validation to read.
-
-    Parameters
-    ----------
-    dexpi_class : type
-        A generated class or data type.
-
-    Returns
-    -------
-    frozenset[str]
-        The names of its fields whose annotation admits a ``float``, alone or in a list or a
-        union, and admits neither ``str`` nor ``Any``.
-    """
-    try:
-        hints = typing.get_type_hints(dexpi_class)
-    except (NameError, TypeError):
-        return frozenset()
-    found = set()
-    for name in getattr(dexpi_class, "model_fields", {}):
-        members = _annotation_members(hints.get(name))
-        if float in members and str not in members and Any not in members:
-            found.add(name)
-    return frozenset(found)
-
-
 def _as_written(part: Any) -> str:
     """A part of a decoded document as JSON text, for the entry that reports it.
 
@@ -144,7 +140,12 @@ class JsonDeserializationElement:
     reports that, at the cost of every data attribute of the object.
     """
 
-    def __init__(self, data: dict[str, Any], pointer: str = "") -> None:
+    def __init__(
+        self,
+        data: dict[str, Any],
+        pointer: str = "",
+        schema_registry: SchemaRegistry | None = None,
+    ) -> None:
         """Initialize a new JsonDeserializationElement with the given data dictionary.
 
         Parameters
@@ -155,9 +156,14 @@ class JsonDeserializationElement:
         pointer : str, optional
             JSON Pointer (RFC 6901) locating this element within the document it came from. The
             empty string denotes the root of the document, by default ""
+        schema_registry : SchemaRegistry | None, optional
+            The `pydexpi.profiles.SchemaRegistry` the ``uri`` of an object is resolved through,
+            so that a class of a loaded profile is found by its qualified name. The elements of
+            what this one composes inherit it. None, the default, knows the standard classes.
         """
         self.data = data
         self.pointer = pointer
+        self.schema_registry = schema_registry
 
     def _block(self, name: str) -> dict[str, Any]:
         """One of the object's blocks when it is a JSON object, else an empty one."""
@@ -169,6 +175,8 @@ class JsonDeserializationElement:
         uri = self.data.get("uri") if isinstance(self.data, dict) else None
         if not isinstance(uri, str):
             return None
+        if self.schema_registry is not None:
+            return self.schema_registry._resolve_class(uri)
         try:
             return bmt.get_dexpi_class_from_uri(uri)
         except AttributeError:
@@ -204,7 +212,11 @@ class JsonDeserializationElement:
             no ``uri``, or one that is no pyDEXPI class URI. `get_class_problem` says which.
         """
         dexpi_type = self._dexpi_type()
-        return dexpi_type.__name__ if dexpi_type is not None else ""
+        if dexpi_type is None:
+            return ""
+        if self.schema_registry is not None:
+            return self.schema_registry._class_token(dexpi_type)
+        return dexpi_type.__name__
 
     def get_class_problem(self) -> str | None:
         """Return why this element names no pyDEXPI class, or None when it names one.
@@ -221,6 +233,13 @@ class JsonDeserializationElement:
         if "uri" not in self.data:
             return f'it has no "uri", where {expected}'
         uri = self.data["uri"]
+        if isinstance(uri, str) and "#" in uri:
+            return (
+                f'its "uri" is {json.dumps(uri, ensure_ascii=False)}, which is not the URI of a '
+                f"pyDEXPI class, nor the qualified name of a class of a profile the document "
+                f'names in its "{PROFILES_KEY}" and the schema registry holds; a profile is '
+                f"loaded explicitly, never fetched"
+            )
         if isinstance(uri, str):
             return (
                 f'its "uri" is {json.dumps(uri, ensure_ascii=False)}, which is not the URI of a '
@@ -258,6 +277,15 @@ class JsonDeserializationElement:
                         name,
                     )
                 )
+        if EXTENSIONS_KEY in data and self.schema_registry is None:
+            unread.append(
+                self._unread(
+                    f'has an "{EXTENSIONS_KEY}" block, and the document names no profile the '
+                    f'schema registry holds in its "{PROFILES_KEY}"',
+                    data[EXTENSIONS_KEY],
+                    EXTENSIONS_KEY,
+                )
+            )
         # This runs for every object of every document, nearly always to find nothing, so
         # the loops below test and move on; a message is only put together for a part found.
         for name, expected_type, expected in _BLOCK_VALUES:
@@ -318,13 +346,49 @@ class JsonDeserializationElement:
                 comp_attributes[attr_name] = None
             elif isinstance(attr_val, list):
                 comp_attributes[attr_name] = [
-                    JsonDeserializationElement(item, join_json_pointer(attr_pointer, index))
+                    JsonDeserializationElement(
+                        item, join_json_pointer(attr_pointer, index), self.schema_registry
+                    )
                     for index, item in enumerate(attr_val)
                     if isinstance(item, dict)
                 ]
             elif isinstance(attr_val, dict):
-                comp_attributes[attr_name] = JsonDeserializationElement(attr_val, attr_pointer)
+                comp_attributes[attr_name] = JsonDeserializationElement(
+                    attr_val, attr_pointer, self.schema_registry
+                )
         return comp_attributes
+
+    def get_extension_compositions(
+        self,
+    ) -> dict[str, JsonDeserializationElement | list[JsonDeserializationElement]]:
+        """The objects the extension compositions of this object hold, keyed as its
+        ``"extensions"`` block keys them (stage 4, S2): built with the rest of the document, in
+        its one id space. Only with a schema registry, and only for a name it reads as a
+        composition property of the object's class; everything else in the block is read after
+        the load, and reported there."""
+        dexpi_type = self._dexpi_type() if self.schema_registry is not None else None
+        found: dict[str, JsonDeserializationElement | list[JsonDeserializationElement]] = {}
+        if dexpi_type is None:
+            return found
+        for name, value in self._block(EXTENSIONS_KEY).items():
+            try:
+                prop = self.schema_registry.property(name, dexpi_type)  # type: ignore[union-attr]
+            except ProfileError:
+                continue
+            if prop.category != "composition":
+                continue
+            pointer = join_json_pointer(self.pointer, EXTENSIONS_KEY, name)
+            if isinstance(value, list):
+                found[name] = [
+                    JsonDeserializationElement(
+                        item, join_json_pointer(pointer, index), self.schema_registry
+                    )
+                    for index, item in enumerate(value)
+                    if isinstance(item, dict)
+                ]
+            elif isinstance(value, dict):
+                found[name] = JsonDeserializationElement(value, pointer, self.schema_registry)
+        return found
 
     def get_reference_attributes(self) -> dict[str, str | list[str] | None]:
         """Return all reference attributes keyed by pyDEXPI field name.
@@ -388,7 +452,7 @@ class JsonDeserializationElement:
         if isinstance(raw_data_attribute, dict) and "uri" in raw_data_attribute:
             # This is PyDexpiDataTypeBaseModel or Undefined, return as a deserialization element
             # for compositional pass
-            return JsonDeserializationElement(raw_data_attribute, pointer)
+            return JsonDeserializationElement(raw_data_attribute, pointer, self.schema_registry)
         elif isinstance(raw_data_attribute, dict) and "__enum__" in raw_data_attribute:
             # This is an enum, decode it back to the enum value
             enum_class_name = raw_data_attribute["__enum__"]
@@ -409,7 +473,10 @@ class JsonDeserializationElement:
     def _holds_numbers(self, attribute_name: str | None) -> bool:
         """Whether *attribute_name* of this element's class holds a float and never a string."""
         dexpi_type = self._dexpi_type()
-        return dexpi_type is not None and attribute_name in number_fields(dexpi_type)
+        if dexpi_type is None:
+            return False
+        # A profile class has its supertype's fields; the cache must not keep it alive.
+        return attribute_name in number_fields(fields_class(dexpi_type))
 
     @classmethod
     def load_from_string(cls, data: str) -> JsonDeserializationElement:
@@ -638,6 +705,8 @@ class JsonSerializer(
         strict: bool = True,
         declare_version: bool = True,
         non_finite: NonFiniteSpelling = "strings",
+        schema_registry: SchemaRegistry | None = None,
+        omit_ids: Collection[str] = (),
     ) -> None:
         """Initialize a new JSON serializer.
 
@@ -670,15 +739,44 @@ class JsonSerializer(
             any `JsonSerializer`, because the field it is read into is a number: no generated
             class has a field that takes both a string and a float. `pydexpi.hashing` keeps
             its own serializers on "constants", so no digest depends on this default.
+        schema_registry : SchemaRegistry | None, optional
+            The `pydexpi.profiles.SchemaRegistry` a load reads DEXPI profiles through (ADR 0004).
+            A document names the profiles it uses in its root's ``"profiles"``; each must be
+            loaded into the registry, and the document is read with, bound to and checked against
+            those (`pydexpi.profiles.documents`). A document naming none is read as standard
+            DEXPI, as is every document without a registry. Writing does not need it: the JSON
+            model spells profile information by qualified names.
+        omit_ids : Collection[str], optional
+            Ids not written: an object with one of them is written without an id, as a document
+            that gives it none has it. A conversion through a model leaves out the ids its load
+            made up (`pydexpi.loaders.conversion.made_up_ids`), so that it writes the document
+            the direct conversion writes, the same on every run (#54). It excludes
+            ``id_canonicalization``, and a model with DEXPI profile information is written with
+            all its ids. Default is none: every id is written.
 
         Raises
         ------
         ValueError
-            If `non_finite` is neither "constants" nor "strings".
+            If `non_finite` is neither "constants" nor "strings", or *omit_ids* is given with
+            *id_canonicalization*.
         """
         if non_finite not in ("constants", "strings"):
             raise ValueError(f'non_finite must be "constants" or "strings", got {non_finite!r}.')
-        super().__init__(id_canonicalization=id_canonicalization, strict=strict)
+        super().__init__(
+            id_canonicalization=id_canonicalization,
+            strict=strict,
+            schema_registry=schema_registry,
+            omit_ids=omit_ids,
+        )
+        self.schema_registry = schema_registry
+        # Writes the standard fields; `write_profile_information` adds the rest. The public
+        # `serializer`, used on its own, still refuses profile information (R5).
+        self._writer: TreeReferenceExporter[JsonSerializationElement] = TreeReferenceExporter(
+            id_canonicalization,
+            self.serializer_element_factory,
+            standard_fields_only=True,
+            omit_ids=omit_ids,
+        )
         self.indent = indent
         self.explicit = explicit
         self.declare_version = declare_version
@@ -736,6 +834,148 @@ class JsonSerializer(
         )
         return element if converted else None
 
+    def _load_document(self, element: JsonDeserializationElement) -> EngineeringModel | None:
+        """Build a document's model, with the profiles it names; see `_load`."""
+        return self._load(element, self.prepare_document)  # type: ignore[return-value]
+
+    def _load(
+        self,
+        element: JsonDeserializationElement,
+        prepare: Callable[[Any, ErrorRegistry], Any] | None = None,
+    ) -> PyDexpiBaseModel | None:
+        """Build a model with the profiles its document names (ADR 0004, R8).
+
+        A document that names profiles is refused unless the schema registry holds each. Its
+        classes are then resolved through those profiles only, its extension values set through
+        them, and the model bound to and checked against them: each value or constraint that
+        does not fit is an ERROR, and a strict load with any returns None. A document naming
+        none (no ``"profiles"``, or an empty list) is standard DEXPI: a strict load of one that
+        writes extension values or classes of a profile all the same returns None too.
+        """
+        named = element.data.get(PROFILES_KEY) if isinstance(element.data, dict) else None
+        registry = None
+        if named:
+            try:
+                registry = self._document_registry(named)
+            except (ProfileError, TypeError) as error:
+                self.loader.reset()
+                self.loader.error_registry.register_error(
+                    message=f'Not loaded: its "{PROFILES_KEY}": {error}',
+                    level=ErrorLevels.CRITICAL,
+                    xpath=f"/{PROFILES_KEY}",
+                )
+                return None
+        # The one route of the registry to the loader and the root element; what the root
+        # composes inherits it.
+        element.schema_registry = self.loader.schema_registry = registry
+        root = self.loader.load(element, prepare=prepare)
+        if root is None or not isinstance(root, PyDexpiBaseModel):
+            return root
+        if registry is None:
+            # The loader reported each extension block and profile class as an ERROR; a strict
+            # load does not return the model without them.
+            if (
+                self.loader.strict
+                and self.loader.error_registry.get_errors()
+                and holds_profile_spellings(element.data)
+            ):
+                self.loader.error_registry.register_error(
+                    message=(
+                        f"Not loaded: the document writes extension values or classes of DEXPI "
+                        f'profiles, and names no profile in its "{PROFILES_KEY}" to read them '
+                        f"with."
+                    ),
+                    level=ErrorLevels.CRITICAL,
+                )
+                return None
+            return root
+
+        def report(object_id: str, pointer: str, message: str) -> None:
+            self.loader.error_registry.register_error(
+                message=f"Object {object_id}: {message}",
+                level=ErrorLevels.ERROR,
+                object_id=object_id,
+                xpath=pointer,
+            )
+
+        loaded = self.loader.loaded_element  # the element built, after any preparation
+        failed = set_extensions(
+            registry,
+            self.loader.object_registry,
+            read_extensions(loaded.data if loaded is not None else element.data),
+            self._extension_value,
+            report,
+            self.loader.extension_compositions,
+            self.loader.built_from,
+        )
+        return self.loader._checked_against_profiles(root, failed)
+
+    @staticmethod
+    def _extension_value(value: Any, prop: ExtensionProperty) -> Any:
+        """A value of the extension property *prop* as the JSON model writes it, read as the
+        loader reads a data value: a data type by a load of its own, an enum member by
+        `JsonDeserializationElement`, a date and time from its text. ValueError where it is none.
+        """
+        if isinstance(value, list):
+            return [JsonSerializer._extension_value(item, prop) for item in value]
+        if isinstance(value, dict) and "uri" in value:
+            reader = JsonSerializer()
+            decoded = reader.dict_to_model(value)
+            if decoded is None:
+                problems = [
+                    e.message
+                    for e in reader.get_loading_errors()
+                    if e.level in (ErrorLevels.ERROR, ErrorLevels.CRITICAL)
+                ]
+                raise ValueError(f"{prop.spelling}: no value can be read: {problems[0]}")
+            return decoded
+        if isinstance(value, dict) and "#" in str(value.get("__enum__", "")):
+            if not isinstance(value.get("name"), str) or set(value) != {"__enum__", "name"}:
+                raise ValueError(f"{prop.spelling}: {value!r} is no literal of an enumeration.")
+            try:
+                return ProfileLiteral(QualifiedName.parse(f"{value['__enum__']}.{value['name']}"))
+            except ValueError:
+                raise ValueError(
+                    f"{prop.spelling}: {value!r} is no literal of an enumeration."
+                ) from None
+        if isinstance(value, datetime):  # as the YAML notation reads a tagged timestamp
+            return value
+        if isinstance(value, dict) and set(value) == {DATETIME_KEY}:
+            try:
+                return datetime.fromisoformat(value[DATETIME_KEY])
+            except (TypeError, ValueError):
+                raise ValueError(
+                    f"{prop.spelling}: {value[DATETIME_KEY]!r} is no ISO 8601 date and time."
+                ) from None
+        if isinstance(value, dict) and "__enum__" in value:
+            try:
+                return JsonDeserializationElement(value)._unpack_data_attribute(value)
+            except (AttributeError, KeyError, TypeError):
+                raise ValueError(
+                    f"{prop.spelling}: {value!r} is no member of a DEXPI enumeration."
+                ) from None
+        if isinstance(value, str) and _only_datetime(prop.value_type):
+            # As stage 3 wrote one, untagged: unambiguous where no text is admitted.
+            try:
+                return datetime.fromisoformat(value)
+            except ValueError:
+                raise ValueError(
+                    f"{prop.spelling}: {value!r} is no ISO 8601 date and time."
+                ) from None
+        return value
+
+    def _document_registry(self, named: Any) -> SchemaRegistry:
+        """The registry of a document naming the profiles *named*, under this one's prefixes."""
+        if not isinstance(named, list) or not all(isinstance(uri, str) for uri in named):
+            raise TypeError("a list of the versioned URIs of profiles is expected.")
+        if self.schema_registry is None:
+            raise ProfileError(
+                f"the document names the profiles {', '.join(named)}, and no schema registry "
+                f"is given to read them with (schema_registry=); nothing is fetched."
+            )
+        prefixes = {uri: prefix for prefix, uri in self.schema_registry.prefixes.items()}
+        return self.schema_registry._for_document({uri: prefixes.get(uri, "") for uri in named})
+
     def serializer_element_factory(self) -> JsonSerializationElement:
         """Create and return a new JSON serialization element.
 
@@ -767,9 +1007,62 @@ class JsonSerializer(
         -------
         dict
             A dictionary representation of the model suitable for JSON serialization.
+
+        Profile information is written as `pydexpi.profiles.documents` describes.
         """
-        element = self.serializer.serialize(model)
-        return element.get_dict()
+        return self._write(model).get_dict()
+
+    def _write(self, model: Any) -> JsonSerializationElement:
+        """The element of *model*, its profile information included.
+
+        The one route of every JSON entry point -- the documents, `model_to_dict`, so the
+        canonical hashes, `model_digest` and value records -- and checked first, alike for all
+        (R3): an object graph broken where extension properties are involved is refused with a
+        `ProfileError` (`refuse_broken_graph`), since no document of it reads back. An extension
+        reference out of what is written counts only for a whole `EngineeringModel`; a part of a
+        model refers to the rest of it, as its standard references do."""
+        refuse_broken_graph("The JSON writer", model)
+        if self._writer.omit_ids and profile_information(model):
+            # Extension values are written by the ids of their objects.
+            raise ValueError(KEEPS_ITS_IDS)
+        element = self._writer.serialize(model)
+        element.data_dict = write_profile_information(
+            element.data_dict,
+            model,
+            self._value,
+            self._composed_order,
+            lambda composed: self._writer.serialize(composed).data_dict,
+        )
+        return element
+
+    def _composed_order(self, owner: Any, attribute: str, items: list[Any]) -> list[Any]:
+        """A list in the order the exporter writes it: objects sorted by id and data values by
+        their canonical key in the canonical form, unless the list is ordered; *attribute* a
+        field name or an extension property's qualified name."""
+        if not self._writer._sorts(owner, attribute):
+            return items
+        if any(isinstance(item, ProfileDatum) for item in items):
+            # A reference to reference data (X8): objects by id, data by qualified name.
+            return sorted(items, key=lambda item: str(getattr(item, "identity", None) or item.id))
+        objects = all(isinstance(item, PyDexpiBaseModel) for item in items)
+        return sorted(items, key=self._writer._get_id if objects else _canonical_sort_key)
+
+    def _value(self, value: Any, text: bool = False) -> Any:
+        """An extension data value as the JSON model writes it: as a data value, except that a
+        literal of a profile's enumeration is tagged like an enumeration member, by its
+        enumeration's qualified name, and a date and time of a property that takes a *text*
+        too is tagged, so that it reads back as what it was (S3, S4)."""
+        if isinstance(value, ProfileLiteral):
+            return {"__enum__": str(value.enumeration), "name": value.name}
+        if isinstance(value, datetime) and text:
+            return {DATETIME_KEY: str(value)}
+        element = self.serializer_element_factory()
+        return element.package_data_attribute(self._writer._serialize_data_attribute(value))
+
+    def export_to_string(self, model: PyDexpiBaseModel) -> str:
+        """Write a model as a JSON document, its profile information included; see the base
+        class and `pydexpi.profiles.documents`; checked first as `_write` says."""
+        return self._write(stamp_exported_model(model)).export_to_string()
 
     def dict_to_model(self, data_dict: dict[str, Any]) -> PyDexpiBaseModel | None:
         """Convert a dictionary representation of a DEXPI model back to a PyDexpiBaseModel instance.
@@ -787,4 +1080,4 @@ class JsonSerializer(
             construction.
         """
         element = self.get_loader_element_type().load_from_dict(data_dict)
-        return self.loader.load(element)
+        return self._load(element)

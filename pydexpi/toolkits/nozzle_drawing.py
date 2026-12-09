@@ -191,7 +191,7 @@ def read_stub(model, nozzle) -> NozzleStub | None:
     -------
     NozzleStub or None
         The stub, or None when the nozzle is not drawn, is drawn bare or by several symbols,
-        or holds a number that is not finite.
+        is drawn by a symbol whose shape did not load, or holds a number that is not finite.
     """
     group = get_representation_group_of_object(model, nozzle)
     if group is None:
@@ -201,8 +201,14 @@ def read_stub(model, nozzle) -> NozzleStub | None:
         return None
     usage = usages[0]
     origin = usage.position
-    if origin is None or not all(
-        finite(value) for value in (origin.x, origin.y, usage.rotation, usage.scaleX, usage.scaleY)
+    # A shape that did not load (#64) gives the stub nothing to draw.
+    if (
+        usage.shape is None
+        or origin is None
+        or not all(
+            finite(value)
+            for value in (origin.x, origin.y, usage.rotation, usage.scaleX, usage.scaleY)
+        )
     ):
         return None
     position = _node_position(group, nozzle)

@@ -1,4 +1,4 @@
-# pydexpi-projection 2
+# pydexpi-projection 4
 
 ## (document)
 
@@ -35,3 +35,5 @@ Nozzle@4ee07a0fc5c5  N-1
   subTagName = "N-1"
 
 PipingNode@1218361c56b9
+
+## connectivity

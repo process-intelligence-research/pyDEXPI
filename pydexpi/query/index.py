@@ -30,7 +30,9 @@ class ModelIndex:
     Parameters
     ----------
     model : EngineeringModel
-        The engineering model to index.
+        The engineering model to index. An object composed through an extension property of a
+        DEXPI profile is indexed too (ADR 0004, stage 4): found by id, tag and type, with the
+        object composing it as its parent.
     """
 
     def __init__(self, model: EngineeringModel) -> None:
@@ -140,7 +142,9 @@ class ModelIndex:
         """Map each composed object (by identity) to the object composing it."""
         parents: dict[int, PyDexpiBaseModel] = {}
         for instance in self.all_instances:
-            for value in bmu.get_composition_attributes(instance).values():
+            values = [*bmu.get_composition_attributes(instance, standard_fields_only=True).values()]
+            values += bmu.extension_attributes(instance, "composition").values()
+            for value in values:
                 children = value if isinstance(value, list) else [value]
                 for child in children:
                     if isinstance(child, PyDexpiBaseModel):

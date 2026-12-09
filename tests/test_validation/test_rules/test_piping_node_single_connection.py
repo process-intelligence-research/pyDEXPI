@@ -117,3 +117,27 @@ def test_a_node_is_keyed_by_identity(loaded_example_dexpi):
     other.targetNode = twin
 
     assert RULE.validate(loaded_example_dexpi) == []
+
+
+def test_two_connections_reading_alike_are_told_apart():
+    """Two untagged pipes on one node read alike; each is named with its id (#66)."""
+    node = piping.PipingNode()
+    valve = piping.BallValve(nodes=[node])
+    leaving = piping.DirectPipingConnection(sourceItem=valve, sourceNode=node)
+    entering = piping.DirectPipingConnection(targetItem=valve, targetNode=node)
+    system = piping.PipingNetworkSystem(
+        segments=[
+            piping.PipingNetworkSegment(items=[valve], connections=[leaving]),
+            piping.PipingNetworkSegment(connections=[entering]),
+        ]
+    )
+    from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel, PlantModel
+
+    model = EngineeringModel(conceptualModel=PlantModel(pipingNetworkSystems=[system]))
+
+    (issue,) = RULE.validate(model)
+
+    assert (
+        f"(Direct Piping Connection {leaving.id} sourceNode, "
+        f"Direct Piping Connection {entering.id} targetNode)"
+    ) in issue.long_description

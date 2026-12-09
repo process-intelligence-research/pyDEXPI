@@ -206,3 +206,19 @@ def test_the_corpus_is_clean():
 
     assert sum(members.values()) == 39, members
     assert members["data/reference_pid"] == members["dexpi_2_0_1/reference_pid"] == 4
+
+
+def test_two_loops_reading_alike_are_told_apart():
+    """Two unnumbered loops holding one instrument read alike; each is named with its id
+    (#66)."""
+    instrument = ProcessInstrumentationFunction()
+    first = InstrumentationLoopFunction(processInstrumentationFunctions=[instrument])
+    second = InstrumentationLoopFunction(processInstrumentationFunctions=[instrument])
+    plant = PlantModel(instrumentationLoopFunctions=[first, second])
+
+    (issue,) = RULE.validate(plant)
+
+    assert (
+        f"once by Instrumentation Loop Function {first.id}, "
+        f"once by Instrumentation Loop Function {second.id}."
+    ) in issue.long_description

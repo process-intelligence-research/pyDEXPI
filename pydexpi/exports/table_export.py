@@ -22,6 +22,7 @@ from pydexpi.exports.table_locale import (
     translate_label,
     unit_symbol,
 )
+from pydexpi.profiles.guard import refuse_profile_information
 from pydexpi.pydexpi_classes import EngineeringModel, MultiLanguageString, PyDexpiBaseModel
 from pydexpi.pydexpi_classes.core import physicalQuantities
 from pydexpi.pydexpi_classes.plant import instrumentation, piping, processEquipment
@@ -331,6 +332,7 @@ def make_equipment_list(model: EngineeringModel, *, language: str = "en") -> pd.
         A table where each row represents a tagged plant item and columns include
         identifiers, data attributes, and flattened sub-equipment attributes.
     """
+    refuse_profile_information("The table export", model)
     language = normalize_language(language)
     table = []
     identity = IdentityContext(model)
@@ -380,6 +382,7 @@ def make_line_list(model: EngineeringModel, *, language: str = "en") -> pd.DataF
         of its parent system and its data attributes (with system-level
         attributes propagated to segments where applicable).
     """
+    refuse_profile_information("The table export", model)
     language = normalize_language(language)
     table = []
     identity = IdentityContext(model)
@@ -441,6 +444,7 @@ def make_instrument_list(model: EngineeringModel, *, language: str = "en") -> pd
         A table with one row per instrumentation function including Tag, operated
         valve (if any), sensing location, and other data attributes.
     """
+    refuse_profile_information("The table export", model)
     language = normalize_language(language)
     table = []
     identity = IdentityContext(model)
@@ -522,6 +526,7 @@ def make_piping_component_list(
         A table with one row per piping component including its class name and data
         attributes.
     """
+    refuse_profile_information("The table export", model)
     language = normalize_language(language)
     table = []
     identity = IdentityContext(model)
@@ -567,6 +572,7 @@ def make_valve_list(model: EngineeringModel, *, language: str = "en") -> pd.Data
         A table with one row per valve including tag, valve type, nominal
         diameter (read from the valve's piping nodes), and data attributes.
     """
+    refuse_profile_information("The table export", model)
     # TODO Valve tag: DEXPI has no dedicated valve tag; use the component identifiers for now.
     language = normalize_language(language)
     table = []

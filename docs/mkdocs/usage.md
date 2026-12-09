@@ -171,6 +171,24 @@ my_serializer.save(dummy_dexpi_model, "dummy_path", "dummy_filename")
 dummy_dexpi_model = my_serializer.load("dummy_path", "dummy_filename")
 ```
 
+### Converting a File
+
+`convert_file` converts a DEXPI XML, Proteus XML or DEXPI JSON file to DEXPI XML or JSON, telling each file's format by its extension. `pydexpi convert` shares its conversion. By default the file is read into a pyDEXPI model, which validates it, and written from it; `fast=True` translates it directly, without a model (see below):
+
+```python
+from pydexpi import convert_file
+
+report = convert_file("data/reference_pid.xml", "model.json")
+report.route   # "validated"
+report.errors  # what the load recorded, as load_xml_with_report returns it
+
+report = convert_file("model.json", "model.xml", fast=True)
+report.route     # "direct", or "validated" where the direct route cannot convert the file
+report.fallback  # why: "schema registry", "proteus", "profile spellings", "dexpi 2.0" or "unreadable"
+```
+
+`strict=False` and `schema_registry=` apply to the validated route as they do to the loaders. A DEXPI XML document that spells names of a profile it imports is refused without a `schema_registry` holding that profile, as the command refuses it: read without it, what the profile says would be lost. `strict=False` reads it anyway and records the loss in `report.errors`. With `fast=True` a DEXPI 2.0 document takes the validated route, which reads it as 2.0.1; the command refuses it with `--fast` instead.
+
 ### Direct Format Conversion
 
 If you only need to move data between two tree-reference-backed formats — DEXPI XML and JSON — `FormatConverter` translates one serialization element tree into another without ever building a pyDEXPI model. It is roughly three times faster than loading and re-saving the reference P&ID.
@@ -208,7 +226,7 @@ Without the flag the CLI parses the file into a pyDEXPI model and re-serializes 
 
     Because no pyDEXPI model is built, pydantic never validates the data and the loader's `ErrorRegistry` is never populated. Malformed references and unknown attributes pass through untouched instead of being reported, and a DEXPI class that pyDEXPI does not know raises an `AttributeError` that aborts the whole conversion. So does a JSON source with a part that is not what the format expects, a string where an object's `composition` block goes for instance, with a `ValueError` naming it: the loader would report that part, and here nothing could. Element order is preserved from the source rather than canonicalized.
 
-    Note also that the two routes do not currently produce the same document: building a model assigns a fresh id to every object that did not carry one in the source, so the validated route rewrites identity across the file and its output differs between runs. Direct conversion preserves the source as-is. Which behaviour is correct is undecided.
+    Both routes write the ids the source gives, and only those. Building a model gives every object an id, a fresh one for each the source leaves without, but the validated route writes such an object without one again, as the source has it, unless something now refers to it. So both routes write the same objects with the same ids, the same on every run (#54). Only a document the direct route cannot convert may still differ between runs on the validated one: one with DEXPI profile information keeps every id, and a Proteus load makes up objects that others refer to (#43).
 
     Use the serializers above whenever you need validation, error reporting, or a pyDEXPI model to work with.
 

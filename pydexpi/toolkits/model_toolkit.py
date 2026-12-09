@@ -11,6 +11,10 @@ from typing import Any, TypeVar, get_origin, get_type_hints
 
 import pydexpi.toolkits.base_model_utils as bmu
 from pydexpi.pydexpi_classes import EngineeringModel, PlantModel, PyDexpiBaseModel
+from pydexpi.pydexpi_classes._base import (
+    _refuse_profile_information,
+    refuse_own_profile_information,
+)
 from pydexpi.pydexpi_classes.pydexpi_classes import make_id
 
 ModelT = TypeVar("ModelT", bound=PyDexpiBaseModel)
@@ -32,6 +36,24 @@ def resolve_class_by_name(module, class_name: str, base_class):
             f"{class_name!r} is not a valid {base_class.__name__} subclass in {module.__name__}."
         )
     return candidate
+
+
+def _refuse_extensions_of_roots(operation: str, models: list[EngineeringModel]) -> None:
+    """Raise `ProfileInformationError` if an engineering model or its plant model holds
+    extension values of a DEXPI profile, which *operation*, copying their list attributes only,
+    would leave behind (ADR 0004, R5). What the lists hold keeps its own."""
+    from pydexpi.profiles.errors import ProfileInformationError, ProfileIssue
+    from pydexpi.pydexpi_classes._base import extension_container
+
+    issues = [
+        ProfileIssue(root.id, type(root).__name__, f"extension value {name}", name)
+        for model in models
+        for root in (model, model.conceptualModel)
+        if root is not None
+        for name in extension_container(root) or ()
+    ]
+    if issues:
+        raise ProfileInformationError(operation, issues)
 
 
 def combine_engineering_models(
@@ -70,6 +92,7 @@ def combine_engineering_models(
         raised.
     """
 
+    _refuse_extensions_of_roots("combine_engineering_models", models)
     if plant_model_kwargs is None:
         plant_model_kwargs = {}
     if engineering_model_kwargs is None:
@@ -118,6 +141,7 @@ def import_model_contents_into_model(
         has diagram or shapeCatalog attributes that are not None, Error is
         raised.
     """
+    _refuse_extensions_of_roots("import_model_contents_into_model", import_models)
     for dexpi_model in import_models:
         for i in [dexpi_model.diagram, dexpi_model.shapeCatalogues]:
             if i not in [None, []]:
@@ -174,7 +198,9 @@ def get_all_instances_in_model(
 
     This function traverses the attributes of the provided model object, recursively inspecting
     its attributes and sub-attributes to find all instances of the specified classes. The function
-    returns a list of all discovered instances.
+    returns a list of all discovered instances. Objects composed through the extension properties
+    of DEXPI profiles are found too, after those composed through standard attributes (ADR 0004,
+    R4 and R5).
 
     Parameters
     ----------
@@ -217,8 +243,11 @@ def get_all_instances_in_model(
         if dexpi_classes is None or isinstance(obj, dexpi_classes):
             discovered_instances.append(obj)
 
-        # Get all compositional attributes
-        attrs = bmu.get_composition_attributes(obj)
+        # Get all compositional attributes: the standard ones, then those of the extension
+        # properties of DEXPI profiles (ADR 0004, R4), which an object holds in its private state.
+        attrs = bmu.get_composition_attributes(obj, standard_fields_only=True)
+        if getattr(obj, "__pydantic_private__", None) is not None:
+            attrs.update(bmu.extension_attributes(obj, "composition"))
 
         for attr_value in attrs.values():
             if isinstance(attr_value, PyDexpiBaseModel):
@@ -334,6 +363,8 @@ def get_instances_with_attribute(
     attribute_name: str,
     target_value: Any = _ANY_VALUE,
     dexpi_classes: tuple[PyDexpiBaseModel] | None = None,
+    *,
+    standard_fields_only: bool = False,
 ) -> list[PyDexpiBaseModel]:
     """Retrieve all subinstances in a engineering model with a specific attribute.
 
@@ -354,14 +385,25 @@ def get_instances_with_attribute(
     dexpi_classes : tuple, optional
         Can specify the classes if only certain class types are to be
         considered. If None, all are considered, by default None.
+    standard_fields_only : bool, optional
+        The explicit standard-only mode: search the standard attributes of objects that hold
+        DEXPI profile information (ADR 0004) too. By default such an object is refused, since
+        an extension property of that name would not be found.
 
     Returns
     -------
     list
         List of discovered instances that have the attribute specified.
+
+    Raises
+    ------
+    pydexpi.profiles.ProfileInformationError
+        If a candidate holds profile information and *standard_fields_only* is not set.
     """
 
     def has_matching_attribute(candidate: PyDexpiBaseModel) -> bool:
+        if not standard_fields_only:
+            refuse_own_profile_information("get_instances_with_attribute", candidate)
         # Try retrieving the attribute
         try:
             actual_value = getattr(candidate, attribute_name)
@@ -410,6 +452,10 @@ def remove_external_references(object: PyDexpiBaseModel) -> None:
     object : PyDexpiBaseModel
         The object whose external references are to be removed.
     """
+
+    # Refused before anything changes (ADR 0004, R5): an extension reference would be missed,
+    # and the loop below would leave the objects before the first holder changed.
+    _refuse_profile_information("remove_external_references", object)
 
     # Get all compositional attributes of the object
     composition_tree = get_all_instances_in_model(object)
@@ -614,6 +660,9 @@ def get_objects_referencing(
     found: list[tuple[PyDexpiBaseModel, str]] = []
 
     for instance in get_all_instances_in_model(dexpi_model):
+        # It reads standard reference fields, and its callers set them: an extension reference
+        # would be missed, and only the registry may change one (ADR 0004, R3 and R5).
+        refuse_own_profile_information("get_objects_referencing", instance)
         instance_class = type(instance)
         attr_names = ref_attr_names_cache.get(instance_class)
         if attr_names is None:
@@ -765,6 +814,8 @@ def replace_object_in_model(
         If the old object is not found in the model.
     """
 
+    # Refused before anything changes (ADR 0004, R5): it reads and sets standard fields only.
+    _refuse_profile_information("replace_object_in_model", dexpi_model, new_object)
     all_instances = get_all_instances_in_model(dexpi_model)
     # Identity, not equality -- see remove_object_from_model.
     if not any(instance is old_object for instance in all_instances):

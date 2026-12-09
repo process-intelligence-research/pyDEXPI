@@ -1,7 +1,7 @@
 """Validation rule: every template a material is read against lists the same components in order."""
 
 from pydexpi.pydexpi_classes.pydexpi_classes import ProcessModel, Stream
-from pydexpi.toolkits.display_name import get_display_name
+from pydexpi.toolkits.display_name import compose_messages, get_display_name
 from pydexpi.toolkits.process_materials import (
     PairingConflict,
     state_component_order,
@@ -110,7 +110,8 @@ class ProcessSharedStateComponentOrder:
         return ValidationIssue(
             short_description=short,
             long_description=(
-                "; ".join(conflict.describe() for conflict in conflicts)
+                # One naming over every conflict the issue lists (#66).
+                "; ".join(compose_messages(*(conflict.parts for conflict in conflicts)))
                 + ". Value i of a fraction vector belongs to component i of the template it is "
                 "read against, so every template one material is read against must list the "
                 "same components in the same order."

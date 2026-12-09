@@ -3,7 +3,7 @@
 from pydexpi.pydexpi_classes.pydexpi_classes import Port, ProcessConnection
 from pydexpi.toolkits.display_name import get_display_name
 from pydexpi.validation.engine import LevelOfRecommendation, RuleScope, ValidationIssue
-from pydexpi.validation.rules._naming import referenced_object_name
+from pydexpi.validation.rules._naming import distinct_object_names, referenced_object_name
 
 
 class ProcessConnectionPortsAgree:
@@ -84,13 +84,17 @@ class ProcessConnectionPortsAgree:
             named = port.__dict__.get("connectorReference")
             if named is obj:
                 continue
+            # The connection the port names may read like this one (#66).
+            own_name, port_name, named_name = distinct_object_names(
+                obj, port, named, subjects=(obj,)
+            )
             issues.append(
                 self._issue(
                     obj,
                     port,
-                    f"{name}'s {end} port names another connection",
-                    f"{name} has {referenced_object_name(port)} as its {end}, but that port's "
-                    f"connectorReference is {referenced_object_name(named)}. A connection and "
+                    f"{own_name}'s {end} port names another connection",
+                    f"{own_name} has {port_name} as its {end}, but that port's "
+                    f"connectorReference is {named_name}. A connection and "
                     "the ports at its ends must name each other.",
                 )
             )

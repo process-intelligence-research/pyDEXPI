@@ -55,7 +55,7 @@ unknown license is not evidence of a permissive one, so it fails until somebody 
 | `scripts/license_report.py` | Builds the Markdown report and validates the exceptions file. |
 | `.github/workflows/licenses.yml` | Runs the check on every push to `main` and every pull request. |
 
-The check covers the core dependencies and every extra (`png`, `pdf`, `export`, `cli`, `dev`),
+The check covers the core dependencies and every extra (`png`, `pdf`, `export`, `cli`, `mcp`, `yaml`, `dev`),
 plus everything those pull in transitively — currently around 70 packages.
 
 ### Dependency groups and what they mean
@@ -67,7 +67,7 @@ each package is attributed to the first group below that contains it:
 | Group | Reaches users? |
 | --- | --- |
 | `core (runtime)` | Yes — installed by every `pip install pyDEXPI` |
-| `cli extra`, `png extra`, `pdf extra`, `mcp extra` | Yes — installed by users who opt in, and redistributable by them |
+| `cli extra`, `png extra`, `pdf extra`, `mcp extra`, `yaml extra` | Yes — installed by users who opt in, and redistributable by them |
 | `docs tooling`, `test tooling`, `lint tooling` | No — only used to build and test pyDEXPI |
 
 A copyleft library inside the `pdf` extra is a real question: users install it and may

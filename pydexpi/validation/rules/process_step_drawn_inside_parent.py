@@ -4,7 +4,7 @@ from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel
 from pydexpi.toolkits.diagram_toolkit import Bounds
 from pydexpi.toolkits.process_drawing import ContainmentProblem, containment_problems
 from pydexpi.validation.engine import LevelOfRecommendation, RuleScope, ValidationIssue
-from pydexpi.validation.rules._naming import referenced_object_name
+from pydexpi.validation.rules._naming import distinct_object_names
 
 
 class ProcessStepDrawnInsideParent:
@@ -71,7 +71,7 @@ class ProcessStepDrawnInsideParent:
 
     @classmethod
     def _issue(cls, problem: ContainmentProblem) -> ValidationIssue:
-        step, other = referenced_object_name(problem.step), referenced_object_name(problem.other)
+        step, other = distinct_object_names(problem.step, problem.other)
         if problem.kind == "outside_parent":
             short = f"The block of {step} is not inside the block of {other}, the step it is in"
             if problem.shift is not None:

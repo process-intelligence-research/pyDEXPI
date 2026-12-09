@@ -10,7 +10,11 @@ reads them:
 - :func:`render_text_template` turns a template back into a string from the
   model's *current* state;
 - :func:`find_dependent_texts` finds the labels whose template shows a given
-  attribute.
+  attribute;
+- :func:`check_label` and :func:`check_labels` compare a label's drawn text with its
+  template's rendering and say whether it is current, stale (the template drew it from
+  values the model no longer holds) or lossy (no values of the attributes it shows
+  would draw it), and whether a lossy one still shows the values the model holds.
 
 This module never mutates the model.
 
@@ -68,7 +72,7 @@ import types
 import typing
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, StrEnum
 from functools import cache
 from urllib.parse import unquote
 
@@ -104,10 +108,14 @@ __all__ = [
     "MAX_DECIMALS",
     "AttributeFormat",
     "FragmentSpec",
+    "LabelCheck",
+    "LabelStatus",
     "LineSpec",
     "attribute_fragment",
     "bare_attribute_name",
     "build_text_template",
+    "check_label",
+    "check_labels",
     "find_dependent_texts",
     "format_attribute_name",
     "iter_texts",
@@ -115,6 +123,7 @@ __all__ = [
     "render_text_template",
     "resolve_attribute_field",
     "split_attribute_name",
+    "template_can_draw",
 ]
 
 #: Separates the options of a formatted fragment from its attribute name, and each option from
@@ -373,6 +382,170 @@ def find_dependent_texts(
         for text in iter_texts(model.diagram)
         if _template_references(text.template, obj, wanted)
     ]
+
+
+class LabelStatus(StrEnum):
+    """How a templated label's drawn text compares with its template's rendering."""
+
+    #: The template renders the drawn text.
+    CURRENT = "current"
+    #: The template renders another text, and could have drawn this one from other values of the
+    #: attributes it shows: drawn from values the model no longer holds, such as a renamed tag.
+    STALE = "stale"
+    #: No values of the attributes the template shows would draw the text: the template does
+    #: not say all the label shows, as ``"66KL21-80"`` drawn from ``PipingComponentName + "-"``.
+    LOSSY = "lossy"
+    #: Lossy, and showing values the model no longer holds: the text has the template's
+    #: literals in order, but not the values its attributes render now, as ``"66KL21-80"``
+    #: after ``66KL21`` was renamed ``66KL99``. Like a lossy label it cannot be redrawn without
+    #: losing what the template does not say; unlike one it is out of date.
+    LOSSY_STALE = "lossy-stale"
+    #: An attribute fragment holds no object: its reference did not resolve on load.
+    UNRESOLVED = "unresolved"
+    #: The template does not render for another reason: it has no fragments, a fragment of no
+    #: known kind, an attribute the object does not have, a value with no rendering.
+    UNRENDERABLE = "unrenderable"
+
+
+@dataclass(frozen=True)
+class LabelCheck:
+    """A templated label compared with its template's rendering (:func:`check_label`).
+
+    Attributes
+    ----------
+    text : Text
+        The label.
+    status : LabelStatus
+        How its drawn text compares with the rendering.
+    rendered : str | None
+        The template rendered from the model as it is now; None when it does not render
+        (``UNRESOLVED``, ``UNRENDERABLE``).
+    """
+
+    text: Text
+    status: LabelStatus
+    rendered: str | None
+
+
+def template_can_draw(template: TextTemplate, drawn: str) -> bool:
+    """Whether some values of the attributes `template` shows would render it as `drawn`.
+
+    The literal fragments must appear in `drawn` as they are and in their order, and each
+    attribute fragment stands for any text, empty included. A label whose template is a single
+    attribute can therefore always be drawn; one with a literal the text lacks, or characters
+    after its last fragment that no fragment accounts for, cannot.
+
+    Parameters
+    ----------
+    template : TextTemplate
+        The label's template.
+    drawn : str
+        The label's text as drawn.
+
+    Returns
+    -------
+    bool
+        False also when a fragment is neither a ``LiteralText`` with a text nor an
+        ``AttributeRepresentation``: what it would draw is unknown.
+    """
+    pattern: list[str] = []
+    for fragment in template.fragments:
+        if isinstance(fragment, LiteralText) and isinstance(fragment.text, str):
+            pattern.append(re.escape(fragment.text))
+        elif isinstance(fragment, AttributeRepresentation):
+            pattern.append("(.*)")
+        else:
+            return False
+    return re.fullmatch("".join(pattern), drawn, re.DOTALL) is not None
+
+
+def _shows_in_order(drawn: str, shown: list[str | None]) -> bool:
+    """Whether `drawn` begins with the first of `shown` and has the others in order, with any
+    text between them and after the last; None stands for any text."""
+    pattern = ".*".join(re.escape(text) if text is not None else "" for text in shown)
+    return re.fullmatch(pattern + ".*", drawn, re.DOTALL) is not None
+
+
+def _lossy_label_is_stale(template: TextTemplate, drawn: str) -> bool:
+    """Whether a lossy label's text shows values its attributes no longer render.
+
+    The text must have the template's literals in order, with any text between fragments and
+    after the last, and an attribute fragment for any text: a label drawn from the template with
+    something added. It is stale when it does not have them with each attribute fragment's value
+    as it renders now: ``"66KL21-80"`` from ``PipingComponentName + "-"`` after a rename of
+    ``66KL21``. A text without that shape, such as ``"80/50"`` drawn from ``"/"``, gives no
+    value to compare and is not called stale; nor is one whose template shows no attribute.
+    """
+    fragments = template.fragments
+    shape = [fragment.text if isinstance(fragment, LiteralText) else None for fragment in fragments]
+    if not _shows_in_order(drawn, shape):
+        return False
+    return not _shows_in_order(drawn, [_render_fragment(fragment) for fragment in fragments])
+
+
+def check_label(text: Text) -> LabelCheck | None:
+    """Compare a label's drawn text with what its template renders from the model as it is now.
+
+    The model is not changed. A label whose drawn text the template renders is ``CURRENT``. One
+    it renders differently is ``STALE`` when the template could have drawn the text from other
+    values of its attributes (:func:`template_can_draw`), typically before a tag was renamed,
+    and ``LOSSY`` when it could not: such a label shows something its template does not say,
+    and re-rendering it would lose that. A lossy label is ``LOSSY_STALE`` instead when its text
+    has the template's literals in order, any text between fragments and after the last, but
+    not with the values its attributes render now: ``"66KL21-80"`` drawn from
+    ``PipingComponentName + "-"`` still matches ``66KL21`` followed by ``-``, and no longer does
+    once ``66KL21`` is renamed. A template that does not render is ``UNRESOLVED`` when an
+    attribute fragment holds no object and ``UNRENDERABLE`` otherwise; neither raises.
+
+    Parameters
+    ----------
+    text : Text
+        The label.
+
+    Returns
+    -------
+    LabelCheck | None
+        The comparison, or None for a ``Text`` without a template, which has nothing to be
+        compared with.
+    """
+    template = text.template
+    if template is None:
+        return None
+    rendered = render_text_template(template)
+    drawn = text.text if isinstance(text.text, str) else ""
+    if rendered is None:
+        unresolved = any(
+            isinstance(fragment, AttributeRepresentation)
+            and not isinstance(fragment.object, PyDexpiBaseModel)
+            for fragment in template.fragments
+        )
+        status = LabelStatus.UNRESOLVED if unresolved else LabelStatus.UNRENDERABLE
+    elif rendered == drawn:
+        status = LabelStatus.CURRENT
+    elif template_can_draw(template, drawn):
+        status = LabelStatus.STALE
+    elif _lossy_label_is_stale(template, drawn):
+        status = LabelStatus.LOSSY_STALE
+    else:
+        status = LabelStatus.LOSSY
+    return LabelCheck(text=text, status=status, rendered=rendered)
+
+
+def check_labels(model: EngineeringModel) -> list[LabelCheck]:
+    """:func:`check_label` for every templated ``Text`` of the model's diagram, in diagram order.
+
+    Parameters
+    ----------
+    model : EngineeringModel
+        The model; one without a diagram has no labels.
+
+    Returns
+    -------
+    list[LabelCheck]
+        One per ``Text`` that has a template.
+    """
+    checks = (check_label(text) for text in iter_texts(model.diagram))
+    return [check for check in checks if check is not None]
 
 
 @dataclass(frozen=True)

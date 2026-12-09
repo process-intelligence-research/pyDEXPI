@@ -18,6 +18,8 @@ a ``float`` that is not finite         the string ``"NaN"``, ``"Infinity"`` or `
                                        at any depth: alone, in a list, inside an object's form
 a ``StrEnum`` member                   its *value* (it is a ``str``)
 ``datetime``                           ISO 8601 string (``datetime.isoformat``)
+a literal of a DEXPI profile's         its qualified name, ``<model uri>#<Package.Enumeration.
+enumeration (``ProfileLiteral``)       Literal>``, which the property reads back as the literal
 a pyDEXPI object or data type          ``{"dexpi_class": <class name>, "data": <subtree>}``, the
                                        *envelope*: ``data`` is the pyDEXPI JSON serializer's
                                        representation, composition in full and references as ids
@@ -69,6 +71,8 @@ from datetime import datetime
 from typing import Any
 
 from pydexpi.loaders.json_serializer import JsonSerializer, non_finite_token
+from pydexpi.profiles.guard import refuse_profile_information
+from pydexpi.profiles.value_types import ProfileLiteral
 from pydexpi.pydexpi_classes import PyDexpiBaseModel, PyDexpiDataTypeBaseModel
 
 __all__ = [
@@ -135,7 +139,11 @@ def encode_value(value: Any) -> JsonValue:
         return value
     if isinstance(value, datetime):
         return value.isoformat()
+    if isinstance(value, ProfileLiteral):
+        return str(value)
     if isinstance(value, (PyDexpiBaseModel, PyDexpiDataTypeBaseModel)):
+        # A record is read back without a schema registry: no DEXPI profile information.
+        refuse_profile_information("A value record", value)
         try:
             data = _JSON.model_to_dict(value)
         except TypeError as exc:

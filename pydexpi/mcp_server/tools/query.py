@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import json
-
 from pydexpi.mcp_server.errors import ErrorCode, error_response
+from pydexpi.mcp_server.json_reply import to_json
 from pydexpi.mcp_server.serialization import object_summary, paginate, pagination_error
 from pydexpi.mcp_server.session import ModelEntry, SessionState
 from pydexpi.mcp_server.tools.schema import CLASS_CATALOG
@@ -46,7 +45,7 @@ def _register_query_tools(mcp, state: SessionState) -> None:
             return resolved
         entry: ModelEntry = resolved
         matches = entry.query_engine.find_by_tag(tag, type=type)
-        return json.dumps([object_summary(obj) for obj in matches])
+        return to_json([object_summary(obj) for obj in matches])
 
     @mcp.tool()
     def get_by_tag(tag: str, model_id: str | None = None, type: str | None = None) -> str:
@@ -85,7 +84,7 @@ def _register_query_tools(mcp, state: SessionState) -> None:
                 f"Multiple objects match tag '{tag}'.",
                 str(exc),
             )
-        return json.dumps(object_summary(obj))
+        return to_json(object_summary(obj))
 
     @mcp.tool()
     def get_by_id(object_id: str, model_id: str | None = None) -> str:
@@ -111,7 +110,7 @@ def _register_query_tools(mcp, state: SessionState) -> None:
             obj = entry.query_engine.get_by_id(object_id)
         except ObjectNotFoundError:
             return error_response(ErrorCode.OBJECT_NOT_FOUND, f"No object with id '{object_id}'.")
-        return json.dumps(object_summary(obj))
+        return to_json(object_summary(obj))
 
     @mcp.tool()
     def find_all(
@@ -159,7 +158,7 @@ def _register_query_tools(mcp, state: SessionState) -> None:
         entry: ModelEntry = resolved
         matches = entry.query_engine.find_all(type=type, has_graphic=has_graphic)
         items = [object_summary(obj) for obj in matches]
-        return json.dumps(paginate(items, limit=limit, offset=offset))
+        return to_json(paginate(items, limit=limit, offset=offset))
 
     @mcp.tool()
     def find_connections(ref: str, model_id: str | None = None) -> str:
@@ -185,7 +184,7 @@ def _register_query_tools(mcp, state: SessionState) -> None:
             result = entry.query_engine.find_connections(ref)
         except (ObjectNotFoundError, AmbiguousTagError) as exc:
             return _query_error(exc)
-        return json.dumps(
+        return to_json(
             {
                 "source": object_summary(result.source),
                 "neighbors": [object_summary(n) for n in result.neighbors],
@@ -230,7 +229,7 @@ def _register_query_tools(mcp, state: SessionState) -> None:
             )
         except (ObjectNotFoundError, AmbiguousTagError) as exc:
             return _query_error(exc)
-        return json.dumps(
+        return to_json(
             {
                 "source": object_summary(result.source),
                 "target": object_summary(result.target),
@@ -259,7 +258,7 @@ def _register_query_tools(mcp, state: SessionState) -> None:
             return resolved
         entry: ModelEntry = resolved
         matches = entry.query_engine.find_on_sheet(sheet_name)
-        return json.dumps([object_summary(obj) for obj in matches])
+        return to_json([object_summary(obj) for obj in matches])
 
     @mcp.tool()
     def find_graphics_for(ref: str, model_id: str | None = None) -> str:
@@ -285,6 +284,4 @@ def _register_query_tools(mcp, state: SessionState) -> None:
             groups = entry.query_engine.find_graphics_for(ref)
         except (ObjectNotFoundError, AmbiguousTagError) as exc:
             return _query_error(exc)
-        return json.dumps(
-            [{"id": getattr(g, "id", None), "type": type(g).__name__} for g in groups]
-        )
+        return to_json([{"id": getattr(g, "id", None), "type": type(g).__name__} for g in groups])

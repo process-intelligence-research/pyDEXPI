@@ -1,13 +1,13 @@
 """Validation rule: a delegated port and its super port describe one delegation, consistently."""
 
 from pydexpi.pydexpi_classes.pydexpi_classes import ProcessModel
+from pydexpi.toolkits.display_name import compose_messages
 from pydexpi.toolkits.process_hierarchy import (
     DELEGATION_CLAUSES,
     DelegationProblem,
     delegation_problems,
 )
 from pydexpi.validation.engine import LevelOfRecommendation, RuleScope, ValidationIssue
-from pydexpi.validation.rules._naming import referenced_object_name
 
 
 class ProcessPortDelegationConsistent:
@@ -80,13 +80,16 @@ class ProcessPortDelegationConsistent:
         port, super_port = problems[0].port, problems[0].super_port
         clauses = list(dict.fromkeys(problem.clause for problem in problems))
         broken = ", ".join(f"({clause}) {DELEGATION_CLAUSES[clause]}" for clause in clauses)
+        # One naming for the whole issue: an object reads the same in every sentence, and two
+        # reading alike are told apart wherever they are named (#66).
+        short, *sentences = compose_messages(
+            (port, " does not delegate ", super_port, f" consistently: {broken}"),
+            *(problem.parts for problem in problems),
+        )
         return ValidationIssue(
-            short_description=(
-                f"{referenced_object_name(port)} does not delegate "
-                f"{referenced_object_name(super_port)} consistently: {broken}"
-            ),
+            short_description=short,
             long_description=(
-                "; ".join(problem.message for problem in problems)
+                "; ".join(sentences)
                 + ". A delegated port stands in for its super port on a step inside that "
                 "port's step: the two name each other, share one connection that the "
                 "delegate does not end, and are of one class and direction. This is pyDEXPI's "

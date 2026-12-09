@@ -157,6 +157,24 @@ class TestPortsAgree:
     def test_the_saved_documents_connections_agree(self, bfd):
         assert _issues(bfd, self.RULE) == []
 
+    def test_a_named_connection_reading_like_this_one_is_told_apart(self, bfd):
+        """Process identifiers are not unique: the connection the port names reads like the
+        connection the issue is about, and both get their ids (#66)."""
+        first, second = find(bfd, "F-1"), find(bfd, "F-2")
+        first.target.connectorReference = second
+        second.identifier = "F-1"
+
+        (issue,) = _issues(bfd, self.RULE)
+
+        assert (
+            issue.short_description
+            == f"Stream (F-1) {first.id}'s target port names another connection"
+        )
+        assert issue.long_description.startswith(
+            f"Stream (F-1) {first.id} has Material Port (S-101-Feed) as its target, but that "
+            f"port's connectorReference is Stream (F-1) {second.id}."
+        )
+
 
 class TestStreamDirection:
     RULE = "pydexpi_process_stream_direction"
@@ -261,6 +279,55 @@ class TestSharedStateAndLength:
         ]
         assert "at position 0" in issue.long_description
 
+    def test_components_sharing_an_identifier_are_told_apart(self, bfd):
+        """Two components with one identifier, as the CO2 terminal's pXylene carries oXylene's,
+        at the position the templates differ: named with their ids (#66)."""
+        first, second = find(bfd, "MT-1").listOfComponents.component
+        second.identifier = first.identifier
+        self._share_with_reversed_template(bfd)
+
+        (issue,) = _issues(bfd, "pydexpi_process_shared_state_component_order")
+
+        assert (
+            f"lists Pure Material Component (H2O) {first.id} at position 0 of 2 components"
+            in issue.long_description
+        )
+        assert f"lists Pure Material Component (H2O) {second.id} there" in issue.long_description
+
+    def test_a_template_reads_the_same_in_every_conflict_of_one_issue(self, bfd):
+        """MS-1 is read against three templates: the first is named in both conflicts, and
+        reads like the second, so it has its id in both, not in one only (#66)."""
+        from pydexpi.pydexpi_classes.pydexpi_classes import MaterialTemplate
+
+        first = find(bfd, "MT-1")
+        reversed_template = self._share_with_reversed_template(bfd)
+        reversed_template.identifier = "MT-1"
+        third = MaterialTemplate.model_validate(
+            {**reversed_template.__dict__, "id": "MT-3", "identifier": "MT-3"}
+        )
+        bfd.conceptualModel.materialTemplates.append(third)
+        find(bfd, "S-101-TopProduct").materialTemplateReference = third
+
+        (issue,) = _issues(bfd, "pydexpi_process_shared_state_component_order")
+
+        sentences = issue.long_description.split("; ")
+        assert len(sentences) == 2
+        assert all(
+            sentence.startswith(f"Material Template (MT-1) {first.id} (through Stream (F-1))")
+            for sentence in sentences
+        )
+
+    def test_streams_reading_alike_are_told_apart(self, bfd):
+        """The two templates are reached through two streams sharing an identifier (#66)."""
+        first, second = find(bfd, "F-1"), find(bfd, "F-2")
+        self._share_with_reversed_template(bfd)
+        second.identifier = "F-1"
+
+        (issue,) = _issues(bfd, "pydexpi_process_shared_state_component_order")
+
+        assert f"(through Stream (F-1) {first.id})" in issue.long_description
+        assert f"(through Stream (F-1) {second.id})" in issue.long_description
+
     def test_a_stream_and_its_port_naming_different_templates(self, bfd):
         template = self._share_with_reversed_template(bfd)
         stream = find(bfd, "F-1")
@@ -294,6 +361,21 @@ class TestSharedStateAndLength:
 
 
 class TestFractionsReadAgainstTemplate:
+    def test_two_streams_reading_alike_are_told_apart(self, bfd):
+        """Two streams with one identifier reference the state and name no template (#66)."""
+        streams = find(bfd, "F-1"), find(bfd, "F-2")
+        for stream in streams:
+            stream.materialStateReference = find(bfd, "MS-1")
+            stream.materialTemplateReference = None
+        streams[1].identifier = "F-1"
+
+        (issue,) = _issues(bfd, "pydexpi_process_fractions_read_against_template")
+
+        assert (
+            f"Stream (F-1) {streams[0].id}, Stream (F-1) {streams[1].id} reference it"
+            in issue.long_description
+        )
+
     """A state holding fraction vectors that no template orders: whether it was never paired
     with a template or its pairing is gone."""
 
@@ -414,6 +496,119 @@ class TestPortDelegation:
         assert "names Stream (F-2) as its connection" in issue.long_description
         assert "is an Inlet" in issue.long_description
 
+    def test_two_ports_reading_alike_are_named_alike_in_both_descriptions(self, chain):
+        """The delegate and its super port share an identifier: both get their ids, in the
+        short description and in every message of the long one (#66)."""
+        bottom, middle = find(chain, "M-2-Product"), find(chain, "M-1-Product")
+        bottom.nominalDirection = PortDirection.INLET
+        bottom.connectorReference = find(chain, "F-2")
+        bottom.identifier = "M-1-Product"
+        names = (
+            f"Material Port (M-1-Product) {bottom.id}",
+            f"Material Port (M-1-Product) {middle.id}",
+        )
+
+        (issue,) = _issues(chain, self.RULE)
+
+        assert issue.short_description.startswith(f"{names[0]} does not delegate {names[1]} ")
+        assert issue.long_description.startswith(
+            f"{names[0]} names Stream (F-2) as its connection and its super port {names[1]} "
+            f"names Stream (F-1); {names[0]} is an Inlet and {names[1]} an Outlet."
+        )
+
+    def test_a_port_no_message_prints_adds_no_id(self, chain):
+        """A port further up the chain reading like the delegate is named by no message of the
+        link, so it qualifies no name (#66)."""
+        bottom = find(chain, "M-2-Product")
+        bottom.nominalDirection = PortDirection.INLET
+        bottom.connectorReference = find(chain, "F-2")
+        find(chain, "F-1").source.identifier = "M-2-Product"
+
+        (issue,) = _issues(chain, self.RULE)
+
+        assert bottom.id not in issue.short_description + issue.long_description
+        assert issue.short_description.startswith(
+            "Material Port (M-2-Product) does not delegate Material Port (M-1-Product) "
+        )
+
+    def test_a_connection_reads_the_same_in_every_sentence_of_one_issue(self, chain):
+        """The delegate names and ends F-2, which reads like the super port's F-1: F-2 has its
+        id in both sentences of clause (b), not in the first only (#66)."""
+        bottom, second, first = find(chain, "M-2-Product"), find(chain, "F-2"), find(chain, "F-1")
+        bottom.connectorReference = second
+        second.source = bottom
+        second.identifier = "F-1"
+
+        (issue,) = _issues(chain, self.RULE)
+
+        named, ended = issue.long_description.split(". A delegated")[0].split("; ")
+        assert named == (
+            f"Material Port (M-2-Product) names Stream (F-1) {second.id} as its connection and "
+            f"its super port Material Port (M-1-Product) names Stream (F-1) {first.id}"
+        )
+        assert ended == (
+            f"Material Port (M-2-Product) is the source of Stream (F-1) {second.id}, and a "
+            "delegated port ends no connection"
+        )
+
+    def test_two_steps_reading_alike_in_clause_c_are_told_apart(self, chain):
+        """M-1's port delegated to M-2's, a step inside it: (c), naming two Mixing steps
+        that share an identifier (#66)."""
+        upper, lower = find(chain, "M-1-Product"), find(chain, "M-2-Product")
+        upper_step, lower_step = find(chain, "M-1"), find(chain, "M-2")
+        upper.superReference = lower
+        lower.subReference = [*(lower.subReference or []), upper]
+        lower_step.identifier = "M-1"
+
+        issues = [i for i in _issues(chain, self.RULE) if "(c) downwards" in i.short_description]
+
+        assert any(
+            f"Mixing (M-1) {upper_step.id}, which Material Port (M-1-Product) is a port of, is "
+            f"not inside Mixing (M-1) {lower_step.id}, which" in i.long_description
+            for i in issues
+        )
+
+    def test_a_port_reading_like_the_delegate_in_a_cycle_names_it_with_its_id(self, chain):
+        """A cycle of three, R-101's port reading like M-2's: the delegate is named with its id
+        in the short description and in the loop, as is the port reading like it (#66)."""
+        top, bottom = find(chain, "F-1").source, find(chain, "M-2-Product")
+        top.superReference = bottom
+        bottom.subReference = [*(bottom.subReference or []), top]
+        top.identifier = "M-2-Product"
+
+        (issue,) = [
+            i
+            for i in _issues(chain, self.RULE)
+            if i.affected_component_ids == [bottom.id, find(chain, "M-1-Product").id]
+        ]
+
+        delegate = f"Material Port (M-2-Product) {bottom.id}"
+        assert issue.short_description.startswith(
+            f"{delegate} does not delegate Material Port (M-1-Product) "
+        )
+        assert (
+            f"({delegate} -> Material Port (M-1-Product) -> Material Port (M-2-Product) "
+            f"{top.id} -> {delegate})" in issue.long_description
+        )
+
+    def test_a_listed_port_naming_one_reading_like_the_lister_is_told_apart(self, chain):
+        """M-1's port lists M-2's as a sub-port, which names R-101's as its super port,
+        reading like M-1's: the two are told apart (#66)."""
+        top, middle, bottom = (
+            find(chain, "F-1").source,
+            find(chain, "M-1-Product"),
+            find(chain, "M-2-Product"),
+        )
+        bottom.superReference = top
+        top.identifier = "M-1-Product"
+
+        assert any(
+            f"Material Port (M-1-Product) {middle.id} lists Material Port (M-2-Product) as a "
+            f"sub-port, but Material Port (M-2-Product) names Material Port (M-1-Product) "
+            f"{top.id} as its super port" in i.long_description
+            for i in _issues(chain, self.RULE)
+        )
+
     def test_a_delegate_above_its_super_port_and_a_cycle(self, chain):
         top, middle = find(chain, "F-1").source, find(chain, "M-1-Product")
         top.superReference = middle
@@ -474,6 +669,20 @@ class TestDrawnInsideParent:
         assert "reaches 10 outside" in issue.long_description
         assert "dx=-10, dy=0" in issue.long_description
         assert "not a DEXPI requirement" in issue.long_description
+
+    def test_two_steps_reading_alike_are_told_apart(self, nested):
+        """The mixer and the mixing section it is in, both Mixing, share an identifier: both
+        get their ids (#66)."""
+        mixing, mixer = find(nested, "M-1"), find(nested, "M-2")
+        self._block(nested, "M-2").scaleX = 10.0
+        mixer.identifier = "M-1"
+
+        (issue,) = _issues(nested, self.RULE)
+
+        assert issue.short_description == (
+            f"The block of Mixing (M-1) {mixer.id} is not inside the block of Mixing (M-1) "
+            f"{mixing.id}, the step it is in"
+        )
 
     def test_a_block_flush_with_its_parents_side_is_inside_it(self, two_deep):
         self._block(two_deep, "M-1").position.x += 30.0

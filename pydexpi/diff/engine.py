@@ -8,6 +8,7 @@ modified objects.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from pydexpi.diff.domains import ChangeDomain, domain_of_location
 from pydexpi.diff.ordering import (
@@ -25,8 +26,11 @@ from pydexpi.diff.results import (
     RemovedObject,
 )
 from pydexpi.loaders.value_codec import UnsupportedValueError, encode_value
+from pydexpi.profiles.guard import refuse_composition_cycle
+from pydexpi.profiles.value_types import ProfileDatum
 from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel, PyDexpiBaseModel
 from pydexpi.toolkits.base_model_utils import (
+    extension_attributes,
     get_composition_attributes,
     get_data_attributes,
     get_reference_attributes,
@@ -164,6 +168,15 @@ class PyDexpiDiffEngine:
         self._non_mapped_obj1: list[PyDexpiBaseModel] = []
         self._non_mapped_obj2: list[PyDexpiBaseModel] = []
 
+    @property
+    def matches(self) -> dict[str, str]:
+        """The pairs the last diff matched: each object's id in model 1 to its match's in model 2.
+
+        Both passes' matches, within the composition hierarchy and across it. A copy: changing
+        it changes nothing in the engine.
+        """
+        return dict(self._all_matches)
+
     def diff(self, model1: EngineeringModel, model2: EngineeringModel) -> DiffResult:
         """Calculate the diff between model1 and model2.
 
@@ -210,7 +223,16 @@ class PyDexpiDiffEngine:
         return self._diff(object1, object2)
 
     def _diff(self, model1: PyDexpiBaseModel, model2: PyDexpiBaseModel) -> DiffResult:
-        """The diff pipeline shared by ``diff`` and ``diff_objects``."""
+        """The diff pipeline shared by ``diff`` and ``diff_objects``.
+
+        The extension properties of DEXPI profiles are compared like standard attributes (ADR
+        0004, R5; stage 4, S6): an object composed through an extension composition is matched,
+        added, removed and moved like any other, and a change of an extension data value or
+        reference is an `AttributeChange` named by the property's qualified name,
+        ``<model uri>#<path>``. A property of several values is compared in order if its profile
+        declares it ``isOrdered``, as a multiset otherwise.
+        """
+        refuse_composition_cycle("The diff", model1, model2)
         self.reset()
         self._make_basic_maps(model1, model2)
         self._make_semantic_map(model1, model2)
@@ -266,7 +288,15 @@ class PyDexpiDiffEngine:
             attribute_map: dict[str, str | None],
         ) -> None:
             """Helper for df traversal and discovery of object and container maps."""
-            comp_attrs = get_composition_attributes(obj)
+            if id(obj) in on_path:
+                # It composes itself. Through an extension composition `_diff` refused it first;
+                # through standard compositions alone it is refused here (#84).
+                raise ValueError(
+                    f"{type(obj).__name__} {obj.id!r} composes itself: a composition is a "
+                    f"tree, and the diff cannot compare a cycle."
+                )
+            on_path.add(id(obj))
+            comp_attrs = _attributes(obj, "composition")
             for attr_name, attr_value in comp_attrs.items():
                 if isinstance(attr_value, list):
                     for item in attr_value:
@@ -288,6 +318,9 @@ class PyDexpiDiffEngine:
                     traverse(attr_value, object_map, container_map, attribute_map)
                 elif attr_value is not None:
                     raise ValueError("Non-pyDEXPI object found in composition attribute")
+            on_path.discard(id(obj))
+
+        on_path: set[int] = set()
 
         # Add the root objects to the object maps
         self._object_map1[model1.id] = model1
@@ -335,12 +368,7 @@ class PyDexpiDiffEngine:
         objects) and recursively maps any semantically equal contained objects.
         """
 
-        comp1 = get_composition_attributes(obj1)
-        comp2 = get_composition_attributes(obj2)
-        for attr_name in comp1:
-            val1 = comp1[attr_name]
-            val2 = comp2[attr_name]
-
+        for _, val1, val2 in _paired(obj1, obj2, "composition"):
             if isinstance(val1, list):
                 # Iterate over members of model 1 and keep track whether a counterpart is found in
                 # model 2. If so, add to semantic map. Continue search for discovered counterparts
@@ -360,10 +388,9 @@ class PyDexpiDiffEngine:
                             break
 
             # If single instances, compare equality and map if semantically equal
-            elif isinstance(val1, PyDexpiBaseModel):
-                if self._is_equal(val1, val2):
-                    self._semantic_map[val1.id] = val2.id
-                    self._df_semantic_map(val1, val2)
+            elif isinstance(val1, PyDexpiBaseModel) and self._is_equal(val1, val2):
+                self._semantic_map[val1.id] = val2.id
+                self._df_semantic_map(val1, val2)
 
     def _second_pass_semantic_map(self, model1: PyDexpiBaseModel, model2: PyDexpiBaseModel) -> None:
         """Second pass to find additional semantic matches outside of the composition hierarchy.
@@ -544,22 +571,20 @@ class PyDexpiDiffEngine:
 
         attribute_changes = []
 
-        # Get reference attributes
-        ref_attrs1 = get_reference_attributes(obj1)
-        ref_attrs2 = get_reference_attributes(obj2)
-
-        # Iterate over attributes and compare values
-        for attr_name in ref_attrs1:
+        # Iterate over attributes, standard and extension ones, and compare values
+        for attr_name, val1, val2 in _paired(obj1, obj2, "reference"):
             attribute_changed = False
-            val1 = ref_attrs1[attr_name]
-            val2 = ref_attrs2[attr_name]
-
-            ordered = isinstance(val1, list) and is_order_significant(obj1, attr_name)
+            ordered = isinstance(val1, list) and _ordered(obj1, obj2, attr_name)
             if isinstance(val1, list):
                 # Map the ids from val1 to the corresponding id in model2 using the semantic map.
                 # If any is not in the semantic map, then it's considered changed
+                # A datum of a profile's reference data (ADR 0004, X8) is no object of either
+                # model: it maps to itself, by its qualified name.
                 mapped_val1: list[str] = []
                 for item in val1:
+                    if isinstance(item, ProfileDatum):
+                        mapped_val1.append(f"#datum {item}")
+                        continue
                     mapped_id = self._semantic_map.get(item.id) or self._second_semantic_map.get(
                         item.id
                     )
@@ -571,18 +596,26 @@ class PyDexpiDiffEngine:
 
                 # An ordered list (ListOfMaterialComponents.component: a fraction vector is read
                 # against it position by position) is compared as the sequence of ids, always;
-                # any other reference list as the set of ids it names.
-                val2_ids = [item.id for item in val2]
+                # any other reference list as the set of ids it names, and an unordered extension
+                # reference, which its profile may let name an object twice, as their multiset.
+                val2_ids = [
+                    f"#datum {item}" if isinstance(item, ProfileDatum) else item.id for item in val2
+                ]
                 if ordered:
                     if mapped_val1 != val2_ids:
+                        attribute_changed = True
+                elif "#" in attr_name:
+                    if sorted(mapped_val1) != sorted(val2_ids):
                         attribute_changed = True
                 elif set(mapped_val1) != set(val2_ids):
                     attribute_changed = True
 
             # If attribute is a single reference, check if the mapped id from val1 matches the id in
             # val2
+            elif isinstance(val1, ProfileDatum):
+                attribute_changed = val1 != val2
             elif isinstance(val1, PyDexpiBaseModel):
-                if val2 is None:
+                if val2 is None or not isinstance(val2, PyDexpiBaseModel):
                     attribute_changed = True
                 else:
                     mapped_id = self._semantic_map.get(val1.id) or self._second_semantic_map.get(
@@ -622,18 +655,13 @@ class PyDexpiDiffEngine:
 
         attribute_changes = []
 
-        # Get data attributes
-        data_attrs1 = get_data_attributes(obj1)
-        data_attrs2 = get_data_attributes(obj2)
-
         # Iterate over attributes and compare values. A list the model orders (a polyline's
         # points) compares by position, any other as a multiset (MaterialTemplate.phaseLabel);
         # inside a data value, the data type's own equality decides (a vector's values are
-        # ordered, a MultiLanguageString's languages are not).
-        for attr_name in data_attrs1:
-            val1 = data_attrs1[attr_name]
-            val2 = data_attrs2[attr_name]
-            ordered = isinstance(val1, list) and is_order_significant(obj1, attr_name)
+        # ordered, a MultiLanguageString's languages are not). An extension property is ordered
+        # if its profile declares it isOrdered.
+        for attr_name, val1, val2 in _paired(obj1, obj2, "data"):
+            ordered = isinstance(val1, list) and _ordered(obj1, obj2, attr_name)
 
             if isinstance(val1, list) and isinstance(val2, list) and not ordered:
                 changed = not _same_multiset(val1, val2)
@@ -670,14 +698,14 @@ class PyDexpiDiffEngine:
         """
         all_semantic_matches = self._all_matches
         changes = []
-        comp1 = get_composition_attributes(obj1)
-        comp2 = get_composition_attributes(obj2)
-        for attr_name, val1 in comp1.items():
-            val2 = comp2[attr_name]
-            if not isinstance(val1, list):
+        for attr_name, val1, val2 in _paired(obj1, obj2, "composition"):
+            if not (isinstance(val1, list) and isinstance(val2, list)):
                 continue
+            # An extension composition the profile declares isOrdered is ordered by its
+            # specification, as `is_spec_ordered` reads it.
             if not (
                 is_spec_ordered(obj1, attr_name)
+                or is_spec_ordered(obj2, attr_name)
                 or (self.track_order and is_convention_ordered(obj1, attr_name))
             ):
                 continue
@@ -770,6 +798,59 @@ class PyDexpiDiffEngine:
     def _get_tag(self, obj: PyDexpiBaseModel) -> str | None:
         """Return the tag of an object, if any, as resolved by ``display_name.get_tag``."""
         return get_tag(obj)
+
+
+_STANDARD_GETTERS = {
+    "composition": get_composition_attributes,
+    "reference": get_reference_attributes,
+    "data": get_data_attributes,
+}
+
+
+def _attributes(obj: PyDexpiBaseModel, category: str) -> dict:
+    """*obj*'s attributes of *category*: its standard fields, then its extension properties by
+    qualified name (`extension_attributes`), the two sources merged explicitly (S6, P2)."""
+    found = _STANDARD_GETTERS[category](obj, standard_fields_only=True)
+    if obj.__pydantic_private__ is not None:  # only an object with extension values has them
+        found.update(extension_attributes(obj, category))
+    return found
+
+
+def _paired(
+    obj1: PyDexpiBaseModel, obj2: PyDexpiBaseModel, category: str
+) -> list[tuple[str, Any, Any]]:
+    """``(name, value in obj1, value in obj2)`` for each attribute of *category* of a matched
+    pair, which are of one class: the standard fields in field order, then every extension
+    property either holds, in name order. A property one of them does not hold reads as an
+    empty list where the other holds a list, as None otherwise."""
+    if obj1.__pydantic_private__ is None and obj2.__pydantic_private__ is None:
+        getter = _STANDARD_GETTERS[category]  # neither holds extension values: one key set
+        attrs2 = getter(obj2, standard_fields_only=True)
+        return [
+            (name, value, attrs2[name])
+            for name, value in getter(obj1, standard_fields_only=True).items()
+        ]
+    attrs1 = _attributes(obj1, category)
+    attrs2 = _attributes(obj2, category)
+    standard = [name for name in attrs1 if "#" not in name]
+    names = standard + sorted({*attrs1, *attrs2} - set(standard))
+    paired = []
+    for name in names:
+        val1, val2 = attrs1.get(name), attrs2.get(name)
+        if val1 is None and isinstance(val2, list):
+            val1 = []
+        elif val2 is None and isinstance(val1, list):
+            val2 = []
+        paired.append((name, val1, val2))
+    return paired
+
+
+def _ordered(obj1: PyDexpiBaseModel, obj2: PyDexpiBaseModel, attribute: str) -> bool:
+    """Whether reordering *attribute* of a matched pair is a change; an extension property is
+    looked up on both, since only one may hold it."""
+    return is_order_significant(obj1, attribute) or (
+        "#" in attribute and is_order_significant(obj2, attribute)
+    )
 
 
 def _same_multiset(first: list, second: list) -> bool:

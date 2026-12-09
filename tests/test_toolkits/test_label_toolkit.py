@@ -574,3 +574,159 @@ class TestFormattedAttributeFragment:
     def test_a_literal_takes_no_options(self, spec):
         with pytest.raises(ValueError, match="shown as written"):
             label_toolkit.build_text_template(Tank(tagName="T-1"), [spec])
+
+
+class TestCheckLabel:
+    """``check_label``: a label's drawn text compared with its template's rendering (#47, #75)."""
+
+    def test_a_label_without_template_is_not_checked(self):
+        assert label_toolkit.check_label(_text("free text")) is None
+
+    def test_current(self):
+        _, text, _ = _labelled_tank("T4711")
+        check = label_toolkit.check_label(text)
+        assert check.status == label_toolkit.LabelStatus.CURRENT
+        assert check.rendered == "T4711"
+        assert check.text is text
+
+    def test_stale_after_a_rename(self):
+        tank, text, _ = _labelled_tank("T4711")
+        tank.tagName = "T4712"
+        check = label_toolkit.check_label(text)
+        assert check.status == label_toolkit.LabelStatus.STALE
+        assert check.rendered == "T4712"
+        assert text.text == "T4711", "checking never changes the model"
+
+    def test_stale_with_literals_the_text_has(self):
+        tank = Tank(tagName="T1")
+        template = _template(
+            diagram.LiteralText(text="("),
+            _attribute_fragment(tank, "TagName"),
+            diagram.LiteralText(text=")"),
+        )
+        check = label_toolkit.check_label(_text("(T0)", template))
+        assert check.status == label_toolkit.LabelStatus.STALE
+        assert check.rendered == "(T1)"
+
+    @pytest.mark.parametrize(
+        "drawn",
+        ["66KL21-80", "66KL21", "80/50"],
+        ids=["characters after the last literal", "a literal missing", "no attribute at all"],
+    )
+    def test_lossy(self, drawn):
+        """The reference P&ID's ``"66KL21-80"`` drawn from ``PipingComponentName + "-"``."""
+        tank = Tank(tagName="66KL21")
+        template = _template(_attribute_fragment(tank, "TagName"), diagram.LiteralText(text="-"))
+        if drawn == "80/50":
+            template = _template(diagram.LiteralText(text="/"))
+        check = label_toolkit.check_label(_text(drawn, template))
+        assert check.status == label_toolkit.LabelStatus.LOSSY
+        assert check.rendered is not None
+
+    def test_a_lossy_label_after_a_rename_is_lossy_and_stale(self):
+        """``"66KL21-80"`` drawn from ``PipingComponentName + "-"``, then 66KL21 renamed (#75)."""
+        tank = Tank(tagName="66KL21")
+        template = _template(_attribute_fragment(tank, "TagName"), diagram.LiteralText(text="-"))
+        text = _text("66KL21-80", template)
+        assert label_toolkit.check_label(text).status == label_toolkit.LabelStatus.LOSSY
+        tank.tagName = "66KL99"
+        check = label_toolkit.check_label(text)
+        assert check.status == label_toolkit.LabelStatus.LOSSY_STALE
+        assert check.rendered == "66KL99-"
+        assert text.text == "66KL21-80", "checking never changes the model"
+
+    @pytest.mark.parametrize(
+        ("fragments", "drawn", "status"),
+        [
+            # Any text between fragments and after the last; the first begins the text.
+            (["attribute", "-", "other", "/"], "T1-80 V2/3", "lossy"),
+            (["attribute", "-", "other", "/"], "T0-80 V2/3", "lossy-stale"),
+            (["attribute", "-", "other", "/"], "T1-80 V9/3", "lossy-stale"),
+            (["(", "attribute", ")"], "(T1) DN80", "lossy"),
+            (["(", "attribute", ")"], "(T0) DN80", "lossy-stale"),
+            # The template's literals are not there in order: no value to compare with.
+            (["attribute", "-"], "T0", "lossy"),
+            (["(", "attribute", ")"], "DN80 (T0)", "lossy"),
+            # No attribute shown: nothing that could have changed.
+            (["/"], "80/50", "lossy"),
+            ([" = ", "/"], "DN = 25/50", "lossy"),
+        ],
+    )
+    def test_lossy_and_stale_compares_the_values_shown(self, fragments, drawn, status):
+        tank, other = Tank(tagName="T1"), Tank(tagName="V2")
+        kinds = {
+            "attribute": lambda: _attribute_fragment(tank, "TagName"),
+            "other": lambda: _attribute_fragment(other, "TagName"),
+        }
+        template = _template(
+            *(
+                kinds[fragment]() if fragment in kinds else diagram.LiteralText(text=fragment)
+                for fragment in fragments
+            )
+        )
+        assert label_toolkit.check_label(_text(drawn, template)).status == status
+
+    def test_unresolved(self):
+        check = label_toolkit.check_label(_text("T1", _template(_unresolved_fragment("TagName"))))
+        assert check.status == label_toolkit.LabelStatus.UNRESOLVED
+        assert check.rendered is None
+
+    @pytest.mark.parametrize(
+        "template",
+        [
+            _template(),
+            _template(diagram.TextTemplateFragment()),
+            _template(_attribute_fragment(Tank(tagName="T1"), "NoSuchAttribute")),
+        ],
+        ids=["no fragments", "a bare fragment", "an attribute the object lacks"],
+    )
+    def test_unrenderable(self, template):
+        check = label_toolkit.check_label(_text("T1", template))
+        assert check.status == label_toolkit.LabelStatus.UNRENDERABLE
+        assert check.rendered is None
+
+    def test_check_labels_covers_every_templated_text_in_order(self):
+        tank, text, group = _labelled_tank("T1")
+        other, stale, other_group = _labelled_tank("T2")
+        other.tagName = "T3"
+        free = _text("no template")
+        group.groups[0].elements.append(free)
+        model = _model([tank, other], [group, other_group])
+        checks = label_toolkit.check_labels(model)
+        assert [(check.text, check.status) for check in checks] == [
+            (text, label_toolkit.LabelStatus.CURRENT),
+            (stale, label_toolkit.LabelStatus.STALE),
+        ]
+
+    def test_check_labels_of_a_model_without_diagram(self):
+        assert label_toolkit.check_labels(EngineeringModel()) == []
+
+
+class TestTemplateCanDraw:
+    @pytest.mark.parametrize(
+        ("fragments", "drawn", "expected"),
+        [
+            (["attribute"], "anything at all", True),
+            (["attribute"], "", True),
+            (["attribute", "-"], "66KL21-", True),
+            (["attribute", "-"], "66KL21-80", False),
+            (["-", "attribute"], "x-1", False),
+            (["attribute", " ", "attribute"], "a b c", True),
+            (["a.b"], "axb", False),
+            (["attribute"], "two\nlines", True),
+        ],
+    )
+    def test_literals_must_appear_in_order(self, fragments, drawn, expected):
+        tank = Tank(tagName="T1")
+        template = _template(
+            *(
+                _attribute_fragment(tank, "TagName")
+                if fragment == "attribute"
+                else diagram.LiteralText(text=fragment)
+                for fragment in fragments
+            )
+        )
+        assert label_toolkit.template_can_draw(template, drawn) is expected
+
+    def test_an_unknown_fragment_draws_nothing_known(self):
+        assert not label_toolkit.template_can_draw(_template(diagram.TextTemplateFragment()), "")

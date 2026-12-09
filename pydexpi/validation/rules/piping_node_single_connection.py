@@ -3,7 +3,7 @@
 from pydexpi.pydexpi_classes.plant.piping import PipingConnection
 from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel
 from pydexpi.toolkits import model_toolkit
-from pydexpi.toolkits.display_name import get_display_name
+from pydexpi.toolkits.display_name import distinct_object_names, get_display_name
 from pydexpi.validation.engine import LevelOfRecommendation, RuleScope, ValidationIssue
 
 
@@ -72,8 +72,12 @@ class PipingNodeSingleConnection:
 
     @classmethod
     def _issue(cls, node, held: list[tuple[PipingConnection, str]]) -> ValidationIssue:
+        # Two connections reading alike, such as two untagged pipes, are told apart (#66).
+        connections = [connection for connection, _attribute in held]
+        names = distinct_object_names(*connections, subjects=connections)
         ends = ", ".join(
-            f"{get_display_name(connection)} {attribute}" for connection, attribute in held
+            f"{name} {attribute}"
+            for name, (_connection, attribute) in zip(names, held, strict=True)
         )
         node_name = get_display_name(node)
         return ValidationIssue(

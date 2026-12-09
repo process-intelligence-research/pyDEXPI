@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import json
-
+from pydexpi.mcp_server.json_reply import to_json
 from pydexpi.mcp_server.session import ModelEntry, SessionState
 from pydexpi.toolkits.model_summary import summarize_model
 
@@ -43,4 +42,4 @@ def _register_info_tools(mcp, state: SessionState) -> None:
             return resolved
         entry: ModelEntry = resolved
         result = {"model_id": model_id or state.active_id, **summarize_model(entry.model).to_dict()}
-        return json.dumps(result)
+        return to_json(result)

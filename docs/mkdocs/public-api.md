@@ -4,7 +4,7 @@ A name is public if it is in the `__all__` of one of these modules:
 
 | Layer | Module | What it holds |
 | --- | --- | --- |
-| Loading and graphs | `pydexpi`, `pydexpi.loaders` | `load_xml_*`, `load_json_*`, `load_model`, `get_graph`, `get_graphs`, the serializers |
+| Loading and graphs | `pydexpi`, `pydexpi.loaders` | `load_xml_*`, `load_json_*`, `load_model`, `get_graph`, `get_graphs`, the serializers; `convert_file` and `ConversionReport` from `pydexpi` |
 | Exports | `pydexpi.exports` | Graph and Neo4j records, tables as DataFrames, in-memory exports and file-writing wrappers |
 | Labels | `pydexpi` | `get_display_name`, `enum_value_label`, `attribute_label` |
 | Classes | `pydexpi.pydexpi_classes` | The classes DEXPI specifies, generated from the specification |

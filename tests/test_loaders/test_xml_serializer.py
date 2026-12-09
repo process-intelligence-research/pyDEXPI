@@ -7,12 +7,14 @@ from lxml import etree
 import pydexpi
 from pydexpi.loaders.xml_parsing import parse_xml_string
 from pydexpi.loaders.xml_serializer import (
+    _WHOLE_TOKENS,
     DexpiXmlDeserializationElement,
     DexpiXmlImport,
     DexpiXmlModelMetadata,
     DexpiXmlSerializationElement,
     DexpiXmlSerializer,
     _apply_schema_safe_ids,
+    _set_references,
     schema_safe_ids,
 )
 from pydexpi.pydexpi_classes._spec_info import DEXPI_SPEC_VERSION, MODEL_URIS
@@ -20,6 +22,10 @@ from pydexpi.pydexpi_classes.pydexpi_classes import (
     Chamber,
     Color,
     EngineeringModel,
+    Note,
+    Nozzle,
+    PipingNetworkSegment,
+    PipingNetworkSystem,
     PlantModel,
     QuantityRange,
     Tank,
@@ -567,6 +573,95 @@ class TestExportedIdsAreSchemaSafe:
         assert tank.id == "Tank_1"
         assert [chamber.id for chamber in tank.chambers] == ["Chamber_1"]
         assert serializer.loader.error_registry.get_errors() == []
+
+    @staticmethod
+    def _piped(first: str = "N 1", second: str = "N 2") -> EngineeringModel:
+        """A segment from one nozzle to another, the nozzles' ids as given."""
+        source, target = Nozzle(id=first), Nozzle(id=second)
+        segment = PipingNetworkSegment(id="S 1", sourceItem=source, targetItem=target)
+        return EngineeringModel(
+            id="M1",
+            conceptualModel=PlantModel(
+                id="PM1",
+                taggedPlantItems=[Tank(id="T 1", nozzles=[source, target])],
+                pipingNetworkSystems=[PipingNetworkSystem(id="P1", segments=[segment])],
+            ),
+        )
+
+    @pytest.mark.parametrize("canonical", [False, True], ids=["ids kept", "ids canonicalized"])
+    @pytest.mark.parametrize("first", ["N 1", "N\t1", "N\u00a01", " N1 "])
+    def test_a_reference_to_an_id_holding_whitespace_is_mapped_as_one(
+        self, first, canonical, tmp_path, dexpi_xsd
+    ):
+        """#87: ``objects`` separates its references by whitespace, so such an id was written
+        as two references and read back as two."""
+        serializer = DexpiXmlSerializer(id_canonicalization=canonical)
+        exported = serializer.export_to_string(self._piped(first))
+
+        assert 'objects="#N_2"' in exported and _WHOLE_TOKENS not in exported
+        written = tmp_path / "model.xml"
+        written.write_text(exported, encoding="utf-8")
+        DexpiXmlSerializer.validate_xml_schema(written, dexpi_xsd)
+        reloaded = serializer.load_from_string(exported)
+        assert serializer.loader.error_registry.get_errors() == []
+        (system,) = reloaded.conceptualModel.pipingNetworkSystems
+        (tank,) = reloaded.conceptualModel.taggedPlantItems
+        # by id: canonicalization orders the nozzles by their ids, and NBSP sorts after "N 2"
+        nozzles = {nozzle.id: nozzle for nozzle in tank.nozzles}
+        assert system.segments[0].sourceItem is nozzles[schema_safe_ids([first])[first]]
+        assert system.segments[0].targetItem is nozzles["N_2"]
+
+    def test_an_id_without_whitespace_is_written_as_before(self):
+        """Only a reference holding whitespace is kept whole; every other document is written
+        byte for byte as before, its ``objects`` joined and split as they were."""
+        exported = DexpiXmlSerializer().export_to_string(self._piped("N-1", "N2"))
+        assert '<References objects="#N_1" property="SourceItem"/>' in exported
+        assert '<References objects="#N2" property="TargetItem"/>' in exported
+
+    def test_a_reference_to_a_missing_id_holding_whitespace_is_one_unresolved_reference(self):
+        """An id no object of the document has is written as it is (``N-1`` below), unless it
+        holds whitespace: it then takes an id of its own, which no object has either."""
+        tank = Tank(id="T1", referencedNotes=[Note(id="X 1"), Note(id="X-1")], nozzles=[])
+        model = EngineeringModel(
+            id="M1", conceptualModel=PlantModel(id="PM1", taggedPlantItems=[tank, Tank(id="X_1")])
+        )
+        exported = DexpiXmlSerializer().export_to_string(model)
+
+        assert 'objects="#X_1_2 #X-1"' in exported
+
+    def test_two_unresolved_references_do_not_share_an_id(self):
+        """``X 1`` would map onto ``X_1``, which another unresolved reference names."""
+        tank = Tank(id="T1", referencedNotes=[Note(id="X 1"), Note(id="X_1")])
+        model = EngineeringModel(
+            id="M1", conceptualModel=PlantModel(id="PM1", taggedPlantItems=[tank])
+        )
+        exported = DexpiXmlSerializer().export_to_string(model)
+
+        assert 'objects="#X_1_2 #X_1"' in exported
+
+    def test_held_tokens_are_mapped_whole_beside_others_and_name_references(self):
+        """A list of references: an id holding whitespace whose mapping meets an id that was
+        legal (``N 1`` and ``N_1``), a legal id, and a name reference."""
+        document = parse_xml_string(
+            '<Model><Object id="N 1"/><Object id="N_1"/><Object id="Nb"/>'
+            '<References property="P"/></Model>'
+        )
+        (reference,) = document.iter("References")
+        _set_references(reference, ["#N 1", "#Nb", "#N_1", "Core/SomeName"])
+
+        _apply_schema_safe_ids(document)
+
+        assert [element.get("id") for element in document.iter("Object")] == ["N_1_2", "N_1", "Nb"]
+        assert reference.get("objects") == "#N_1_2 #Nb #N_1 Core/SomeName"
+        assert dict(reference.attrib) == {"property": "P", "objects": reference.get("objects")}
+
+    def test_a_fragment_is_written_as_before_and_its_element_kept(self):
+        """A fragment keeps its ids, a reference to one holding whitespace included; the tokens
+        held whole stay on its element for a document written of it later."""
+        element = DexpiXmlSerializer().serializer.serialize(self._piped())
+        fragment = element.export_to_string(top_level=False)
+        assert 'objects="#N 1"' in fragment and _WHOLE_TOKENS not in fragment
+        assert 'objects="#N_1"' in element.export_to_string()
 
     def test_a_name_reference_is_not_touched(self):
         """``objects`` can also carry a name reference, which names no id and is left as it

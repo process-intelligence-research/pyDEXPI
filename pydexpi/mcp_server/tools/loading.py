@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from collections import Counter
 from typing import Any
@@ -14,6 +13,7 @@ from pydexpi.loaders.error_registry import ErrorLevels
 from pydexpi.loaders.public import load_xml_with_report
 from pydexpi.mcp_server.access import FileAccess, FileAccessError
 from pydexpi.mcp_server.errors import ErrorCode, error_response
+from pydexpi.mcp_server.json_reply import to_json
 from pydexpi.mcp_server.session import SessionState
 from pydexpi.pydexpi_classes import EngineeringModel
 from pydexpi.toolkits.model_summary import summarize_model
@@ -114,7 +114,7 @@ def _loaded_response(
     if include_graphml:
         response.update(_graphml_context(model))
     model_id = state.add_model(model, label=label)
-    return json.dumps({"model_id": model_id, **response})
+    return to_json({"model_id": model_id, **response})
 
 
 def _register_loading_tools(mcp, state: SessionState, file_access: FileAccess) -> None:
@@ -262,7 +262,7 @@ def _register_loading_tools(mcp, state: SessionState, file_access: FileAccess) -
             JSON array of model summaries with ``model_id``, ``label``, and
             ``is_active`` fields.
         """
-        return json.dumps(state.list_models())
+        return to_json(state.list_models())
 
     @mcp.tool()
     def set_active_model(model_id: str) -> str:
@@ -281,7 +281,7 @@ def _register_loading_tools(mcp, state: SessionState, file_access: FileAccess) -
         err = state.set_active(model_id)
         if err is not None:
             return err
-        return json.dumps({"active_model_id": model_id})
+        return to_json({"active_model_id": model_id})
 
     @mcp.tool()
     def unload_model(model_id: str) -> str:
@@ -298,7 +298,7 @@ def _register_loading_tools(mcp, state: SessionState, file_access: FileAccess) -
             Confirmation JSON or error envelope.
         """
         if state.remove_model(model_id):
-            return json.dumps({"unloaded": model_id})
+            return to_json({"unloaded": model_id})
         return error_response(ErrorCode.MODEL_NOT_FOUND, f"No model with id '{model_id}'.")
 
     @mcp.tool()
@@ -311,4 +311,4 @@ def _register_loading_tools(mcp, state: SessionState, file_access: FileAccess) -
             JSON with the number of models removed.
         """
         count = state.clear()
-        return json.dumps({"cleared": count})
+        return to_json({"cleared": count})

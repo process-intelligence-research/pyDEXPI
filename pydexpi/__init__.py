@@ -1,5 +1,6 @@
 import logging
 
+from pydexpi.loaders.conversion import ConversionReport, convert_file
 from pydexpi.loaders.public import (
     GraphSet,
     get_graph,
@@ -21,8 +22,10 @@ from pydexpi.toolkits.display_name import get_display_name
 
 __all__ = [
     "DEXPI_SPEC_VERSION",
+    "ConversionReport",
     "GraphSet",
     "attribute_label",
+    "convert_file",
     "enum_value_label",
     "get_display_name",
     "get_graph",

@@ -8,14 +8,14 @@ from pydexpi.toolkits.process_materials import (
     unordered_fractions,
 )
 from pydexpi.validation.engine import LevelOfRecommendation, RuleScope, ValidationIssue
-from pydexpi.validation.rules._naming import referenced_object_name
+from pydexpi.validation.rules._naming import distinct_object_names
 
 #: How many streams or templates an issue names before it counts the rest.
 _NAMED = 5
 
 
 def _named(objects: list) -> str:
-    names = [referenced_object_name(obj) for obj in objects[:_NAMED]]
+    names = distinct_object_names(*objects[:_NAMED])
     more = len(objects) - len(names)
     return ", ".join(names) + (f" and {more} more" if more else "")
 

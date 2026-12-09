@@ -104,7 +104,7 @@ def test_serializer_uses_factories_and_serializes_nested_values(
     monkeypatch.setattr(
         bmu,
         "get_composition_attributes",
-        lambda obj: {
+        lambda obj, standard_fields_only=False: {
             "compositionChild": obj.compositionChild,
             "compositionChildren": obj.compositionChildren,
         },
@@ -112,7 +112,7 @@ def test_serializer_uses_factories_and_serializes_nested_values(
     monkeypatch.setattr(
         bmu,
         "get_reference_attributes",
-        lambda obj: {
+        lambda obj, standard_fields_only=False: {
             "referenceTarget": obj.referenceTarget,
             "referenceTargets": obj.referenceTargets,
         },
@@ -120,7 +120,7 @@ def test_serializer_uses_factories_and_serializes_nested_values(
     monkeypatch.setattr(
         bmu,
         "get_data_attributes",
-        lambda obj: (
+        lambda obj, standard_fields_only=False: (
             {"quantity": obj.quantity, "quantityList": obj.quantityList}
             if hasattr(obj, "quantity")
             else {"nestedValue": obj.nestedValue}

@@ -46,6 +46,7 @@ from pydexpi.pydexpi_classes.pydexpi_classes import (
 )
 from pydexpi.toolkits import companions, flow_arrows, routing
 from pydexpi.toolkits.diagram_toolkit import own_symbol_usage, symbol_extent
+from pydexpi.toolkits.display_name import compose_messages
 from pydexpi.toolkits.finite_geometry import NonFiniteGeometryError
 from pydexpi.toolkits.process_drawing import (
     connection_lines,
@@ -117,15 +118,18 @@ def _bounded_list(items: list) -> dict[str, Any]:
 
 
 def _bounded(conflicts: list) -> dict[str, Any]:
-    """*conflicts*, each described, bounded by :func:`_bounded_list`."""
-    return _bounded_list([conflict.describe() for conflict in conflicts])
+    """*conflicts*, described with one naming over all of them (#66), bounded by
+    :func:`_bounded_list`."""
+    return _bounded_list(compose_messages(*(conflict.parts for conflict in conflicts)))
 
 
 class _Delegations:
     """The delegation links of one process model, read once per ``describe_item`` call.
 
     Every field is the toolkit's own answer (:mod:`process_hierarchy`), so a reply cannot say
-    something the rule ``pydexpi_process_port_delegation_consistent`` does not.
+    something the rule ``pydexpi_process_port_delegation_consistent`` does not. A port's
+    ``problems`` are composed together across all its links (#66), so the reply may add an id
+    to tell apart two objects that the rule's issue, one per link, names on their own.
     """
 
     def __init__(
@@ -167,7 +171,8 @@ class _Delegations:
             "cyclic": cyclic,
             "delegates": _bounded_list([object_summary(below) for below in delegates]),
             **self.fields("port_delegation", self.model, self.process_model, port, delegated),
-            "problems": _bounded_list([problem.message for problem in problems]),
+            # One naming over the port's problems, which a reply shows together (#66).
+            "problems": _bounded_list(compose_messages(*(problem.parts for problem in problems))),
         }
 
 

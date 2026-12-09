@@ -6,6 +6,9 @@ Two different notions live here, and they must not be confused:
   of their unordered lists. A list whose order carries meaning (``pydexpi.toolkits.list_order``:
   every list the specification declares ordered -- a vector's values, a template's component
   list, the drawing's geometry and z-order -- and a segment's flow order) is compared in order.
+  So is an extension property a DEXPI profile declares ``isOrdered``; extension values,
+  compositions and references are covered as the JSON model writes them
+  (`pydexpi.profiles.documents`), by qualified names (ADR 0004, R2 and R5).
   The hash is Python's ``hash()`` of the canonical bytes, so it is salted per process: compare two
   values from the same run, never persist one.
 - :func:`model_digest` fingerprints the *exact serialized state* of a model, list order included,
@@ -95,6 +98,10 @@ def model_digest(model: PyDexpiBaseModel) -> str:
 
     The input is the pyDEXPI JSON serializer's representation of the model, written as JSON with
     sorted keys and no insignificant whitespace, encoded as UTF-8.
+
+    DEXPI profile information is covered (ADR 0004, R2 and R5), as the JSON model writes it
+    (`pydexpi.profiles.documents`): by qualified names, never a prefix. A model without profile
+    information digests exactly as it did before profiles existed.
 
     Parameters
     ----------

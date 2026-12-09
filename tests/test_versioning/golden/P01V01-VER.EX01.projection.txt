@@ -1,4 +1,4 @@
-# pydexpi-projection 2
+# pydexpi-projection 4
 
 ## (document)
 
@@ -60,3 +60,6 @@ Nozzle@bb77dc341f46
   nodes = [PipingNode@4489c0480572]
 
 PipingNode@4489c0480572
+
+## connectivity
+PipingNetworkSegment@758eb4aff283  Nozzle@4ee07a0fc5c5 -> Nozzle@bb77dc341f46

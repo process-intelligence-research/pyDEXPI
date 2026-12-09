@@ -62,6 +62,7 @@ class TestPublicAPIImports:
             "ValidationEngine",
             "ValidationIssue",
             "LevelOfRecommendation",
+            "ProfileValidationReport",
             "ValidationRule",
             "RuleScope",
             "RuleRef",

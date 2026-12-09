@@ -41,6 +41,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 
+from pydexpi.diff.connectivity import ConnectivityDiff
 from pydexpi.diff.domains import ChangeDomain, domain_of_class
 from pydexpi.loaders.value_codec import JsonValue, encode_value
 from pydexpi.pydexpi_classes.pydexpi_classes import PyDexpiBaseModel
@@ -67,10 +68,13 @@ __all__ = [
 #:   whether or not the diff tracks order. A format-1 payload still validates, for display, but
 #:   it does not say what a format-2 diff of the same models says, so a consumer that acts on
 #:   a diff should refuse it and recompute the diff.
-DIFF_FORMAT_VERSION: Literal["2"] = "2"
+#: - ``"3"``: the ``connectivity`` section, the segments added, removed and rewired between the
+#:   two models, in tags. A format-2 payload has no such section; it reads as ``None`` (not
+#:   computed), not as "no connectivity change".
+DIFF_FORMAT_VERSION: Literal["3"] = "3"
 
 #: The format versions ``DiffResult.model_validate`` reads.
-DiffFormatVersion = Literal["1", "2"]
+DiffFormatVersion = Literal["1", "2", "3"]
 
 Matching = Literal["id", "tag", "custom"]
 """How objects were matched between the two models: by stable id (``id_equality``), by
@@ -270,6 +274,10 @@ class DiffResult(BaseModel):
         Objects present only in the old model.
     modified_objects : list[ModifiedObject]
         Objects present in both models with changed attributes.
+    connectivity : ConnectivityDiff | None
+        The segments added, removed and rewired between the models, in tags. ``None`` means the
+        connectivity was not computed (a scoped diff, or a format-2 payload read back); it is not
+        the same as "no connectivity change".
     """
 
     format_version: DiffFormatVersion = DIFF_FORMAT_VERSION
@@ -279,6 +287,7 @@ class DiffResult(BaseModel):
     added_objects: list[AddedObject] = Field(default_factory=list)
     removed_objects: list[RemovedObject] = Field(default_factory=list)
     modified_objects: list[ModifiedObject] = Field(default_factory=list)
+    connectivity: ConnectivityDiff | None = None
 
     # ------------------------------------------------------------------
     # Convenience helpers
@@ -295,12 +304,13 @@ class DiffResult(BaseModel):
 
     @property
     def has_changes(self) -> bool:
-        """Return ``True`` if any diff category is non-empty."""
+        """Return ``True`` if any diff category, or the connectivity, is non-empty."""
         return bool(
             self.added_objects
             or self.removed_objects
             or self.modified_objects
             or self.moved_objects
+            or (self.connectivity is not None and self.connectivity.has_changes)
         )
 
     @property
@@ -347,6 +357,13 @@ class DiffResult(BaseModel):
         -------
         DiffResult
             A new result. The original is not changed.
+
+        Notes
+        -----
+        The *predicate* sees only the per-object entries, so it cannot say which of the
+        connectivity's segments a filtered diff still covers. The connectivity section is
+        therefore left uncomputed (``None``) in the result, not copied over: a rewire that every
+        kept entry is unrelated to would otherwise make the filtered diff report ``has_changes``.
         """
         return self.model_copy(
             update={
@@ -354,6 +371,7 @@ class DiffResult(BaseModel):
                 "added_objects": [entry for entry in self.added_objects if predicate(entry)],
                 "removed_objects": [entry for entry in self.removed_objects if predicate(entry)],
                 "modified_objects": [entry for entry in self.modified_objects if predicate(entry)],
+                "connectivity": None,
             }
         )
 
@@ -377,9 +395,16 @@ class DiffResult(BaseModel):
         return self.filter(lambda entry: not wanted.isdisjoint(entry_object_ids(entry)))
 
     def in_domains(self, *domains: ChangeDomain) -> DiffResult:
-        """Return the changes in the given domains (``"conceptual"``, ``"graphics"``, ...)."""
+        """Return the changes in the given domains (``"conceptual"``, ``"graphics"``, ...).
+
+        The connectivity section is engineering (conceptual) content, so it is kept only when
+        ``"conceptual"`` is among *domains*; a graphics- or metadata-only diff has none.
+        """
         wanted = set(domains)
-        return self.filter(lambda entry: entry.domain in wanted)
+        filtered = self.filter(lambda entry: entry.domain in wanted)
+        if "conceptual" in wanted:
+            filtered = filtered.model_copy(update={"connectivity": self.connectivity})
+        return filtered
 
     def semantic_only(self) -> DiffResult:
         """Return only the engineering (conceptual) changes."""

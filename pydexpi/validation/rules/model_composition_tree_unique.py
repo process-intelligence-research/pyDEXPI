@@ -43,10 +43,18 @@ class ModelCompositionTreeUnique:
         """
         issues = []
 
-        duplicates = self._find_duplicates(obj, set(), {})
+        seen: set[object] = set()
+        duplicates = self._find_duplicates(obj, seen, {})
+        # Where an extension composition of a DEXPI profile is involved, the profile's checks
+        # report it (ADR 0004, S2): each problem is reported once, standard or profile.
+        standard = [
+            duplicate
+            for marker, duplicate in duplicates.items()
+            if ("through an extension", marker) not in seen
+        ]
 
         # Make an issue for each duplicate found
-        issues.extend(self._make_issues_for_duplicates(list(duplicates.values())))
+        issues.extend(self._make_issues_for_duplicates(standard))
 
         return issues
 
@@ -54,8 +62,9 @@ class ModelCompositionTreeUnique:
     def _find_duplicates(
         cls,
         model: PyDexpiBaseModel,
-        seen: set[str | int],
+        seen: set[object],
         duplicates: dict[str | int, PyDexpiBaseModel],
+        extension: bool = False,
     ) -> dict[str | int, PyDexpiBaseModel]:
         """Find the ids reached more than once in the composition tree.
 
@@ -63,23 +72,46 @@ class ModelCompositionTreeUnique:
         across the whole document: the same object composed twice and two distinct objects that
         share an id both write one id twice. An object without an id falls back to ``id()``.
         Never ``==``: pydantic's comparison is deep per lookup, and two distinct same-id objects
-        compare unequal as soon as any field differs.
+        compare unequal as soon as any field differs. *extension* says the object is reached
+        through an extension composition, or below one: *seen* records it for its marker.
         """
         marker = getattr(model, "id", None) or id(model)
+        if extension:
+            seen.add(("through an extension", marker))
         if marker in seen:
             duplicates.setdefault(marker, model)
         else:
             seen.add(marker)
+        # An object met again on the path down to it composes itself, through standard or
+        # extension compositions: reported as a duplicate above, and not walked again, so the
+        # walk ends.
+        on_path = ("on path", id(model))
+        if on_path in seen:
+            return duplicates
+        seen.add(on_path)
 
-        # Recursively check all compositional attributes
-        for attr_value in base_model_utils.get_composition_attributes(model).values():
+        # Recursively check all compositional attributes, standard and those of the extension
+        # properties of DEXPI profiles: an object has one composing owner across both (S2).
+        values = [
+            (value, extension)
+            for value in base_model_utils.get_composition_attributes(
+                model, standard_fields_only=True
+            ).values()
+        ]
+        if model.__pydantic_private__ is not None:
+            values += [
+                (value, True)
+                for value in base_model_utils.extension_attributes(model, "composition").values()
+            ]
+        for attr_value, through in values:
             if isinstance(attr_value, PyDexpiBaseModel):
-                cls._find_duplicates(attr_value, seen, duplicates)
+                cls._find_duplicates(attr_value, seen, duplicates, through)
             elif isinstance(attr_value, list):
                 for item in attr_value:
                     if isinstance(item, PyDexpiBaseModel):
-                        cls._find_duplicates(item, seen, duplicates)
+                        cls._find_duplicates(item, seen, duplicates, through)
 
+        seen.discard(on_path)
         return duplicates
 
     @classmethod

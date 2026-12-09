@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A DEXPI profile with reference data, for the acceptance tests of ADR 0004 stage 5 (X8). Our own
+  fixture, in the DEXPI 2.0.1 metamodel form. Type codes are package-level named objects; a
+  catalogue object composes named symbols, which instances name by their name alone, as DISC
+  does. A tank refers to a type code through a class extension; a symbol usage, a profile class,
+  refers to a symbol through a property of its own.
+-->
+<Model name="Codes" uri="https://example.org/dexpi/profiles/Codes/1.0">
+  <Import prefix="Builtin" source="https://data.dexpi.org/meta/1.0.0/Builtin"/>
+  <Import prefix="Core" source="https://data.dexpi.org/models/2.0.1/Core.xml"/>
+  <Import prefix="Plant" source="https://data.dexpi.org/models/2.0.1/Plant.xml"/>
+  <Package name="Codes">
+    <ConcreteClass name="TypeCode">
+      <DataProperty name="Abbreviation" isOrdered="false" isUnique="false" lower="1" upper="1">
+        <DataTypeReference type="Builtin/String"/>
+      </DataProperty>
+    </ConcreteClass>
+    <ConcreteClass name="Symbol">
+      <DataProperty name="Label" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <DataTypeReference type="Builtin/String"/>
+      </DataProperty>
+    </ConcreteClass>
+    <ConcreteClass name="Catalogue">
+      <CompositionProperty name="Symbols" isOrdered="true" lower="0">
+        <ClassReference type="/Codes.Symbol"/>
+      </CompositionProperty>
+    </ConcreteClass>
+    <ConcreteClass name="SymbolUsage" superTypes="Core/ConceptualObject">
+      <ReferenceProperty name="Symbol" isOrdered="false" isUnique="false" lower="1" upper="1" oppositeLower="0">
+        <ClassReference type="/Codes.Symbol"/>
+      </ReferenceProperty>
+    </ConcreteClass>
+    <ClassExtension name="TankExtension" baseType="Plant/ProcessEquipment.Tank">
+      <ReferenceProperty name="TypeCode" isOrdered="false" isUnique="false" lower="0" upper="1" oppositeLower="0">
+        <ClassReference type="/Codes.TypeCode"/>
+      </ReferenceProperty>
+      <CompositionProperty name="Usages" isOrdered="false" lower="0">
+        <ClassReference type="/Codes.SymbolUsage"/>
+      </CompositionProperty>
+    </ClassExtension>
+    <Package name="TypeCodes">
+      <Object name="Motor" type="/Codes.TypeCode">
+        <Data property="Abbreviation"><String>M</String></Data>
+      </Object>
+      <Object name="Valve" type="/Codes.TypeCode">
+        <Data property="Abbreviation"><String>V</String></Data>
+      </Object>
+    </Package>
+    <Object name="Catalogue" type="/Codes.Catalogue">
+      <Components property="Symbols">
+        <Object name="S1" type="/Codes.Symbol">
+          <Data property="Label"><String>Pump</String></Data>
+        </Object>
+        <Object name="S2" type="/Codes.Symbol">
+          <Data property="Label"><String>Tank</String></Data>
+        </Object>
+      </Components>
+    </Object>
+  </Package>
+</Model>

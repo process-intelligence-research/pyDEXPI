@@ -6,9 +6,9 @@ semantic diff calls equal give identical text. It is deliberately not round-trip
 textual diff of it is never turned back into a model change -- load both revisions and use
 the semantic diff for that.
 
-Format (version 2)::
+Format (version 3)::
 
-    # pydexpi-projection 2
+    # pydexpi-projection 4
 
     ## conceptualModel.taggedPlantItems
 
@@ -21,7 +21,9 @@ Format (version 2)::
       ...
 
 - One block per object: a header line -- ``Class@token`` and the object's tag, if any -- then its
-  attributes indented two spaces, sorted by name. Unset attributes are left out.
+  attributes indented two spaces, sorted by name. Unset attributes are left out. A label (a tag
+  in a header, the readable name in a ``connectivity`` line) is kept on one physical line: a
+  newline is written ``\n`` and a backslash ``\\``, so a multiline tag cannot break the layout.
 - Composition children are listed in their parent as tokens and follow it as blocks,
   depth-first. A list whose order carries meaning (``pydexpi.toolkits.list_order``: the ones the
   specification declares ordered, and a segment's flow order) keeps it; any other is sorted by
@@ -35,6 +37,13 @@ Format (version 2)::
 - Sections group the blocks by where they live: the document itself, each list of the conceptual
   model, and the drawing (``diagram``, ``shapeCatalogues``). Within a section, top-level blocks
   are ordered by class and token -- so renaming a tag changes lines, and moves no block.
+- A ``connectivity`` section, after the drawing, has one line per piping segment:
+  ``<segment>  <source> -> <target>``, with segments and endpoints named by their tokens (see
+  :func:`pydexpi.diff.connectivity.connection_edges`). With ``connection_names=True`` each line
+  also ends with ``  # <readable names>``, such as ``S1: H1007.N2 -> T4750.N1``; the diff uses
+  this form, and a renamed item then changes only the readable part, which the diff ignores.
+
+Format 4 switched the ``connectivity`` section from tags to tokens.
 
 Version 2 changed four things version 1 sorted, flattened or kept: a
 unit is class-qualified rather than its bare literal (``Bar``), a list inside a value keeps the
@@ -77,8 +86,11 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Literal
 
+from pydexpi.diff.connectivity import connection_edges
 from pydexpi.diff.domains import domain_of_location
 from pydexpi.diff.ordering import is_order_significant
+from pydexpi.profiles.guard import refuse_profile_information
+from pydexpi.profiles.value_types import ProfileDatum
 from pydexpi.pydexpi_classes.pydexpi_classes import (
     MultiLanguageString,
     PhysicalQuantity,
@@ -89,6 +101,7 @@ from pydexpi.pydexpi_classes.pydexpi_classes import (
 )
 from pydexpi.pydexpi_classes.unit_resolution import qualified_unit_name
 from pydexpi.toolkits.base_model_utils import (
+    extension_attributes,
     get_composition_attributes,
     get_data_attributes,
     get_reference_attributes,
@@ -105,8 +118,9 @@ from pydexpi.versioning._index import _ModelIndex
 __all__ = ["PROJECTION_FORMAT_VERSION", "IdPolicy", "model_to_projection"]
 
 #: The version of the text format, written on the first line. 2: units class-qualified, lists
-#: in values and ordered reference lists in their order.
-PROJECTION_FORMAT_VERSION = "2"
+#: in values and ordered reference lists in their order. 3: a ``connectivity`` section. 4: the
+#: ``connectivity`` section names segments and endpoints by token rather than by tag.
+PROJECTION_FORMAT_VERSION = "4"
 
 IdPolicy = Literal["source", "all"]
 """Which ids to trust across revisions: those not shaped like ``make_id`` ids (a heuristic for
@@ -235,7 +249,13 @@ class _Tokens:
                 keys.append((object_id, (anchor, path)))
             else:
                 keys.append((object_id, (anchor, path, self._content(obj), get_tag(obj))))
-            for attribute, value in get_composition_attributes(obj).items():
+            # Standard and extension compositions (ADR 0004, stage 4): the connectivity diff
+            # names objects by these tokens; the projection itself refuses profile models.
+            standard = get_composition_attributes(obj, standard_fields_only=True)
+            for attribute, value in [
+                *standard.items(),
+                *extension_attributes(obj, "composition").items(),
+            ]:
                 members = value if isinstance(value, list) else [value] if value is not None else []
                 for member in members:
                     visit(member.id, anchor, (*path, attribute, type(member).__name__))
@@ -252,17 +272,27 @@ class _Tokens:
 
     def _content(self, obj: PyDexpiBaseModel) -> tuple:
         """Data without caption attributes, and the trusted objects referenced -- non-recursive,
-        so it cannot cycle. (The key adds the tag separately.)"""
+        so it cannot cycle. (The key adds the tag separately.) The extension properties of DEXPI
+        profiles count as the standard ones do (ADR 0004, stage 4): the connectivity diff names
+        objects by these tokens."""
         data = {
             name: _render(value, sort_lists=not is_order_significant(obj, name))
-            for name, value in get_data_attributes(obj).items()
+            for name, value in {
+                **get_data_attributes(obj, standard_fields_only=True),
+                **extension_attributes(obj, "data"),
+            }.items()
             if not _is_unset(value) and name not in _CAPTION_ATTRIBUTES
         }
         references = sorted(
-            f"{name}:{target.id}"
-            for name, value in get_reference_attributes(obj).items()
+            # A datum of a profile's reference data (X8) names itself, as trusted as a name.
+            f"{name}:{target}" if isinstance(target, ProfileDatum) else f"{name}:{target.id}"
+            for name, value in {
+                **get_reference_attributes(obj, standard_fields_only=True),
+                **extension_attributes(obj, "reference"),
+            }.items()
             for target in (value if isinstance(value, list) else [value])
-            if isinstance(target, PyDexpiBaseModel) and self.trusted(target.id)
+            if isinstance(target, ProfileDatum)
+            or (isinstance(target, PyDexpiBaseModel) and self.trusted(target.id))
         )
         return (data, references)
 
@@ -276,10 +306,20 @@ class _Tokens:
 # ---------------------------------------------------------------------------
 
 
+def _escape_label(label: str) -> str:
+    """A model-derived label on one physical line, so the projection stays line-oriented.
+
+    A tag or name may carry a newline or a backslash, and either would split or re-escape a
+    header line. ``\\`` stands for a backslash and ``\\n`` for a newline, decoded by
+    :func:`pydexpi.versioning.projection_diff._decode_label`.
+    """
+    return label.replace("\\", "\\\\").replace("\n", "\\n")
+
+
 def _block(obj: PyDexpiBaseModel, tokens: dict[str, str], keep: Callable[[str], bool]) -> list[str]:
     header = tokens[obj.id]
     tag = get_tag(obj)
-    lines = [f"{header}  {tag}" if tag else header]
+    lines = [f"{header}  {_escape_label(tag)}" if tag else header]
     attributes: dict[str, str] = {}
     for name, value in get_data_attributes(obj).items():
         if not _is_unset(value):
@@ -328,6 +368,8 @@ def model_to_projection(
     *,
     id_policy: IdPolicy = "source",
     include_graphics: bool = True,
+    connectivity_key: str = "token",
+    connection_names: bool = False,
 ) -> str:
     """Render *model* as stable, reviewable text.
 
@@ -342,19 +384,36 @@ def model_to_projection(
     include_graphics : bool, optional
         Include the drawing (``diagram`` and ``shapeCatalogues``). On by default; leave it off
         for a review of the engineering content alone.
+    connectivity_key : {"tag", "token"}, optional
+        How the ``connectivity`` section names segments and their endpoints. ``"token"`` (the
+        default) uses object tokens, so a renamed item keeps its connections. ``"tag"`` uses
+        tags, so a renamed item changes its connections.
+    connection_names : bool, optional
+        Append each connection's readable names (``# S1: H1007.N2 -> T4750.N1``). Off by default;
+        a rename then changes nothing in the ``connectivity`` section.
 
     Returns
     -------
     str
         The projection, ``\\n``-separated, ending in a newline.
     """
-    return _project(model, id_policy, include_graphics, "anchored")
+    return _project(
+        model, id_policy, include_graphics, "anchored", connectivity_key, connection_names
+    )
 
 
 def _project(
-    model: PyDexpiBaseModel, id_policy: IdPolicy, include_graphics: bool, strategy: str
+    model: PyDexpiBaseModel,
+    id_policy: IdPolicy,
+    include_graphics: bool,
+    strategy: str,
+    connectivity_key: str = "token",
+    connection_names: bool = False,
 ) -> str:
     """``model_to_projection`` with the identity strategy selectable, for the measurement."""
+    # The projection renders standard fields only: it would show a model with extension values
+    # as one without them (ADR 0004, R5).
+    refuse_profile_information("The review projection", model)
     index = _ModelIndex(model)
     tokens = _Tokens(index, id_policy, strategy).of
 
@@ -407,6 +466,13 @@ def _project(
                 )
         for member in members:
             emit(member, lines, descend=name != "conceptualModel")
+    lines += ["", "## connectivity"]
+    for edge in connection_edges(model, id_policy=id_policy, key=connectivity_key):
+        line = f"{edge.segment}  {edge.source or '-'} -> {edge.target or '-'}"
+        if connection_names and edge.display:
+            lines.append(f"{line}  # {_escape_label(edge.display)}")
+        else:
+            lines.append(line)
     return "\n".join(lines) + "\n"
 
 

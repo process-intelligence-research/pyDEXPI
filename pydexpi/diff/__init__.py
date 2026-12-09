@@ -33,6 +33,18 @@ Or just:
 >>> result = id_diff(model1, model2)
 """
 
+from pydexpi.diff.category_report import (
+    CATEGORIES,
+    category_of_object_type,
+    render_category_report,
+    render_category_report_projection,
+)
+from pydexpi.diff.connectivity import (
+    ConnectionChange,
+    ConnectionEdge,
+    ConnectivityDiff,
+    connectivity_diff,
+)
 from pydexpi.diff.default_diff import id_diff
 from pydexpi.diff.domains import CHANGE_DOMAINS, ChangeDomain
 from pydexpi.diff.engine import PyDexpiDiffEngine, SemanticEquality
@@ -52,11 +64,15 @@ from pydexpi.diff.scope import subtree_ids
 from pydexpi.diff.semantic_equality import TagEquality, id_equality
 
 __all__ = [
+    "CATEGORIES",
     "CHANGE_DOMAINS",
     "DIFF_FORMAT_VERSION",
     "AddedObject",
     "AttributeChange",
     "ChangeDomain",
+    "ConnectionChange",
+    "ConnectionEdge",
+    "ConnectivityDiff",
     "DiffEntry",
     "DiffResult",
     "Matching",
@@ -66,8 +82,12 @@ __all__ = [
     "RemovedObject",
     "SemanticEquality",
     "TagEquality",
+    "category_of_object_type",
+    "connectivity_diff",
     "id_diff",
     "id_equality",
     "is_order_significant",
+    "render_category_report",
+    "render_category_report_projection",
     "subtree_ids",
 ]

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A DEXPI profile for the acceptance tests of ADR 0004 stage 4: object-valued extension properties.
+  Our own fixture, in the DEXPI 2.0.1 metamodel form. Process equipment gets an unordered and an
+  ordered composition of a profile class, and an unordered set of references; the profile class
+  refers back to the equipment that composes it, a reference cycle through extensions.
+-->
+<Model name="Graph" uri="https://example.org/dexpi/profiles/Graph/1.0">
+  <Import prefix="Builtin" source="https://data.dexpi.org/meta/1.0.0/Builtin"/>
+  <Import prefix="Core" source="https://data.dexpi.org/models/2.0.1/Core.xml"/>
+  <Import prefix="Plant" source="https://data.dexpi.org/models/2.0.1/Plant.xml"/>
+  <Package name="Profile">
+    <ConcreteClass name="Attachment" superTypes="Core/ConceptualObject">
+      <DataProperty name="Title" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <DataTypeReference type="Builtin/String"/>
+      </DataProperty>
+      <ReferenceProperty name="AttachedTo" isOrdered="false" isUnique="false" lower="0" upper="1" oppositeLower="0">
+        <ClassReference type="Plant/ProcessEquipment.ProcessEquipment"/>
+      </ReferenceProperty>
+    </ConcreteClass>
+    <ClassExtension name="EquipmentExtension" baseType="Plant/ProcessEquipment.ProcessEquipment">
+      <DataProperty name="DesignCode" isOrdered="false" isUnique="false" lower="0" upper="1">
+        <DataTypeReference type="Builtin/String"/>
+      </DataProperty>
+      <CompositionProperty name="Attachments" isOrdered="false" lower="0">
+        <ClassReference type="/Profile.Attachment"/>
+      </CompositionProperty>
+      <CompositionProperty name="Revisions" isOrdered="true" lower="0">
+        <ClassReference type="/Profile.Attachment"/>
+      </CompositionProperty>
+      <ReferenceProperty name="Watchers" isOrdered="false" isUnique="true" lower="0" oppositeLower="0">
+        <ClassReference type="Plant/Instrumentation.ProcessInstrumentationFunction"/>
+      </ReferenceProperty>
+    </ClassExtension>
+  </Package>
+</Model>

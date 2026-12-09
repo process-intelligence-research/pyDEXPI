@@ -26,7 +26,11 @@ def drawing_elements(group, *, include_labels=False, include_children=False, _ro
 def first_stroke(group, **options):
     """The first actual stroke in a drawing, including a used shape's primitives, or None."""
     for element in drawing_elements(group, **options):
-        primitives = element.shape.primitives if isinstance(element, ShapeUsage) else [element]
+        if isinstance(element, ShapeUsage):
+            # A shape that did not load has no primitives to read (#64).
+            primitives = element.shape.primitives if element.shape is not None else []
+        else:
+            primitives = [element]
         for primitive in primitives:
             stroke = getattr(primitive, "stroke", None)
             if stroke is not None:

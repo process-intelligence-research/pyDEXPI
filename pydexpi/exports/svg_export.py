@@ -9,6 +9,7 @@ PNG and PDF export are delegated to the dedicated modules in this package::
     pydexpi.exports.pdf_export   -- SVG → PDF via svglib + reportlab
 """
 
+import logging
 import math
 import os
 from abc import ABC, abstractmethod
@@ -17,6 +18,7 @@ from pathlib import Path
 from lxml import etree
 
 from pydexpi.attribution import generator_comment
+from pydexpi.profiles.guard import refuse_profile_information
 from pydexpi.pydexpi_classes import (
     Color,
     ConnectorLine,
@@ -38,6 +40,10 @@ from pydexpi.pydexpi_classes import (
     Stroke,
     Text,
 )
+from pydexpi.pydexpi_classes._base import PyDexpiBaseModel
+from pydexpi.toolkits.display_name import referenced_object_name
+
+logger = logging.getLogger(__name__)
 
 
 def _rotated_half_extent(ellipse) -> tuple[float, float]:
@@ -913,15 +919,35 @@ def process_shape_catalogue(catalogue: ShapeCatalogue, output_dir: str) -> dict[
 class DrawShapeUsage(DrawSVG):
     """Converter for DEXPI shape usage to SVG format."""
 
-    def __init__(self, shape_usage: ShapeUsage, padding: float = 0.0, pretty: bool = False):
+    def __init__(
+        self,
+        shape_usage: ShapeUsage,
+        padding: float = 0.0,
+        pretty: bool = False,
+        represents: PyDexpiBaseModel | None = None,
+    ):
         """Initialize with a shape usage to convert.
 
         Args:
             shape_usage: The shape usage to convert
             padding: Extra space around the drawing
             pretty: If True, applies thinner line widths (0.3x) and scales to fit A3 size
+            represents: The object the usage's drawing represents, if known; the error for a
+                usage without a shape names it
+
+        Raises:
+            ValueError: If the usage has no shape, because the shape it uses did not load
         """
         super().__init__(padding, pretty)
+        if shape_usage.shape is None:
+            # A strict load leaves the shape out when it could not read it (#64); its primitives
+            # are unknown, so there is nothing to draw. The usage's id was likely minted by the
+            # load, so the object it draws is named too where the caller knows it.
+            drawn = f" of {referenced_object_name(represents)}" if represents is not None else ""
+            raise ValueError(
+                f"ShapeUsage {shape_usage.id!r}{drawn} has no shape: the shape it uses did not "
+                f"load, so it cannot be drawn."
+            )
         self.shape_usage = shape_usage
         # Create a DrawShape instance for the referenced shape
         self.shape_drawer = DrawShape(self.shape_usage.shape, padding, pretty)
@@ -1001,16 +1027,25 @@ class DrawShapeUsage(DrawSVG):
 class DrawRepresentationTypeGroup(DrawSVG):
     """Converter for DEXPI diagrams to SVG format."""
 
-    def __init__(self, group: RepresentationTypeGroup, padding: float = 0.0, pretty: bool = False):
+    def __init__(
+        self,
+        group: RepresentationTypeGroup,
+        padding: float = 0.0,
+        pretty: bool = False,
+        represents: PyDexpiBaseModel | None = None,
+    ):
         """Initialize with a representation group to convert.
 
         Args:
             group: The representation group to convert
             padding: Extra space around the drawing
             pretty: If True, applies thinner line widths (0.3x) and scales to fit A3 size
+            represents: The object the drawing this group belongs to represents, if any; the
+                DEBUG record of a symbol left out names it
         """
         super().__init__(padding, pretty)
         self.group = group
+        self.represents = represents
 
     def _add_metadata(self, svg: etree._Element) -> None:
         """Add group-specific metadata."""
@@ -1031,6 +1066,21 @@ class DrawRepresentationTypeGroup(DrawSVG):
         # Handle ShapeUsage elements directly (they require transformation handling)
         for element in self.group.elements:
             if isinstance(element, ShapeUsage):
+                if element.shape is None:
+                    # The shape did not load (#64): its primitives are unknown. The rest of the
+                    # drawing is drawn without this symbol. DEBUG, as the library logs: the load
+                    # recorded the refused shape, and validation reports the usage.
+                    drawn = (
+                        f" of {referenced_object_name(self.represents)}"
+                        if self.represents is not None
+                        else ""
+                    )
+                    logger.debug(
+                        "ShapeUsage %r%s is not drawn: the shape it uses did not load.",
+                        element.id,
+                        drawn,
+                    )
+                    continue
                 # Create DrawShapeUsage to handle transformations
                 shape_drawer = DrawShapeUsage(element, self.renderer.padding, self.renderer.pretty)
                 # Draw the shape and add it to our group
@@ -1135,6 +1185,8 @@ class DrawRepresentationGroup(DrawSVG):
         padding: float = 0.0,
         show_node_position: bool = False,
         pretty: bool = False,
+        *,
+        _on_path: tuple[RepresentationGroup, ...] = (),
     ):
         """Initialize with a representation group to convert.
 
@@ -1143,10 +1195,21 @@ class DrawRepresentationGroup(DrawSVG):
             padding: Extra space around the drawing
             show_node_position: If True, displays node position markers (default: False)
             pretty: If True, applies thinner line widths (0.3x) and scales to fit A3 size
+
+        Raises:
+            ValueError: If the group composes itself, directly or further down: groups are a
+                tree, and drawing a cycle would never end (#84).
         """
         super().__init__(padding, pretty)
+        if any(group is above for above in _on_path):
+            cycle = " -> ".join(str(g.id) for g in (*_on_path, group))
+            raise ValueError(
+                f"RepresentationGroup {group.id!r} composes itself ({cycle}): groups are a tree, "
+                f"and a cycle cannot be drawn."
+            )
         self.group = group
         self.show_node_position = show_node_position
+        self._on_path = (*_on_path, group)
 
     def _add_metadata(self, svg: etree._Element) -> None:
         """Add group-specific metadata with representation ID."""
@@ -1169,6 +1232,7 @@ class DrawRepresentationGroup(DrawSVG):
                     self.renderer.padding,
                     show_node_position=self.show_node_position,
                     pretty=self.renderer.pretty,
+                    _on_path=self._on_path,
                 )
                 nested_svg = drawer.draw_svg(return_element=True, background=False)
                 content = nested_svg.find("g")
@@ -1179,7 +1243,10 @@ class DrawRepresentationGroup(DrawSVG):
             elif isinstance(nested_group, RepresentationTypeGroup):
                 # Handle representation type groups using DrawRepresentationTypeGroup
                 drawer = DrawRepresentationTypeGroup(
-                    nested_group, self.renderer.padding, self.renderer.pretty
+                    nested_group,
+                    self.renderer.padding,
+                    self.renderer.pretty,
+                    represents=self.group.represents,
                 )
                 nested_svg = drawer.draw_svg(return_element=True, background=False)
                 content = nested_svg.find("g")
@@ -1228,7 +1295,12 @@ class DrawDiagram(DrawSVG):
             padding: Extra space around the drawing
             show_node_position: If True, displays node position markers (default: False)
             pretty: If True, applies thinner line widths (0.3x) and scales to fit A3 size
+
+        Raises:
+            ProfileInformationError: If the diagram holds DEXPI profile information, which the
+                drawing does not show yet (ADR 0004, R5).
         """
+        refuse_profile_information("The SVG export", diagram)
         super().__init__(padding, pretty)
         self.diagram = diagram
         self.show_node_position = show_node_position
@@ -1273,6 +1345,7 @@ class DrawDiagram(DrawSVG):
                     self.renderer.padding,
                     show_node_position=self.show_node_position,
                     pretty=self.renderer.pretty,
+                    _on_path=(self.diagram,),
                 )
                 nested_svg = drawer.draw_svg(return_element=True, background=False)
                 content = nested_svg.find("g")

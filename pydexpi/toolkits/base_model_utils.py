@@ -2,58 +2,128 @@
 are the common parents to the pydexpi classes, these are basic, overarching
 functionalities for all dexpi classes."""
 
+import functools
 import importlib
 import inspect
 import pkgutil
 import re
-from collections.abc import Mapping
+import threading
+import weakref
+from collections.abc import Callable, Mapping
 from enum import Enum
 from functools import cache
 from types import MappingProxyType
+from typing import Any
 
 from pydantic_core import PydanticUndefined
 
 import pydexpi.pydexpi_classes as root
 from pydexpi.pydexpi_classes import PyDexpiBaseModel, PyDexpiDataTypeBaseModel, pydexpi_classes
+from pydexpi.pydexpi_classes._base import extension_container
 from pydexpi.pydexpi_classes.core import diagram as core_diagram
 from pydexpi.pydexpi_classes.plant import diagram as plant_diagram
 
+#: Ends the message of a getter's refusal: the two ways on (ADR 0004, R5; stage 4, S6 P2).
+_STANDARD_VIEW_HINT = (
+    " Its standard attributes alone are the explicit standard_fields_only=True; its extension "
+    "properties are read with base_model_utils.extension_attributes(obj, category)."
+)
 
-def get_composition_attributes(dexpi_object: PyDexpiBaseModel) -> dict:
+
+def _refuse_extensions(operation: str, dexpi_object: object, category: str) -> None:
+    """Raise `pydexpi.profiles.ProfileInformationError` if *dexpi_object* holds an extension
+    value of *category*, which a getter of standard fields would leave out (R5). A profile class
+    or a profile context alone is no reason: what the getter returns is then complete."""
+    if getattr(dexpi_object, "__pydantic_private__", None) is None:
+        return  # a standard object's private state is None; checked first, it costs nothing
+    container = extension_container(dexpi_object)
+    held = [n for n in container or () if container.kind(n).category == category]
+    if held:
+        # Imported here: pydexpi.profiles imports this module.
+        from pydexpi.profiles.errors import ProfileInformationError, ProfileIssue
+
+        issues = [
+            ProfileIssue(
+                dexpi_object.id,  # type: ignore[attr-defined]
+                type(dexpi_object).__name__,
+                f"extension value {name}",
+                name,
+            )
+            for name in held
+        ]
+        raise ProfileInformationError(operation, issues, _STANDARD_VIEW_HINT)
+
+
+def get_composition_attributes(
+    dexpi_object: PyDexpiBaseModel, *, standard_fields_only: bool = False
+) -> dict:
     """
     Retrieve attributes from a DEXPI object with the 'composition' attribute category.
+
+    Standard fields only. An object that composes objects through an extension of a DEXPI
+    profile (ADR 0004) is refused, since they would be missing (R5); `extension_attributes`
+    returns them.
 
     Parameters
     ----------
     dexpi_object : PyDexpiBaseModel
         An instance of a DEXPI model from which composition attributes are extracted.
+    standard_fields_only : bool, optional
+        The explicit standard-only mode: return the standard composition attributes of an
+        object holding profile information too, without its extension compositions.
 
     Returns
     -------
     dict
         A dictionary where the keys are field names and the values are the corresponding
-        field values with the '"composition"' category."""
+        field values with the '"composition"' category.
+
+    Raises
+    ------
+    pydexpi.profiles.ProfileInformationError
+        If *dexpi_object* holds an extension value of the category and *standard_fields_only* is
+        not set."""
+    if not standard_fields_only:
+        _refuse_extensions("get_composition_attributes", dexpi_object, "composition")
     return _get_attributes_with_category(dexpi_object, "composition")
 
 
-def get_reference_attributes(dexpi_object: PyDexpiBaseModel) -> dict:
+def get_reference_attributes(
+    dexpi_object: PyDexpiBaseModel, *, standard_fields_only: bool = False
+) -> dict:
     """
     Retrieve attributes from a DEXPI object with the 'reference' attribute category.
+
+    Standard fields only; an object that refers to objects through an extension is refused, as
+    by `get_composition_attributes`.
 
     Parameters
     ----------
     dexpi_object : PyDexpiBaseModel
         An instance of a DEXPI model from which reference attributes are extracted.
+    standard_fields_only : bool, optional
+        The explicit standard-only mode: return the standard reference attributes of an object
+        holding profile information too, without its extension references.
 
     Returns
     -------
     dict
         A dictionary where the keys are field names and the values are the corresponding
-        field values with the '"reference"' category."""
+        field values with the '"reference"' category.
+
+    Raises
+    ------
+    pydexpi.profiles.ProfileInformationError
+        If *dexpi_object* holds an extension value of the category and *standard_fields_only* is
+        not set."""
+    if not standard_fields_only:
+        _refuse_extensions("get_reference_attributes", dexpi_object, "reference")
     return _get_attributes_with_category(dexpi_object, "reference")
 
 
-def get_data_attributes(dexpi_object: PyDexpiBaseModel) -> dict:
+def get_data_attributes(
+    dexpi_object: PyDexpiBaseModel, *, standard_fields_only: bool = False
+) -> dict:
     """
     Retrieve attributes from a DEXPI object with the 'data' attribute category.
 
@@ -61,13 +131,62 @@ def get_data_attributes(dexpi_object: PyDexpiBaseModel) -> dict:
     ----------
     dexpi_object : PyDexpiBaseModel
         An instance of a DEXPI model from which data attributes are extracted.
+    standard_fields_only : bool, optional
+        The explicit standard-only mode: return the standard data attributes of an object that
+        holds extension data values of a DEXPI profile (ADR 0004) as well, without them. By
+        default such an object is refused, since its extension values would be missing.
 
     Returns
     -------
     dict
         A dictionary where the keys are field names and the values are the corresponding
-        field values with the '"data"' category."""
+        field values with the '"data"' category.
+
+    Raises
+    ------
+    pydexpi.profiles.ProfileInformationError
+        If *dexpi_object* holds an extension value of the category and *standard_fields_only* is
+        not set."""
+    if not standard_fields_only:
+        _refuse_extensions("get_data_attributes", dexpi_object, "data")
     return _get_attributes_with_category(dexpi_object, "data")
+
+
+def extension_attributes(dexpi_object: object, category: str) -> dict[str, Any]:
+    """The extension properties of *dexpi_object* of one category, the separate channel beside
+    the standard getters (ADR 0004, stage 4, S6 option P2).
+
+    Keyed by each property's qualified name in text form, ``<model uri>#<path>``, which holds a
+    ``#`` and so never collides with a field name. A value is what the object holds: the object
+    itself for a composition or reference (S1), a data value as stored; a property of several
+    values is a new list, as a standard list field reads. Only the properties set are present,
+    in the order of their names; an object without extension values has none. Whether the order
+    of a list carries meaning is `pydexpi.toolkits.list_order.is_ordered`, as for a field.
+
+    An operation that supports profiles merges this with the standard getter of the category,
+    called with ``standard_fields_only=True``. Needs no registry: the object records each
+    value's category.
+
+    Parameters
+    ----------
+    dexpi_object : object
+        Any object; only a pyDEXPI object can hold extension values.
+    category : {"composition", "reference", "data"}
+        The category of property to return.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``{qualified name: value}``.
+    """
+    container = extension_container(dexpi_object)
+    if not container:
+        return {}
+    return {
+        str(name): list(value) if isinstance(value, tuple) else value
+        for name, value in container.items()
+        if container.kind(name).category == category
+    }
 
 
 def _get_attributes_with_category(
@@ -188,7 +307,35 @@ def _get_attribute_names_with_category_from_class(
     return names
 
 
-@cache
+def class_cache[R](function: Callable[[type], R]) -> Callable[[type], R]:
+    """`functools.cache` for a function of a class, holding each class weakly.
+
+    A profile class (ADR 0004) is generated at runtime, and one with several DEXPI supertypes is
+    its own `fields_class`: a cache keyed by it must not keep it alive once its registry is let
+    go (``tests/test_profiles/test_identity.py``). An argument that cannot be held weakly, such
+    as None, is not cached. A hit takes no lock; only a store does, and a finalizer that calls
+    the function while one is stored does not wait on it. ``cache_clear()`` empties the cache.
+    """
+    results: weakref.WeakKeyDictionary[type, R] = weakref.WeakKeyDictionary()
+    lock = threading.RLock()
+
+    @functools.wraps(function)
+    def cached(dexpi_class: type) -> R:
+        try:
+            return results[dexpi_class]
+        except KeyError:
+            pass
+        except TypeError:  # cannot be held weakly: None, say
+            return function(dexpi_class)
+        result = function(dexpi_class)
+        with lock:
+            return results.setdefault(dexpi_class, result)
+
+    cached.cache_clear = results.clear  # type: ignore[attr-defined]
+    return cached
+
+
+@class_cache
 def dexpi_attribute_names(dexpi_class: type) -> Mapping[str, str]:
     """``{field name: DEXPI attribute name}`` for the fields whose DEXPI name is not derived.
 

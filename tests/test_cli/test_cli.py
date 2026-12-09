@@ -346,24 +346,19 @@ class TestConvert:
         assert xml_out.stat().st_size > 0
         assert "falling back" not in result.output
 
-    def test_convert_fast_preserves_source_ids(self, tmp_path, reference_pid_2_0_1):
-        """``--fast`` keeps the source ids where the default route generates new ones."""
+    def test_convert_writes_the_document_fast_writes(self, tmp_path, reference_pid_2_0_1):
+        """Both routes write the source's ids and no others, the same on every run (#54)."""
+        written = []
+        for name, fast in (("default", []), ("again", []), ("fast", ["--fast"])):
+            out = tmp_path / f"{name}.json"
+            result = runner.invoke(
+                app, ["convert", str(reference_pid_2_0_1), "-o", str(out), *fast]
+            )
+            assert result.exit_code == 0, result.output
+            written.append(out.read_text(encoding="utf-8"))
 
-        def count_ids(node) -> int:
-            if isinstance(node, dict):
-                return ("id" in node) + sum(count_ids(v) for v in node.values())
-            if isinstance(node, list):
-                return sum(count_ids(v) for v in node)
-            return 0
-
-        default_out = tmp_path / "default.json"
-        fast_out = tmp_path / "fast.json"
-        runner.invoke(app, ["convert", str(reference_pid_2_0_1), "-o", str(default_out)])
-        runner.invoke(app, ["convert", str(reference_pid_2_0_1), "-o", str(fast_out), "--fast"])
-
-        default_ids = count_ids(json.loads(default_out.read_text(encoding="utf-8")))
-        fast_ids = count_ids(json.loads(fast_out.read_text(encoding="utf-8")))
-        assert fast_ids < default_ids
+        assert written[0] == written[1]
+        assert json.loads(written[0]) == json.loads(written[2])
 
     def test_convert_writes_platform_independent_line_endings(self, tmp_path, reference_pid_2_0_1):
         """Neither conversion route translates line endings.
@@ -962,6 +957,76 @@ def revision(tmp_path):
     return old, new
 
 
+class TestConnectivityDiff:
+    """Tests for ``pydexpi diff --connectivity``."""
+
+    @pytest.fixture()
+    def c01v04_path(self, training_test_cases_dir):
+        return str(training_test_cases_dir / "C01V04-VER.EX01.xml")
+
+    def test_json_is_a_connectivity_diff(self, c01v04_path):
+        from pydexpi.diff import ConnectivityDiff
+
+        result = runner.invoke(app, ["diff", c01v04_path, c01v04_path, "--connectivity", "--json"])
+        assert result.exit_code == 0, result.output
+        parsed = ConnectivityDiff.model_validate_json(result.stdout)
+        assert not parsed.has_changes
+
+    def test_identical_models_pass_exit_code(self, c01v04_path):
+        result = runner.invoke(
+            app, ["diff", c01v04_path, c01v04_path, "--connectivity", "--exit-code"]
+        )
+        assert result.exit_code == 0, result.output
+        assert "0 added, 0 removed, 0 rewired" in result.output
+
+    def test_conflicts_with_patch(self, c01v04_path):
+        result = runner.invoke(app, ["diff", c01v04_path, c01v04_path, "--connectivity", "--patch"])
+        assert result.exit_code != 0
+
+    def test_default_method_matches_query_on_training_case(self, c01v04_path):
+        base = ["diff", c01v04_path, c01v04_path, "--connectivity", "--json"]
+        default = runner.invoke(app, base)
+        query = runner.invoke(app, [*base, "--connectivity-method", "query"])
+        assert default.exit_code == 0 and query.exit_code == 0, default.output
+        assert default.stdout == query.stdout
+
+    def test_method_needs_connectivity(self, c01v04_path):
+        result = runner.invoke(
+            app, ["diff", c01v04_path, c01v04_path, "--connectivity-method", "piping-toolkit"]
+        )
+        assert result.exit_code != 0
+
+    def test_unknown_method_is_rejected(self, c01v04_path):
+        result = runner.invoke(
+            app, ["diff", c01v04_path, c01v04_path, "--connectivity", "--connectivity-method", "x"]
+        )
+        assert result.exit_code != 0
+
+
+class TestProjectionDiff:
+    """Tests for ``pydexpi diff --projection``."""
+
+    @pytest.fixture()
+    def c01v04_path(self, training_test_cases_dir):
+        return str(training_test_cases_dir / "C01V04-VER.EX01.xml")
+
+    def test_reloaded_xml_has_no_projection_changes(self, c01v04_path):
+        # Each load re-mints the XML ids, so the id diff sees every object as changed while the
+        # projection, keyed by content and location, sees none.
+        by_id = runner.invoke(app, ["diff", c01v04_path, c01v04_path, "--exit-code"])
+        assert by_id.exit_code == 1, by_id.output
+
+        result = runner.invoke(
+            app, ["diff", c01v04_path, c01v04_path, "--projection", "--exit-code"]
+        )
+        assert result.exit_code == 0, result.output
+        assert "No differences." in result.output
+
+    def test_conflicts_with_json(self, c01v04_path):
+        result = runner.invoke(app, ["diff", c01v04_path, c01v04_path, "--projection", "--json"])
+        assert result.exit_code != 0
+
+
 class TestDiff:
     """Tests for ``pydexpi diff``."""
 
@@ -992,6 +1057,129 @@ class TestDiff:
         old, new = revision
         assert runner.invoke(app, ["diff", str(old), str(new), "--exit-code"]).exit_code == 1
         assert runner.invoke(app, ["diff", str(old), str(old), "--exit-code"]).exit_code == 0
+
+    def test_report_category(self, revision):
+        old, new = revision
+        result = runner.invoke(app, ["diff", str(old), str(new), "--report", "category"])
+        assert result.exit_code == 0, result.output
+        lines = result.output.splitlines()
+        assert lines[0] == "Engineering category report"
+        assert "added" in lines[1]
+
+    def test_report_is_not_the_default(self, revision):
+        old, new = revision
+        result = runner.invoke(app, ["diff", str(old), str(new)])
+        assert result.exit_code == 0
+        assert "Engineering category report" not in result.output
+
+    def test_report_category_depth(self, revision):
+        old, new = revision
+        d1 = runner.invoke(
+            app, ["diff", str(old), str(new), "--report", "category", "--depth", "1"]
+        )
+        d3 = runner.invoke(
+            app, ["diff", str(old), str(new), "--report", "category", "--depth", "3"]
+        )
+        assert d1.exit_code == 0 and d3.exit_code == 0
+        assert "->" not in d1.output  # summary only, no attribute deltas
+        assert len(d3.output) > len(d1.output)
+
+    def test_report_category_exit_code(self, revision):
+        old, new = revision
+        result = runner.invoke(
+            app,
+            ["diff", str(old), str(new), "--report", "category", "--exit-code"],
+        )
+        assert result.exit_code == 1
+
+    def test_report_category_with_projection(self, revision):
+        old, new = revision
+        result = runner.invoke(
+            app,
+            ["diff", str(old), str(new), "--report", "category", "--projection", "--semantic-only"],
+        )
+        assert result.exit_code == 0, result.output
+        lines = result.output.splitlines()
+        assert lines[0] == "Engineering category report"
+        assert "added" in lines[1]
+        # Projection has no moved objects, so the header lists exactly three counts
+        # ("moved" is a substring of "removed", so match the whole line).
+        assert re.fullmatch(r"\s+\d+ added, \d+ removed, \d+ modified", lines[1])
+
+    def test_report_category_projection_exit_code(self, revision):
+        old, new = revision
+        result = runner.invoke(
+            app,
+            ["diff", str(old), str(new), "--report", "category", "--projection", "--exit-code"],
+        )
+        assert result.exit_code == 1
+
+    def test_report_unknown_kind(self, revision):
+        old, new = revision
+        result = runner.invoke(app, ["diff", str(old), str(new), "--report", "nope"])
+        assert result.exit_code == 2
+        assert "--report must be one of: category, svg" in _plain(result.output)
+
+    # --report svg: an automatic redline of the revision, computed by the semantic
+    # projection diff and drawn as one overlay of the new diagram (added objects green,
+    # removed objects red, modified attributes yellow).
+
+    def test_report_svg_requires_projection(self, revision):
+        old, new = revision
+        result = runner.invoke(app, ["diff", str(old), str(new), "--report", "svg"])
+        assert result.exit_code == 2
+        assert "--report svg" in _plain(result.output) and "--projection" in _plain(result.output)
+
+    def test_report_svg_writes_an_overlay(self, revision, tmp_path):
+        old, new = revision
+        out = tmp_path / "redline.svg"
+        result = runner.invoke(
+            app,
+            [
+                "diff",
+                str(old),
+                str(new),
+                "--projection",
+                "--report",
+                "svg",
+                "--svg-output",
+                str(out),
+            ],
+        )
+        assert result.exit_code == 0, result.output
+        assert out.is_file()
+        svg = out.read_text(encoding="utf-8")
+        # The revision retags one item and adds an (undrawn) tank: the retag shows as yellow
+        # (modified attributes), so the overlay carries the modified color and reports counts.
+        assert svg.startswith("<?xml")
+        assert "#d9a400" in svg
+        assert "Redline:" in result.output
+        assert "modified 3" in result.output
+
+    def test_report_svg_default_name(self, revision, tmp_path, monkeypatch):
+        old, new = revision
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        monkeypatch.chdir(elsewhere)
+        result = runner.invoke(app, ["diff", str(old), str(new), "--projection", "--report", "svg"])
+        assert result.exit_code == 0, result.output
+        # The default is the old model's path with a .redline.svg suffix, not the working dir.
+        assert old.with_suffix(".redline.svg").is_file()
+        assert not list(elsewhere.iterdir())
+
+    def test_report_svg_exit_code(self, revision):
+        old, new = revision
+        result = runner.invoke(
+            app, ["diff", str(old), str(new), "--projection", "--report", "svg", "--exit-code"]
+        )
+        assert result.exit_code == 1
+
+    @pytest.mark.parametrize("flag", ["--json", "--patch", "--connectivity"])
+    def test_report_excluded(self, revision, flag):
+        old, new = revision
+        result = runner.invoke(app, ["diff", str(old), str(new), "--report", "category", flag])
+        assert result.exit_code == 2
+        assert "cannot be combined" in _plain(result.output)
 
     def test_exit_code_tracks_ordered_lists(self, tmp_path):
         """A reordered segment is a change, so --exit-code must call it one, with or without
@@ -1057,7 +1245,7 @@ class TestGitProjection:
         old = REFERENCE_JSON
         result = runner.invoke(app, ["git-projection", str(old), "--id-policy", "all"])
         assert result.exit_code == 0
-        assert result.stdout_bytes.startswith(b"# pydexpi-projection 2\n")
+        assert result.stdout_bytes.startswith(b"# pydexpi-projection 4\n")
         assert b"\r\n" not in result.stdout_bytes
 
     def test_matches_the_library(self):
@@ -1074,7 +1262,7 @@ class TestGitProjection:
         out = tmp_path / "A.projection.txt"
         result = runner.invoke(app, ["git-projection", str(old), "-o", str(out)])
         assert result.exit_code == 0
-        assert out.read_bytes().startswith(b"# pydexpi-projection 2")
+        assert out.read_bytes().startswith(b"# pydexpi-projection 4")
 
     def test_a_model_with_a_duplicate_id_fails_with_one_line(self, tmp_path):
         """A lenient load keeps two objects that share an id (Tennessee Eastman's file has
@@ -1130,7 +1318,7 @@ class TestLenient:
 
         calls = []
 
-        def fake_load(content, *, strict=True):
+        def fake_load(content, *, strict=True, schema_registry=None):
             calls.append(strict)
             return public.LoadReport(model=EngineeringModel(), errors=())
 
@@ -1239,8 +1427,8 @@ class TestLenient:
 
         real = public.load_xml_with_report
 
-        def with_a_warning(content, *, strict=True):
-            report = real(content, strict=strict)
+        def with_a_warning(content, *, strict=True, **options):
+            report = real(content, strict=strict, **options)
             entry = ErrorRegistryEntry(message="a note", level=ErrorLevels.WARNING)
             return public.LoadReport(model=report.model, errors=(*report.errors, entry))
 

@@ -22,6 +22,8 @@ rather than leaving the question open indefinitely.
 | --- | --- | --- |
 | [0001](0001-pydantic-as-parse-target.md) | Proposed | Pydantic as the parse target, or only as the schema |
 | [0002](0002-model-change-representations.md) | Accepted | Comparing model states, and reviewing them in Git |
+| [0003](0003-yaml-notation.md) | Accepted | A YAML notation for models edited in Git |
+| [0004](0004-dexpi-profiles.md) | Accepted | DEXPI profiles |
 
 ## Writing one
 

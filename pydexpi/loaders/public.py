@@ -21,6 +21,9 @@ XML input is routed by content: DEXPI XML goes to ``DexpiXmlSerializer``, Proteu
 whose ``PlantInformation/@OriginatingSystem`` is ``"PlantEngineer"`` to
 ``PlantEngineerProteusSerializer``, which normalizes that vendor's dialect before parsing.
 
+Converting a file to DEXPI XML or JSON is `pydexpi.loaders.conversion.convert_file`, exported by
+``pydexpi``, whose conversion ``pydexpi convert`` shares.
+
 Graph building is also exposed via :func:`get_graph` and :func:`get_graphs`,
 which wrap the internal ``GraphLoader`` / ``GraphAbstractor`` pipeline so that
 callers never need to import those classes directly.
@@ -50,6 +53,7 @@ if TYPE_CHECKING:
     import networkx as nx
 
     from pydexpi.loaders.graph_loader import GraphLevelName
+    from pydexpi.profiles.registry import SchemaRegistry
 
 from pydexpi.loaders.compat import ConversionRefusedError
 from pydexpi.loaders.error_registry import ErrorLevels, ErrorRegistry, ErrorRegistryEntry
@@ -271,12 +275,16 @@ def _has_plant_information_tag(xml_content: str | bytes) -> bool:
     return _detect_xml_dialect(xml_content) != "dexpi"
 
 
-def _load_xml(xml_content: str | bytes, strict: bool) -> EngineeringModel:
+def _load_xml(
+    xml_content: str | bytes, strict: bool, schema_registry: SchemaRegistry | None = None
+) -> EngineeringModel:
     """Load XML text or bytes through the serializer its content calls for."""
-    return _load_xml_with_report(xml_content, strict).model
+    return _load_xml_with_report(xml_content, strict, schema_registry).model
 
 
-def _load_xml_with_report(xml_content: str | bytes, strict: bool) -> LoadReport:
+def _load_xml_with_report(
+    xml_content: str | bytes, strict: bool, schema_registry: SchemaRegistry | None = None
+) -> LoadReport:
     """Load XML text or bytes through the serializer its content calls for, keeping its errors.
 
     Parameters
@@ -285,6 +293,8 @@ def _load_xml_with_report(xml_content: str | bytes, strict: bool) -> LoadReport:
         XML content to load. Bytes are handed on as bytes, so the declared encoding is honoured.
     strict : bool
         Passed to ``DexpiXmlSerializer``; the Proteus serializers have no equivalent.
+    schema_registry : SchemaRegistry, optional
+        Passed to ``DexpiXmlSerializer``. Proteus XML carries no DEXPI profiles.
 
     Returns
     -------
@@ -298,7 +308,7 @@ def _load_xml_with_report(xml_content: str | bytes, strict: bool) -> LoadReport:
     elif dialect == "proteus":
         serializer = ProteusSerializer()
     else:
-        serializer = DexpiXmlSerializer(strict=strict)
+        serializer = DexpiXmlSerializer(strict=strict, schema_registry=schema_registry)
 
     # ProteusSerializer always returns a model; the tree-reference serializers return None when
     # loading fails critically, which _ensure_engineering_model turns into a ValueError.
@@ -315,9 +325,11 @@ def _load_xml_with_report(xml_content: str | bytes, strict: bool) -> LoadReport:
     return LoadReport(model=model, errors=tuple(loading_errors))
 
 
-def _load_json_with_report(json_content: str | bytes, strict: bool) -> LoadReport:
+def _load_json_with_report(
+    json_content: str | bytes, strict: bool, schema_registry: SchemaRegistry | None = None
+) -> LoadReport:
     """Load JSON text or bytes with a fresh ``JsonSerializer``, keeping its errors."""
-    serializer = JsonSerializer(strict=strict)
+    serializer = JsonSerializer(strict=strict, schema_registry=schema_registry)
     if isinstance(json_content, bytes):
         result = serializer.load_from_bytes(json_content)
     else:
@@ -332,7 +344,9 @@ def _load_json_with_report(json_content: str | bytes, strict: bool) -> LoadRepor
 # ---------------------------------------------------------------------------
 
 
-def load_xml_file(path: str | Path, *, strict: bool = True) -> EngineeringModel:
+def load_xml_file(
+    path: str | Path, *, strict: bool = True, schema_registry: SchemaRegistry | None = None
+) -> EngineeringModel:
     """Load a DEXPI model from an XML file on disk.
 
     Automatically detects Proteus format (PlantInformation tag) and routes
@@ -356,6 +370,11 @@ def load_xml_file(path: str | Path, *, strict: bool = True) -> EngineeringModel:
         **Applies to DEXPI XML only.** Proteus input is read by a Proteus serializer, which has
         no equivalent setting, so *strict* is ignored for a file that routes there. Routing is by
         content, not by this argument -- see above.
+    schema_registry : SchemaRegistry, optional
+        The `pydexpi.profiles.SchemaRegistry` a DEXPI XML document's profiles are read with
+        (ADR 0004, stage 5): the document binds the profiles its ``<Import>``s name, which
+        must be loaded into it, and is read with, bound to and checked against those. A
+        document importing a profile is refused without one. Default None: standard DEXPI.
 
     Returns
     -------
@@ -377,10 +396,12 @@ def load_xml_file(path: str | Path, *, strict: bool = True) -> EngineeringModel:
     if not path.exists():
         raise FileNotFoundError(f"File {path} does not exist.")
 
-    return _load_xml(path.read_bytes(), strict)
+    return _load_xml(path.read_bytes(), strict, schema_registry)
 
 
-def load_xml_string(xml_text: str, *, strict: bool = True) -> EngineeringModel:
+def load_xml_string(
+    xml_text: str, *, strict: bool = True, schema_registry: SchemaRegistry | None = None
+) -> EngineeringModel:
     """Load a DEXPI model from an XML string.
 
     Automatically detects Proteus format (PlantInformation tag) and routes
@@ -404,6 +425,11 @@ def load_xml_string(xml_text: str, *, strict: bool = True) -> EngineeringModel:
         **Applies to DEXPI XML only.** Proteus input is read by a Proteus serializer, which has
         no equivalent setting, so *strict* is ignored for a file that routes there. Routing is by
         content, not by this argument -- see above.
+    schema_registry : SchemaRegistry, optional
+        The `pydexpi.profiles.SchemaRegistry` a DEXPI XML document's profiles are read with
+        (ADR 0004, stage 5): the document binds the profiles its ``<Import>``s name, which
+        must be loaded into it, and is read with, bound to and checked against those. A
+        document importing a profile is refused without one. Default None: standard DEXPI.
 
     Returns
     -------
@@ -419,10 +445,12 @@ def load_xml_string(xml_text: str, *, strict: bool = True) -> EngineeringModel:
     TypeError
         If the parsed object is not an ``EngineeringModel``.
     """
-    return _load_xml(xml_text, strict)
+    return _load_xml(xml_text, strict, schema_registry)
 
 
-def load_xml_bytes(xml_bytes: bytes, *, strict: bool = True) -> EngineeringModel:
+def load_xml_bytes(
+    xml_bytes: bytes, *, strict: bool = True, schema_registry: SchemaRegistry | None = None
+) -> EngineeringModel:
     """Load a DEXPI model from XML bytes.
 
     Automatically detects Proteus format (PlantInformation tag) and routes
@@ -446,6 +474,11 @@ def load_xml_bytes(xml_bytes: bytes, *, strict: bool = True) -> EngineeringModel
         **Applies to DEXPI XML only.** Proteus input is read by a Proteus serializer, which has
         no equivalent setting, so *strict* is ignored for a file that routes there. Routing is by
         content, not by this argument -- see above.
+    schema_registry : SchemaRegistry, optional
+        The `pydexpi.profiles.SchemaRegistry` a DEXPI XML document's profiles are read with
+        (ADR 0004, stage 5): the document binds the profiles its ``<Import>``s name, which
+        must be loaded into it, and is read with, bound to and checked against those. A
+        document importing a profile is refused without one. Default None: standard DEXPI.
 
     Returns
     -------
@@ -461,10 +494,15 @@ def load_xml_bytes(xml_bytes: bytes, *, strict: bool = True) -> EngineeringModel
     TypeError
         If the parsed object is not an ``EngineeringModel``.
     """
-    return _load_xml(xml_bytes, strict)
+    return _load_xml(xml_bytes, strict, schema_registry)
 
 
-def load_xml_with_report(xml_content: str | bytes, *, strict: bool = True) -> LoadReport:
+def load_xml_with_report(
+    xml_content: str | bytes,
+    *,
+    strict: bool = True,
+    schema_registry: SchemaRegistry | None = None,
+) -> LoadReport:
     """Load a DEXPI model from XML content and return it with the loader's errors.
 
     The same routing and options as :func:`load_xml_string` / :func:`load_xml_bytes`, but the
@@ -480,6 +518,8 @@ def load_xml_with_report(xml_content: str | bytes, *, strict: bool = True) -> Lo
         declared encoding is honoured; read a file with ``Path.read_bytes()``.
     strict : bool, optional
         As for :func:`load_xml_file`. Default is ``True``.
+    schema_registry : SchemaRegistry, optional
+        As for :func:`load_xml_file`.
 
     Returns
     -------
@@ -495,7 +535,7 @@ def load_xml_with_report(xml_content: str | bytes, *, strict: bool = True) -> Lo
     TypeError
         If the parsed object is not an ``EngineeringModel``.
     """
-    return _load_xml_with_report(xml_content, strict)
+    return _load_xml_with_report(xml_content, strict, schema_registry)
 
 
 # ---------------------------------------------------------------------------
@@ -503,7 +543,12 @@ def load_xml_with_report(xml_content: str | bytes, *, strict: bool = True) -> Lo
 # ---------------------------------------------------------------------------
 
 
-def load_json_file(path: str | Path, *, strict: bool = True) -> EngineeringModel:
+def load_json_file(
+    path: str | Path,
+    *,
+    strict: bool = True,
+    schema_registry: SchemaRegistry | None = None,
+) -> EngineeringModel:
     """Load a DEXPI model from a JSON file on disk.
 
     A fresh ``JsonSerializer`` is created for each call to avoid shared
@@ -519,6 +564,9 @@ def load_json_file(path: str | Path, *, strict: bool = True) -> EngineeringModel
         error registry, which this function discards: use :func:`load_json_with_report` to read
         it. Needed to read back a process model that was itself loaded with ``strict=False``,
         since JSON keeps the omission. Default is ``True``.
+    schema_registry : SchemaRegistry, optional
+        The `pydexpi.profiles.SchemaRegistry` of the document's DEXPI profiles, which its
+        profile classes are resolved through (ADR 0004). Default is None, standard DEXPI only.
 
     Returns
     -------
@@ -539,10 +587,15 @@ def load_json_file(path: str | Path, *, strict: bool = True) -> EngineeringModel
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"File {path} does not exist.")
-    return _load_json_with_report(path.read_text(encoding="utf-8"), strict).model
+    return _load_json_with_report(path.read_text(encoding="utf-8"), strict, schema_registry).model
 
 
-def load_json_string(json_text: str, *, strict: bool = True) -> EngineeringModel:
+def load_json_string(
+    json_text: str,
+    *,
+    strict: bool = True,
+    schema_registry: SchemaRegistry | None = None,
+) -> EngineeringModel:
     """Load a DEXPI model from a JSON string.
 
     A fresh ``JsonSerializer`` is created for each call.
@@ -551,8 +604,8 @@ def load_json_string(json_text: str, *, strict: bool = True) -> EngineeringModel
     ----------
     json_text : str
         The JSON content as a string.
-    strict : bool, optional
-        As for :func:`load_json_file`. Default is ``True``.
+    strict, schema_registry : optional
+        As for :func:`load_json_file`.
 
     Returns
     -------
@@ -568,10 +621,15 @@ def load_json_string(json_text: str, *, strict: bool = True) -> EngineeringModel
     TypeError
         If the parsed object is not an ``EngineeringModel``.
     """
-    return _load_json_with_report(json_text, strict).model
+    return _load_json_with_report(json_text, strict, schema_registry).model
 
 
-def load_json_bytes(json_bytes: bytes, *, strict: bool = True) -> EngineeringModel:
+def load_json_bytes(
+    json_bytes: bytes,
+    *,
+    strict: bool = True,
+    schema_registry: SchemaRegistry | None = None,
+) -> EngineeringModel:
     """Load a DEXPI model from JSON bytes.
 
     A fresh ``JsonSerializer`` is created for each call.
@@ -580,8 +638,8 @@ def load_json_bytes(json_bytes: bytes, *, strict: bool = True) -> EngineeringMod
     ----------
     json_bytes : bytes
         The JSON content as bytes.
-    strict : bool, optional
-        As for :func:`load_json_file`. Default is ``True``.
+    strict, schema_registry : optional
+        As for :func:`load_json_file`.
 
     Returns
     -------
@@ -597,10 +655,12 @@ def load_json_bytes(json_bytes: bytes, *, strict: bool = True) -> EngineeringMod
     TypeError
         If the parsed object is not an ``EngineeringModel``.
     """
-    return _load_json_with_report(json_bytes, strict).model
+    return _load_json_with_report(json_bytes, strict, schema_registry).model
 
 
-def load_json_with_report(json_content: str | bytes, *, strict: bool = True) -> LoadReport:
+def load_json_with_report(
+    json_content: str | bytes, *, strict: bool = True, schema_registry: SchemaRegistry | None = None
+) -> LoadReport:
     """Load a DEXPI model from JSON content and return it with the loader's errors.
 
     The JSON twin of :func:`load_xml_with_report`: the same as :func:`load_json_string` /
@@ -611,8 +671,8 @@ def load_json_with_report(json_content: str | bytes, *, strict: bool = True) -> 
     ----------
     json_content : str or bytes
         The JSON document itself -- never a path.
-    strict : bool, optional
-        As for :func:`load_json_file`. Default is ``True``.
+    strict, schema_registry : optional
+        As for :func:`load_json_file`.
 
     Returns
     -------
@@ -628,7 +688,7 @@ def load_json_with_report(json_content: str | bytes, *, strict: bool = True) -> 
     TypeError
         If the parsed object is not an ``EngineeringModel``.
     """
-    return _load_json_with_report(json_content, strict)
+    return _load_json_with_report(json_content, strict, schema_registry)
 
 
 # ---------------------------------------------------------------------------
@@ -642,6 +702,7 @@ def load_model(
     format: Literal["xml", "json"],
     source_type: Literal["file", "string", "bytes"] = "file",
     strict: bool = True,
+    schema_registry: SchemaRegistry | None = None,
 ) -> EngineeringModel:
     """Load a DEXPI model using explicit *format* and *source_type* parameters.
 
@@ -665,6 +726,9 @@ def load_model(
     strict : bool, default ``True``
         Passed on to the loader: ``False`` keeps objects that omit an attribute the DEXPI model
         makes mandatory. See :func:`load_xml_file` and :func:`load_json_file`.
+    schema_registry : SchemaRegistry, optional
+        As for :func:`load_xml_file` and :func:`load_json_file`: the registry a document's DEXPI
+        profiles are read with.
 
     Returns
     -------
@@ -705,18 +769,18 @@ def load_model(
     # Explicit if/elif dispatch for strict typing and readability
     if format == "xml":
         if source_type == "file":
-            return load_xml_file(source, strict=strict)  # type: ignore[arg-type]
+            return load_xml_file(source, strict=strict, schema_registry=schema_registry)  # type: ignore[arg-type]
         elif source_type == "string":
-            return load_xml_string(source, strict=strict)  # type: ignore[arg-type]
+            return load_xml_string(source, strict=strict, schema_registry=schema_registry)  # type: ignore[arg-type]
         else:
-            return load_xml_bytes(source, strict=strict)  # type: ignore[arg-type]
+            return load_xml_bytes(source, strict=strict, schema_registry=schema_registry)  # type: ignore[arg-type]
     elif format == "json":
         if source_type == "file":
-            return load_json_file(source, strict=strict)  # type: ignore[arg-type]
+            return load_json_file(source, strict=strict, schema_registry=schema_registry)  # type: ignore[arg-type]
         elif source_type == "string":
-            return load_json_string(source, strict=strict)  # type: ignore[arg-type]
+            return load_json_string(source, strict=strict, schema_registry=schema_registry)  # type: ignore[arg-type]
         else:
-            return load_json_bytes(source, strict=strict)  # type: ignore[arg-type]
+            return load_json_bytes(source, strict=strict, schema_registry=schema_registry)  # type: ignore[arg-type]
     else:
         raise ValueError(f"Unsupported format={format!r}. Valid values: 'xml', 'json'.")
 

@@ -99,6 +99,8 @@ nav:
   - Migrating from 1.x: migration.md
   - Public API and stability: public-api.md
   - Versioning: versioning.md
+  - YAML notation: yaml.md
+  - DEXPI profiles: profiles.md
   - CLI: cli.md
   - MCP Server: mcp.md
   - PNG & PDF Export: png_pdf_export.md
@@ -108,6 +110,8 @@ nav:
       - Overview: adr/README.md
       - 0001 Pydantic as the parse target: adr/0001-pydantic-as-parse-target.md
       - 0002 Comparing model states: adr/0002-model-change-representations.md
+      - 0003 A YAML notation for models edited in Git: adr/0003-yaml-notation.md
+      - 0004 DEXPI profiles: adr/0004-dexpi-profiles.md
   - Applications & References: applications.md
   - About: about.md
   - License: license.md

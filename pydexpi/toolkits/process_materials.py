@@ -73,7 +73,7 @@ from pydexpi.pydexpi_classes.pydexpi_classes import (
     QualifiedValue,
     Stream,
 )
-from pydexpi.toolkits.display_name import referenced_object_name
+from pydexpi.toolkits.display_name import compose_messages, referenced_object_name
 from pydexpi.toolkits.process_hierarchy import listed_below
 from pydexpi.toolkits.qualified_values import FRACTION_PROPERTIES
 
@@ -329,23 +329,42 @@ class PairingConflict:
     position: int
     """The first position at which their component ids differ."""
 
-    def describe(self) -> str:
+    @property
+    def parts(self) -> tuple[str | PyDexpiBaseModel, ...]:
         """Both templates, what pairs each, and the component each lists at the first differing
-        position -- by name, since a message is the only pointer to an object it refers to."""
-        first_names = component_names(self.first.template) or []
-        second_names = component_names(self.second.template) or []
-
-        def at(names: list[str]) -> str:
-            return names[self.position] if self.position < len(names) else "nothing"
-
-        return (
-            f"{referenced_object_name(self.first.template)} (through "
-            f"{referenced_object_name(self.first.via)}) lists {at(first_names)} at position "
-            f"{self.position} of {len(first_names)} components, and "
-            f"{referenced_object_name(self.second.template)} (through "
-            f"{referenced_object_name(self.second.via)}) lists {at(second_names)} there, of "
-            f"{len(second_names)}"
+        position, as text and the objects it names (`display_name.compose_messages`). Conflicts
+        shown together are written with one call, so that two of their objects reading alike,
+        such as two components sharing an identifier, are told apart across them (#66)."""
+        first_components = _components(self.first.template)
+        second_components = _components(self.second.template)
+        first_at, second_at = (
+            components[self.position] if self.position < len(components) else "nothing"
+            for components in (first_components, second_components)
         )
+        return (
+            self.first.template,
+            " (through ",
+            self.first.via,
+            ") lists ",
+            first_at,
+            f" at position {self.position} of {len(first_components)} components, and ",
+            self.second.template,
+            " (through ",
+            self.second.via,
+            ") lists ",
+            second_at,
+            f" there, of {len(second_components)}",
+        )
+
+    def describe(self) -> str:
+        """The conflict written on its own; see `parts`."""
+        return compose_messages(self.parts)[0]
+
+
+def _components(template: MaterialTemplate | None) -> list[MaterialComponent]:
+    """*template*'s components in list order, none without a template or list."""
+    components = None if template is None else template.__dict__.get("listOfComponents")
+    return list(components.component or []) if components is not None else []
 
 
 def _determinate(pairings: Sequence[Pairing]) -> list[Pairing]:

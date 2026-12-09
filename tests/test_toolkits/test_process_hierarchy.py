@@ -17,6 +17,7 @@ from pydexpi.pydexpi_classes.pydexpi_classes import (
     PortDirection,
     ThermalEnergyPort,
 )
+from pydexpi.toolkits.display_name import compose_messages
 from pydexpi.toolkits.process_hierarchy import (
     DELEGATION_CLAUSES,
     StepTree,
@@ -382,3 +383,106 @@ class TestCutDelegations:
         assert cut_delegations(process_model, section, find(model, "S-101")) == []
         # And the move that mends it cuts nothing either.
         assert cut_delegations(process_model, section, find(model, "R-101")) == []
+
+
+class TestPortsReadingAlike:
+    """Every clause names a delegate and a super port that read alike with their ids, as the
+    whole issue names them (#66)."""
+
+    def _alike(self, port, other):
+        port.identifier = other.identifier
+        return f"Material Port ({other.identifier}) {port.id}", (
+            f"Material Port ({other.identifier}) {other.id}"
+        )
+
+    def test_a(self, model):
+        top, middle, _bottom = _chain(model)
+        top.subReference = []
+        delegate, super_port = self._alike(middle, top)
+
+        (problem,) = delegation_problems(model.conceptualModel)
+
+        assert problem.message == (
+            f"{delegate} names {super_port} as its super port, but {super_port} does not list it "
+            "as a sub-port"
+        )
+
+    def test_a_listed_twice(self, model):
+        top, middle, _bottom = _chain(model)
+        top.subReference = [middle, middle]
+        delegate, super_port = self._alike(middle, top)
+
+        (problem,) = delegation_problems(model.conceptualModel)
+
+        assert problem.message == f"{super_port} lists {delegate} as a sub-port 2 times"
+
+    def test_c_ports_of_one_step(self, model):
+        top, middle, _bottom = _chain(model)
+        find(model, "M-1").ports.remove(middle)
+        find(model, "R-101").ports.append(middle)
+        delegate, super_port = self._alike(middle, top)
+
+        assert f"{delegate} and {super_port} are ports of one step" in [
+            problem.message for problem in delegation_problems(model.conceptualModel)
+        ]
+
+    def test_c_on_no_step(self, synthetic):
+        """Two information ports of instrumentation activities, which sit on no step."""
+        by_id = {port.id: port for port in model_ports(synthetic.conceptualModel)}
+        inlet, outlet = by_id["Port_TransmitterIn"], by_id["Port_TransmitterOut"]
+        inlet.superReference = outlet
+        outlet.subReference.append(inlet)
+        inlet.identifier = outlet.identifier
+
+        messages = [problem.message for problem in delegation_problems(synthetic.conceptualModel)]
+
+        assert (
+            f"Information Port (PT-101.2) {inlet.id} and Information Port (PT-101.2) "
+            f"{outlet.id} are on no process step"
+        ) in messages
+
+    def test_d_another_class(self, model):
+        """A thermal port delegates the reactor's product outlet, which delegates another thermal
+        port reading like it, which delegates the first. The link's problems, composed as the
+        rule composes them, name the first with its id in (d) as in (e)."""
+        top, _middle, _bottom = _chain(model)
+        thermal, alike = (
+            ThermalEnergyPort(
+                identifier="M-1-Heat",
+                nominalDirection=PortDirection.OUTLET,
+                connectorReference=top.connectorReference,
+            )
+            for _ in range(2)
+        )
+        thermal.superReference, top.superReference, alike.superReference = top, alike, thermal
+        top.subReference.append(thermal)
+        find(model, "M-1").ports.append(thermal)
+        find(model, "M-2").ports.append(alike)
+
+        link = [p for p in delegation_problems(model.conceptualModel) if p.port is thermal]
+        messages = dict(
+            zip(
+                (p.clause for p in link),
+                compose_messages(*(p.parts for p in link)),
+                strict=True,
+            )
+        )
+
+        assert messages["d"].startswith(
+            f"Thermal Energy Port (M-1-Heat) {thermal.id} is a ThermalEnergyPort and "
+        )
+
+    def test_e(self, model):
+        top, middle, _bottom = _chain(model)
+        top.superReference = middle
+        middle.subReference.append(top)
+        delegate, super_port = self._alike(middle, top)
+
+        cyclic = [
+            problem.message
+            for problem in delegation_problems(model.conceptualModel)
+            if problem.clause == "e" and problem.port is middle
+        ]
+
+        loop = f"({delegate} -> {super_port} -> {delegate})"
+        assert cyclic == [f"the super ports of {delegate} lead back to it {loop}"]

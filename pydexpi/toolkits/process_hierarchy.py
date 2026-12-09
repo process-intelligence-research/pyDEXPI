@@ -49,13 +49,14 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import cast
 
+from pydexpi.pydexpi_classes import PyDexpiBaseModel
 from pydexpi.pydexpi_classes.pydexpi_classes import (
     Port,
     ProcessConnection,
     ProcessModel,
     ProcessStep,
 )
-from pydexpi.toolkits.display_name import referenced_object_name
+from pydexpi.toolkits.display_name import compose_messages
 from pydexpi.toolkits.model_toolkit import get_all_instances_in_model
 from pydexpi.toolkits.process_toolkit import iter_process_steps, ports_of
 
@@ -255,6 +256,10 @@ def is_delegated(ports: Iterable[Port], port: Port) -> bool:
 # ---------------------------------------------------------------------------
 
 
+#: A message's text and the objects it names, in order (`display_name.compose_messages`).
+_MessageParts = tuple[str | PyDexpiBaseModel, ...]
+
+
 @dataclass(frozen=True)
 class DelegationProblem:
     """One clause of the delegation invariant that one link breaks.
@@ -267,18 +272,21 @@ class DelegationProblem:
         The delegate: the lower port of the link.
     super_port : Port
         The port it delegates, or, for a link only ``subReference`` states, the port listing it.
-    message : str
-        What is wrong, naming both ports.
+    parts : tuple
+        What is wrong, as text and the objects it names, in order. Problems shown together are
+        written with ``compose_messages(*(problem.parts for problem in problems))``, so that
+        their objects are told apart across them (#66).
     """
 
     clause: str
     port: Port
     super_port: Port
-    message: str
+    parts: _MessageParts
 
-
-def _named(connection: ProcessConnection | None) -> str:
-    return "no connection" if connection is None else referenced_object_name(connection)
+    @property
+    def message(self) -> str:
+        """What is wrong, naming both ports, written on its own."""
+        return compose_messages(self.parts)[0]
 
 
 def _link_problems(
@@ -288,17 +296,20 @@ def _link_problems(
     ends: dict[int, list[tuple[ProcessConnection, str]]],
 ) -> list[DelegationProblem]:
     """The clauses the link ``port.superReference = super_port`` breaks, in clause order."""
-    name, super_name = referenced_object_name(port), referenced_object_name(super_port)
     problems: list[DelegationProblem] = []
 
-    def broken(clause: str, message: str) -> None:
-        problems.append(DelegationProblem(clause, port, super_port, message))
+    def broken(clause: str, *parts: str | PyDexpiBaseModel) -> None:
+        problems.append(DelegationProblem(clause, port, super_port, parts))
 
     if not any(listed is port for listed in super_port.__dict__.get("subReference") or []):
         broken(
             "a",
-            f"{name} names {super_name} as its super port, but {super_name} does not list it as "
-            "a sub-port",
+            port,
+            " names ",
+            super_port,
+            " as its super port, but ",
+            super_port,
+            " does not list it as a sub-port",
         )
 
     own = port.__dict__.get("connectorReference")
@@ -306,45 +317,67 @@ def _link_problems(
     if own is not above:
         broken(
             "b",
-            f"{name} names {_named(own)} as its connection and its super port {super_name} "
-            f"names {_named(above)}",
+            port,
+            " names ",
+            "no connection" if own is None else own,
+            " as its connection and its super port ",
+            super_port,
+            " names ",
+            "no connection" if above is None else above,
         )
     for connection, end in ends.get(id(port), []):
         broken(
-            "b",
-            f"{name} is the {end} of {referenced_object_name(connection)}, and a delegated port "
-            "ends no connection",
+            "b", port, f" is the {end} of ", connection, ", and a delegated port ends no connection"
         )
 
     step, super_step = tree.step_of(port), tree.step_of(super_port)
     if step is None or super_step is None:
-        off = [n for n, s in ((name, step), (super_name, super_step)) if s is None]
-        broken("c", f"{' and '.join(off)} {'is' if len(off) == 1 else 'are'} on no process step")
+        off = [p for p, s in ((port, step), (super_port, super_step)) if s is None]
+        joined: list[str | PyDexpiBaseModel] = (
+            [off[0]] if len(off) == 1 else [off[0], " and ", off[1]]
+        )
+        broken("c", *joined, f" {'is' if len(off) == 1 else 'are'} on no process step")
     elif step is super_step:
-        broken("c", f"{name} and {super_name} are ports of one step")
+        broken("c", port, " and ", super_port, " are ports of one step")
     elif not tree.is_below(step, super_step):
         broken(
             "c",
-            f"{referenced_object_name(step)}, which {name} is a port of, is not inside "
-            f"{referenced_object_name(super_step)}, which {super_name} is a port of",
+            step,
+            ", which ",
+            port,
+            " is a port of, is not inside ",
+            super_step,
+            ", which ",
+            super_port,
+            " is a port of",
         )
 
     if type(port) is not type(super_port):
         broken(
-            "d", f"{name} is a {type(port).__name__} and {super_name} a {type(super_port).__name__}"
+            "d",
+            port,
+            f" is a {type(port).__name__} and ",
+            super_port,
+            f" a {type(super_port).__name__}",
         )
     direction = port.__dict__.get("nominalDirection")
     super_direction = super_port.__dict__.get("nominalDirection")
     if direction != super_direction:
         broken(
-            "d", f"{name} is {_direction(direction)} and {super_name} {_direction(super_direction)}"
+            "d",
+            port,
+            f" is {_direction(direction)} and ",
+            super_port,
+            f" {_direction(super_direction)}",
         )
 
     chain, cyclic = super_chain(port)
     if cyclic and (chain[-1] if chain else port).__dict__.get("superReference") is port:
         # Reported for the links on the cycle itself, not for a chain that merely leads into one.
-        loop = " -> ".join(referenced_object_name(member) for member in (port, *chain, port))
-        broken("e", f"the super ports of {name} lead back to it ({loop})")
+        loop: list[str | PyDexpiBaseModel] = []
+        for member in (port, *chain, port):
+            loop += [" -> ", member] if loop else [member]
+        broken("e", "the super ports of ", port, " lead back to it (", *loop, ")")
 
     return problems
 
@@ -385,7 +418,7 @@ def delegation_problems(
             if id(listed) in counted:
                 continue
             counted.add(id(listed))
-            port_name, listed_name = referenced_object_name(port), referenced_object_name(listed)
+            named = listed.__dict__.get("superReference")
             times = sum(1 for entry in entries if entry is listed)
             if times > 1:
                 problems.append(
@@ -393,23 +426,22 @@ def delegation_problems(
                         "a",
                         listed,
                         port,
-                        f"{port_name} lists {listed_name} as a sub-port {times} times",
+                        (port, " lists ", listed, f" as a sub-port {times} times"),
                     )
                 )
-            named = listed.__dict__.get("superReference")
             if named is port:
                 continue
-            names = (
-                "names no super port"
-                if named is None
-                else f"names {referenced_object_name(named)} as its super port"
-            )
             problems.append(
                 DelegationProblem(
                     "a",
                     listed,
                     port,
-                    f"{port_name} lists {listed_name} as a sub-port, but {listed_name} {names}",
+                    (port, " lists ", listed, " as a sub-port, but ", listed)
+                    + (
+                        (" names no super port",)
+                        if named is None
+                        else (" names ", named, " as its super port")
+                    ),
                 )
             )
     return problems

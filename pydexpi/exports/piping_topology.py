@@ -3,6 +3,7 @@
 import pandas as pd
 
 from pydexpi.exports.semantic_identity import IdentityContext, semantic_frame
+from pydexpi.profiles.guard import refuse_profile_information
 from pydexpi.pydexpi_classes import EngineeringModel, PipingConnection, PipingNetworkSegment
 
 
@@ -13,6 +14,7 @@ def make_piping_connection_list(model: EngineeringModel) -> pd.DataFrame:
     references outside the composition tree retain their ID with outside_model status.
     No row is a guessed path, and row order does not imply flow traversal order.
     """
+    refuse_profile_information("The table export", model)
     context = IdentityContext(model)
     owners = {}
     for segment in (obj for obj in context.objects if isinstance(obj, PipingNetworkSegment)):

@@ -127,3 +127,57 @@ class TestDataTypeValues:
         [modified] = id_diff(old, new).modified_objects
         [change] = modified.changes
         assert change.new_value.unit is PressureAbsoluteUnit.BAR
+
+
+class TestLenientModels:
+    """An unscoped ``id_diff`` must not inherit the id index's rejections.
+
+    The connectivity section is built from ``_ModelIndex``, which raises on duplicate ids and
+    repeated composition ownership. A lenient process model can therefore fail at that step even
+    though its plain object diff is perfectly computable. Models without any piping segment are
+    short-circuited (empty connectivity); models with segments that cannot be indexed keep the
+    object diff with connectivity left uncomputed.
+    """
+
+    @staticmethod
+    def _with_duplicate_id(model: EngineeringModel) -> EngineeringModel:
+        """Clone ``model`` and give its first tank a same-id twin, so ids are no longer unique."""
+        import copy
+
+        changed = model.model_copy(deep=True)
+        tank = changed.conceptualModel.taggedPlantItems[0]
+        changed.conceptualModel.taggedPlantItems.append(copy.deepcopy(tank))
+        return changed
+
+    def test_no_segments_with_duplicate_ids_is_not_computed_but_reported(
+        self, simple_dexpi_model_factory
+    ) -> None:
+        """A duplicate id on a model without piping segments must not raise.
+
+        The no-segment short-circuit returns an empty connectivity, never the ``None`` of an
+        uncomputed section.
+        """
+        from pydexpi.diff.connectivity import ConnectivityDiff
+
+        base = simple_dexpi_model_factory()
+        # Strip the segments so the model has none, then break id uniqueness.
+        base.conceptualModel.pipingNetworkSystems = []
+        dup = self._with_duplicate_id(base)
+
+        result = id_diff(base, dup)  # must not raise
+
+        assert result.connectivity is not None
+        assert isinstance(result.connectivity, ConnectivityDiff)
+        assert not result.connectivity.has_changes
+
+    def test_segments_with_duplicate_ids_keep_the_object_diff(
+        self, simple_dexpi_model_factory
+    ) -> None:
+        """A duplicate id on a model with segments yields the object diff, connectivity uncomputed."""
+        base = simple_dexpi_model_factory()
+        dup = self._with_duplicate_id(base)
+
+        result = id_diff(base, dup)  # must not raise
+
+        assert result.connectivity is None
+        assert isinstance(result, DiffResult)

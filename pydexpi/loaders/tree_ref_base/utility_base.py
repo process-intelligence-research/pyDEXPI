@@ -11,9 +11,12 @@ respectively.
 Tree-reference loading can also be implemented from scratch with loaders and exporters without
 this utility wrapper."""
 
+from __future__ import annotations
+
 from abc import abstractmethod
+from collections.abc import Collection
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, TYPE_CHECKING, Any
 
 from pydexpi.attribution import stamp_exported_model
 from pydexpi.loaders.error_registry import ErrorRegistry, ErrorRegistryEntry
@@ -25,6 +28,9 @@ from pydexpi.loaders.tree_ref_base.loader import (
     TreeReferenceLoader,
 )
 from pydexpi.pydexpi_classes.pydexpi_classes import EngineeringModel, PyDexpiBaseModel
+
+if TYPE_CHECKING:
+    from pydexpi.profiles.registry import SchemaRegistry
 
 
 class AbstractTreeReferenceSerializer[
@@ -47,7 +53,13 @@ class AbstractTreeReferenceSerializer[
         The serializer instance used for serialization.
     """
 
-    def __init__(self, id_canonicalization: bool = False, strict: bool = True) -> None:
+    def __init__(
+        self,
+        id_canonicalization: bool = False,
+        strict: bool = True,
+        schema_registry: SchemaRegistry | None = None,
+        omit_ids: Collection[str] = (),
+    ) -> None:
         """Initialize the utility parent with the given configuration.
 
         Parameters
@@ -58,10 +70,27 @@ class AbstractTreeReferenceSerializer[
         strict : bool, optional
             Whether an object omitting a mandatory attribute is discarded on load. See
             `TreeReferenceLoader.__init__`. Default is True.
+        schema_registry : SchemaRegistry | None, optional
+            The schema registry a load resolves classes through; see
+            `TreeReferenceLoader.__init__`. Default is None, the standard classes only.
+        omit_ids : Collection[str], optional
+            Ids not written: an object with one of them is written without an id, as a document
+            that gives it none has it. A conversion through a model leaves out the ids its load
+            made up (`pydexpi.loaders.conversion.made_up_ids`), so that it writes the document
+            the direct conversion writes, the same on every run (#54). It excludes
+            ``id_canonicalization``, and a model with DEXPI profile information is written with
+            all its ids. Default is none: every id is written.
+
+        Raises
+        ------
+        ValueError
+            If *omit_ids* is given with *id_canonicalization*.
         """
-        self.loader: TreeReferenceLoader[DeserializationElementType] = TreeReferenceLoader(strict)
+        self.loader: TreeReferenceLoader[DeserializationElementType] = TreeReferenceLoader(
+            strict, schema_registry
+        )
         self.serializer: TreeReferenceExporter[SerializationElementType] = TreeReferenceExporter(
-            id_canonicalization, self.serializer_element_factory
+            id_canonicalization, self.serializer_element_factory, omit_ids=omit_ids
         )
 
     @property

@@ -274,10 +274,7 @@ def test_an_instrumentation_activity_reports_its_drawing_like_a_step():
 def test_conflict_messages_are_bounded_and_counted():
     class _Conflict:
         def __init__(self, number):
-            self.number = number
-
-        def describe(self):
-            return f"conflict {self.number}"
+            self.parts = (f"conflict {number}",)
 
     bounded = _bounded([_Conflict(n) for n in range(MAX_CONFLICTS + 3)])
 
@@ -338,6 +335,28 @@ class TestDelegation:
             if _describe(mcp, mid, port_id)["delegation"]["problems"]["count"]
         }
         assert described == reported
+
+    def test_problems_name_a_connection_alike_in_every_sentence(self, synthetic):
+        """The delegate names and ends a connection reading like its super port's: the reply
+        names it with its id in each problem, as the rule does (#66)."""
+        mcp, mid, model = synthetic
+        ports = {port.id: port for port in model_ports(model.conceptualModel)}
+        delegate = ports["Port_StrippingFeed"]
+        above = delegate.superReference.connectorReference
+        other = next(
+            connection
+            for connection in get_all_instances_in_model(model, (ProcessConnection,))
+            if connection is not above
+        )
+        delegate.connectorReference = other
+        other.target = delegate
+        other.identifier = above.identifier
+
+        problems = _describe(mcp, mid, delegate.id)["delegation"]["problems"]["items"]
+
+        naming = [text for text in problems if f"({above.identifier})" in text]
+        assert len(naming) >= 2
+        assert all(other.id in text for text in naming)
 
     def test_a_cyclic_chain_is_said_to_be_cyclic_on_every_port_of_it(self, synthetic):
         """A loop of super ports, as only a malformed document holds: the column's feed port
@@ -414,3 +433,41 @@ def test_the_corpus_measurements_are_values_of_what_they_name(data_dir):
         "=JA1.BTA1": "temperature",
         "=QA1.BLA1": "level",
     }
+
+
+def test_material_conflicts_are_named_as_one(data_dir):
+    """A state read against three templates, the first reading like the second: the first has
+    its id in both conflicts of the reply, not in one only (#66)."""
+    from pydexpi.pydexpi_classes.pydexpi_classes import (
+        ListOfMaterialComponents,
+        MaterialTemplate,
+        MultiLanguageString,
+    )
+    from pydexpi.toolkits.process_materials import state_component_order
+    from tests.fixtures import find, load_fixture
+
+    model = load_fixture("process_document")
+    first = find(model, "MT-1")
+    reversed_list = ListOfMaterialComponents(
+        component=list(reversed(first.listOfComponents.component))
+    )
+    alike = MaterialTemplate(
+        identifier="MT-1",
+        label="R",
+        description=MultiLanguageString(),
+        numberOfMaterialComponents=2,
+        numberOfPhases=1,
+        listOfComponents=reversed_list,
+    )
+    third = MaterialTemplate.model_validate({**alike.__dict__, "id": "MT-3", "identifier": "MT-3"})
+    model.conceptualModel.listsOfMaterialComponents.append(reversed_list)
+    model.conceptualModel.materialTemplates += [alike, third]
+    stream = find(model, "F-2")
+    stream.materialStateReference, stream.materialTemplateReference = find(model, "MS-1"), alike
+    find(model, "S-101-TopProduct").materialTemplateReference = third
+    _order, conflicts = state_component_order(model.conceptualModel, find(model, "MS-1"))
+
+    items = _bounded(conflicts)["items"]
+
+    assert len(items) == 2
+    assert all(item.startswith(f"Material Template (MT-1) {first.id} (through") for item in items)

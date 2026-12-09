@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A second profile for pyDEXPI's tests: it defines its own FlowMeter, under another model URI,
+  with another supertype and another property. Loading it beside Example.xml checks that profile
+  classes are told apart by their qualified, versioned identity, never by their name. It uses the
+  Builtin prefix without importing it, as the specification's own model files do.
+-->
+<Model name="Other" uri="https://example.org/dexpi/profiles/Other/2.0">
+  <Import prefix="Core" source="https://data.dexpi.org/models/2.0.1/Core.xml"/>
+  <Import prefix="Plant" source="https://data.dexpi.org/models/2.0.1/Plant.xml"/>
+  <ConcreteClass name="FlowMeter" superTypes="Plant/Piping.FlowMeasuringElement">
+    <DataProperty name="Accuracy" isOrdered="false" isUnique="false" lower="0" upper="1">
+      <DataTypeReference type="Builtin/Double"/>
+    </DataProperty>
+  </ConcreteClass>
+</Model>

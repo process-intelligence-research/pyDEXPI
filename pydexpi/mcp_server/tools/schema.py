@@ -8,13 +8,13 @@ which attributes they carry, and which values an enum or a physical-quantity att
 from __future__ import annotations
 
 import inspect
-import json
 import types
 import typing
 from enum import Enum
 from typing import Any, ForwardRef, Literal
 
 from pydexpi.mcp_server.errors import ErrorCode, error_response
+from pydexpi.mcp_server.json_reply import to_json
 from pydexpi.mcp_server.serialization import paginate, pagination_error
 from pydexpi.pydexpi_classes import pydexpi_classes
 from pydexpi.pydexpi_classes.pydexpi_classes import (
@@ -292,7 +292,7 @@ def _register_schema_tools(mcp) -> None:
             and (needle is None or needle in name.lower())
             and (kind is None or _kind(cls) == kind)
         ]
-        return json.dumps(paginate(items, limit=limit, offset=offset))
+        return to_json(paginate(items, limit=limit, offset=offset))
 
     @mcp.tool()
     def describe_dexpi_class(name: str) -> str:
@@ -340,4 +340,4 @@ def _register_schema_tools(mcp) -> None:
             "description": _own_doc(cls),
         }
         result.update(_describe_enum(cls) if issubclass(cls, Enum) else _describe_model(cls))
-        return json.dumps(result)
+        return to_json(result)

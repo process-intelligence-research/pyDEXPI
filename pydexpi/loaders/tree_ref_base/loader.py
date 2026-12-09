@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 from functools import cache
-from typing import Any, Protocol, Self, cast, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, Self, cast, runtime_checkable
 
 from pydantic import ValidationError
 
@@ -31,6 +31,9 @@ from pydexpi.pydexpi_classes.pydexpi_classes import (
     PyDexpiDataTypeBaseModel,
     Undefined,
 )
+
+if TYPE_CHECKING:
+    from pydexpi.profiles.registry import SchemaRegistry
 
 type PyDexpiDataFieldType = (
     PyDexpiBaseModel | Undefined | Enum | str | int | float | bool | datetime
@@ -287,6 +290,7 @@ class ElementBuilder[DeserializationElementType: DeserializationElement[Any]]:
         object_registry: dict[str, PyDexpiBaseModel | PyDexpiDataTypeBaseModel],
         error_registry: ErrorRegistry,
         strict: bool = True,
+        schema_registry: SchemaRegistry | None = None,
     ) -> None:
         """Initialize the builder with the deserialization element and registries.
 
@@ -303,11 +307,16 @@ class ElementBuilder[DeserializationElementType: DeserializationElement[Any]]:
             Whether an object missing a mandatory attribute is discarded. When False such an
             object is built with the attribute absent and the omission is recorded as an error.
             See `TreeReferenceLoader.__init__`. Default is True.
+        schema_registry : SchemaRegistry | None, optional
+            The schema registry the element's class names are resolved through; see
+            `TreeReferenceLoader.__init__`. None, the default, resolves them in
+            ``pydexpi_classes``.
         """
 
         self._parsed_object = None
         self._is_composed = False
         self._strict = strict
+        self._schema_registry = schema_registry
 
         # Required reference fields whose targets did not yet exist when this builder was
         # composed, because `_extract_composition_chain` had to break a reference cycle to get
@@ -329,12 +338,18 @@ class ElementBuilder[DeserializationElementType: DeserializationElement[Any]]:
         self._dexpi_type = self._get_dexpi_type()
         self._report_unread_structure(self._element, f"Object {self._element_id}")
         self._compositional_child_builders = self._make_child_builders(element)
+        # What extension compositions hold (ADR 0004, stage 4): built like any composed object,
+        # in the one id space, and handed to the object as extension values after the load.
+        self._extension_child_builders = self._make_extension_child_builders(element)
         self._reference_attributes = self._element.get_reference_attributes()
 
     def get_child_builders(self) -> list[ElementBuilder[Any]]:
-        """Return the child builders for the compositional attributes."""
+        """Return the child builders for the compositional attributes, standard and extension."""
         return_list = []
-        for builder in self._compositional_child_builders.values():
+        for builder in [
+            *self._compositional_child_builders.values(),
+            *self._extension_child_builders.values(),
+        ]:
             if builder is None:
                 continue
             elif isinstance(builder, list):
@@ -748,6 +763,7 @@ class ElementBuilder[DeserializationElementType: DeserializationElement[Any]]:
                 msg = (
                     f"Field '{field}' is not a valid reference attribute for "
                     f"class {class_type.__name__} and will be ignored."
+                    f"{self._profile_hint(field, class_type)}"
                 )
                 self._register_error(message=msg, level="warning")
 
@@ -763,7 +779,7 @@ class ElementBuilder[DeserializationElementType: DeserializationElement[Any]]:
                         if ref not in self._object_registry:
                             msg = (
                                 f"Reference '{ref}' for attribute '{field}' not found in "
-                                f"registry during reference pass."
+                                f"registry during reference pass.{self._datum_hint(ref)}"
                             )
                             self._register_error(message=msg, level="error")
                         else:
@@ -772,7 +788,7 @@ class ElementBuilder[DeserializationElementType: DeserializationElement[Any]]:
                 elif attr_ref not in self._object_registry:
                     msg = (
                         f"Reference '{attr_ref}' for attribute '{field}' not found in "
-                        f"registry during reference pass."
+                        f"registry during reference pass.{self._datum_hint(attr_ref)}"
                     )
                     self._register_error(message=msg, level="error")
                 else:
@@ -888,18 +904,107 @@ class ElementBuilder[DeserializationElementType: DeserializationElement[Any]]:
                 child_builders[field] = None
             elif isinstance(attr_value, list):
                 child_builders[field] = [
-                    ElementBuilder(item, self._object_registry, self._error_registry, self._strict)
+                    ElementBuilder(
+                        item,
+                        self._object_registry,
+                        self._error_registry,
+                        self._strict,
+                        self._schema_registry,
+                    )
                     for item in attr_value
                 ]
             else:
                 child_builders[field] = ElementBuilder(
-                    attr_value, self._object_registry, self._error_registry, self._strict
+                    attr_value,
+                    self._object_registry,
+                    self._error_registry,
+                    self._strict,
+                    self._schema_registry,
                 )
         return child_builders
 
+    def _make_extension_child_builders(
+        self, element: DeserializationElementType
+    ) -> dict[str, ElementBuilder[Any] | list[ElementBuilder[Any]]]:
+        """Child builders for what the element's extension compositions hold, for an element
+        that has them (`get_extension_compositions`)."""
+        reader = getattr(element, "get_extension_compositions", None)
+        if reader is None or self._schema_registry is None:
+            return {}
+        return {
+            name: [self._child_builder(item) for item in value]
+            if isinstance(value, list)
+            else self._child_builder(value)
+            for name, value in reader().items()
+        }
+
+    def _child_builder(self, element: Any) -> ElementBuilder[Any]:
+        return ElementBuilder(
+            element,
+            self._object_registry,
+            self._error_registry,
+            self._strict,
+            self._schema_registry,
+        )
+
+    def get_extension_compositions(self) -> dict[str, list[PyDexpiBaseModel]]:
+        """What this element's extension compositions hold, as built, by the block's keys."""
+        return {
+            name: [
+                built
+                for child in (value if isinstance(value, list) else [value])
+                if isinstance(built := child.get_parsed_object(), PyDexpiBaseModel)
+            ]
+            for name, value in self._extension_child_builders.items()
+        }
+
+    def _datum_hint(self, reference: str) -> str:
+        """Why a standard reference to a datum of a profile's reference data is not read: its
+        value is a `ProfileDatum` (ADR 0004, X8, option R-b), which a typed standard field
+        cannot hold. Empty for anything else."""
+        if self._schema_registry is None or "/" not in reference:
+            return ""
+        try:
+            self._schema_registry.reference_data(reference)
+        except ValueError:
+            return ""
+        return (
+            " It names reference data of a profile (ADR 0004, X8), which a standard reference "
+            "field cannot hold: only an extension reference property holds a datum."
+        )
+
+    def _profile_hint(self, field: str, class_type: type) -> str:
+        """A suggestion of the extension properties of the load's profiles that a bare *field*,
+        unknown to *class_type*, may stand for: a bare name is a standard property, and an
+        extension one is written with its profile's prefix (ADR 0004, X2). Empty without a
+        schema registry or a match."""
+        if self._schema_registry is None or not isinstance(class_type, type):
+            return ""
+        wanted = field.lower()
+        found = [
+            prop.spelling
+            for prop in self._schema_registry.properties_of(class_type)
+            if prop.name.lower() == wanted
+        ]
+        if not found:
+            return ""
+        return (
+            f" An extension property of a profile is written with its prefix: did you mean "
+            f"{' or '.join(repr(spelling) for spelling in found)}?"
+        )
+
+    def _resolve_class(self, class_name: str) -> Any:
+        """What an element's class name stands for: through the schema registry when the load
+        has one, which also knows the classes of its profiles, else in ``pydexpi_classes``."""
+        if not class_name:
+            return None
+        if self._schema_registry is not None:
+            return self._schema_registry._resolve_class(class_name)
+        return getattr(pydexpi_classes, class_name, None)
+
     def _get_dexpi_type(self) -> type[PyDexpiBaseModel] | None:
         class_name = self._element.get_dexpi_class()
-        class_type = getattr(pydexpi_classes, class_name, None) if class_name else None
+        class_type = self._resolve_class(class_name)
 
         # `getattr` also resolves the enums and other non-model symbols the package exports, so
         # "resolved" is not the same as "is a DEXPI object class". Treating `AreaUnit` as one
@@ -990,6 +1095,7 @@ class ElementBuilder[DeserializationElementType: DeserializationElement[Any]]:
                 msg = (
                     f"Field '{field}' is not a valid compositional attribute for class "
                     f"{self._dexpi_type.__name__} and will be ignored."
+                    f"{self._profile_hint(field, self._dexpi_type)}"
                     f"{self._lost_with(under, ' ')}"
                 )
                 self._register_error(message=msg, level="warning")
@@ -1035,6 +1141,7 @@ class ElementBuilder[DeserializationElementType: DeserializationElement[Any]]:
                 msg = (
                     f"Field '{field}' is not a valid data attribute for class "
                     f"{class_type.__name__} and will be ignored."
+                    f"{self._profile_hint(field, class_type)}"
                 )
                 self._register_error(message=msg, level="warning")
                 continue
@@ -1114,7 +1221,7 @@ class ElementBuilder[DeserializationElementType: DeserializationElement[Any]]:
         if isinstance(raw_data_attribute, DataTypeDeserializationElement):
             # Retrieve the corresponding pyDEXPI class from the element
             class_name = raw_data_attribute.get_dexpi_class()
-            class_type = getattr(pydexpi_classes, class_name, None) if class_name else None
+            class_type = self._resolve_class(class_name)
             self._report_unread_structure(
                 raw_data_attribute,
                 f"A {class_name or 'data type'} value of object {self._element_id}",
@@ -1279,7 +1386,7 @@ class TreeReferenceLoader[DeserializationElementType: DeserializationElement[Any
         A registry for collecting and managing errors during loading.
     """
 
-    def __init__(self, strict: bool = True) -> None:
+    def __init__(self, strict: bool = True, schema_registry: SchemaRegistry | None = None) -> None:
         """Initialize the decoder with empty registries.
 
         Parameters
@@ -1300,9 +1407,16 @@ class TreeReferenceLoader[DeserializationElementType: DeserializationElement[Any
             The serializers' `prepare_document` follows the same setting when it reads a DEXPI 2.0
             document as 2.0.1: strict refuses one that 2.0.1 cannot represent without copying or
             dropping data, lenient converts it and reports each copy and drop.
+        schema_registry : SchemaRegistry | None, optional
+            The `pydexpi.profiles.SchemaRegistry` the classes a document names are resolved
+            through, which knows its profiles' classes as well as the standard ones (ADR 0004):
+            the registry of the profiles the document names, which `JsonSerializer` sets for
+            each load, and then binds and checks the model with (`_checked_against_profiles`).
+            None, the default, resolves classes in ``pydexpi_classes``, as always.
         """
 
         self.strict = strict
+        self.schema_registry = schema_registry
         self.element_registry: dict[str, DeserializationElementType] = {}
         self.object_registry: dict[str, PyDexpiBaseModel | PyDexpiDataTypeBaseModel] = {}
         self.error_registry = ErrorRegistry()
@@ -1312,6 +1426,14 @@ class TreeReferenceLoader[DeserializationElementType: DeserializationElement[Any
         self.element_registry: dict[str, DeserializationElementType] = {}
         self.object_registry = {}
         self.error_registry = ErrorRegistry()
+        # By the id() of an object: what its extension compositions hold, by the block's keys.
+        self.extension_compositions: dict[int, dict[str, list[PyDexpiBaseModel]]] = {}
+        # By the id() of an element's data: the object built from it; and the element built.
+        self.built_from: dict[int, PyDexpiBaseModel] = {}
+        # Each element and the object built from it, in the order they were built: an element
+        # holds its source node, so the pairing needs no id() of a node that may not live.
+        self.built_elements: list[tuple[Any, PyDexpiBaseModel]] = []
+        self.loaded_element: Any = None
 
     def load(
         self,
@@ -1353,7 +1475,9 @@ class TreeReferenceLoader[DeserializationElementType: DeserializationElement[Any
             data = prepared
 
         # Make top level builder
-        root_builder = ElementBuilder(data, self.object_registry, self.error_registry, self.strict)
+        root_builder = ElementBuilder(
+            data, self.object_registry, self.error_registry, self.strict, self.schema_registry
+        )
 
         # Recursively collect child builders, keeping track of the dependency structure
         builders_w_dependencies = {}
@@ -1383,12 +1507,59 @@ class TreeReferenceLoader[DeserializationElementType: DeserializationElement[Any
             for builder in composition_chain:
                 builder.derive_absent_references(derived_ports)
 
+        # What each object's extension compositions hold, for the serializer to set, and which
+        # object each element's data became: extension values are paired with their object by
+        # the element they are written in, never by id, which two objects may share.
+        self.loaded_element = data
+        for builder in composition_chain:
+            built = builder.get_parsed_object()
+            if not isinstance(built, PyDexpiBaseModel):
+                continue
+            self.built_elements.append((builder._element, built))
+            held = builder.get_extension_compositions()
+            if held:
+                self.extension_compositions[id(built)] = held
+            node = getattr(builder._element, "data", None)
+            if node is not None:
+                self.built_from[id(node)] = built
+
         # Return the parsed root object
         root_object = root_builder.get_parsed_object()
         if root_object is None:
             root_builder.report_nothing_loaded()
 
         return root_object
+
+    def _checked_against_profiles(
+        self, root: PyDexpiBaseModel, failed: int = 0
+    ) -> PyDexpiBaseModel | None:
+        """Bind the loaded model to the registry's profiles -- those its document names -- and
+        check it against them (R3, R8): each issue is an ERROR, and a strict load with any, or
+        with *failed* extension values its serializer could not set, returns None. Each
+        constraint that applies but is not evaluated yet is a WARNING, so that the report never
+        reads as complete."""
+        if self.schema_registry is None:
+            return root
+        objects = self.schema_registry._bind(root)
+        issues = self.schema_registry._issues(objects, root)
+        for issue in issues:
+            self.error_registry.register_error(
+                message=f"Object {issue.object_id} ({issue.object_class}): {issue.message}",
+                level=ErrorLevels.ERROR,
+                object_id=issue.object_id,
+            )
+        for constraint in self.schema_registry._unevaluated(objects):
+            self.error_registry.register_error(
+                message=f"Not evaluated: {constraint}.",
+                level=ErrorLevels.WARNING,
+            )
+        if (issues or failed) and self.strict:
+            self.error_registry.register_error(
+                message=f"Not loaded: {len(issues) + failed} profile constraint(s) are not met.",
+                level=ErrorLevels.CRITICAL,
+            )
+            return None
+        return root
 
     def _unpack_child_builders(
         self,

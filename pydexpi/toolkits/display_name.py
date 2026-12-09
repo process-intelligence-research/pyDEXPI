@@ -64,7 +64,7 @@ Examples
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Iterable, Mapping
 from functools import lru_cache
 
 from pydexpi.pydexpi_classes.pydexpi_classes import (
@@ -106,6 +106,8 @@ __all__ = [
     "GENERIC_TAG_ATTRIBUTES",
     "RELATIONSHIP_DISPLAY_NAMES",
     "combine_name_and_tag",
+    "compose_messages",
+    "distinct_object_names",
     "get_display_name",
     "get_relationship_display_name",
     "get_tag",
@@ -510,9 +512,133 @@ def referenced_object_name(obj: PyDexpiBaseModel | None) -> str:
         return "none"
     name = get_display_name(obj)
     object_id = getattr(obj, "id", None)
-    if get_tag(obj) is None and isinstance(object_id, str) and object_id not in name:
+    if (
+        get_tag(obj) is None
+        and isinstance(object_id, str)
+        and object_id.strip()
+        and not _id_shown(obj)
+    ):
         return f"{name} {object_id}"
     return name
+
+
+def _id_shown(obj: PyDexpiBaseModel) -> bool:
+    """Whether the display name of *obj* shows its id as its identifier.
+
+    Compared whole: a caption that merely contains the id, such as a device type ``PT-100 head``
+    beside the id ``PT``, does not show it.
+    """
+    object_id = getattr(obj, "id", None)
+    return (
+        isinstance(object_id, str)
+        and bool(object_id.strip())
+        and _resolve_identifier(obj) == object_id.strip()
+    )
+
+
+def distinct_object_names(
+    *objects: PyDexpiBaseModel | None, subjects: Collection[object] = ()
+) -> list[str]:
+    """Name the objects one message mentions, telling apart those that would read the same.
+
+    Each object is named by `referenced_object_name`, or, if it is one of *subjects*, by
+    `get_display_name`, as a message names the objects ``affected_component_ids`` lists. A tag
+    is unique only among the objects of its owner -- two pieces of equipment each have a nozzle
+    ``N1`` -- so two different objects can get the same name, and a message naming both, such
+    as "Process Nozzle (N1) does not match Process Nozzle (N1)", would not say which is which.
+    Such objects get their id appended, as `referenced_object_name` appends it to an untagged
+    one, unless their name shows it already. Every other name is the one it would be without
+    this function. An object named twice is one object and keeps its name.
+
+    Parameters
+    ----------
+    *objects : PyDexpiBaseModel or None
+        The objects the message names, ``None`` for an unset reference.
+    subjects : Collection, optional
+        Those of *objects* the message is about, matched by identity.
+
+    Returns
+    -------
+    list[str]
+        Their names, in the order given.
+    """
+    subject_ids = {id(subject) for subject in subjects}
+
+    def plain(obj: PyDexpiBaseModel | None) -> str:
+        if obj is not None and id(obj) in subject_ids:
+            return get_display_name(obj)
+        return referenced_object_name(obj)
+
+    names = [plain(obj) for obj in objects]
+    named: dict[str, set[int]] = {}
+    for obj, name in zip(objects, names, strict=True):
+        if obj is not None:
+            named.setdefault(name, set()).add(id(obj))
+    return [
+        _with_id(obj, name) if obj is not None and len(named[name]) > 1 else name
+        for obj, name in zip(objects, names, strict=True)
+    ]
+
+
+def _with_id(obj: PyDexpiBaseModel, name: str) -> str:
+    """*name* with the id of *obj* appended, unless it shows that id already: as the
+    identifier of its display name, or appended by `referenced_object_name`."""
+    object_id = getattr(obj, "id", None)
+    if not isinstance(object_id, str) or not object_id.strip():
+        return name
+    if _id_shown(obj) or name != get_display_name(obj):
+        return name
+    return f"{name} {object_id.strip()}"
+
+
+def compose_messages(
+    *messages: Iterable[str | PyDexpiBaseModel | None], subjects: Collection[object] = ()
+) -> list[str]:
+    """Write messages that one text shows together, such as the sentences of one issue.
+
+    Each message is a sequence of parts: a string is text, anything else an object it names.
+    The objects of all the messages are named by one call of `distinct_object_names`, so that
+    an object reads the same in every message and two reading alike are told apart even when
+    they are named in different sentences (#66).
+
+    Parameters
+    ----------
+    *messages : Iterable
+        The messages, each its text and objects in order, read once.
+    subjects : Collection, optional
+        As for `distinct_object_names`.
+
+    Returns
+    -------
+    list[str]
+        The messages written out, in the order given.
+
+    Raises
+    ------
+    TypeError
+        For a message that is a string rather than a sequence of parts, or a part that is
+        neither a string, a pyDEXPI object nor None.
+    """
+    if any(isinstance(message, str) for message in messages):
+        raise TypeError("A message is a sequence of parts, not a string.")
+    held = [tuple(message) for message in messages]
+    for message in held:
+        for part in message:
+            if not isinstance(part, str | PyDexpiBaseModel | None):
+                raise TypeError(
+                    f"A part of a message is text, a pyDEXPI object or None, not {part!r}."
+                )
+    objects = [part for message in held for part in message if not isinstance(part, str)]
+    names = {
+        id(obj): name
+        for obj, name in zip(
+            objects, distinct_object_names(*objects, subjects=subjects), strict=True
+        )
+    }
+    return [
+        "".join(part if isinstance(part, str) else names[id(part)] for part in message)
+        for message in held
+    ]
 
 
 def get_relationship_display_name(

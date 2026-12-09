@@ -45,12 +45,16 @@ class ModelReferencesInCompositionTree:
 
         Membership is by identity (``id()``): a reference resolves to *that* object, so a
         same-id copy held outside the tree is missing even if it compares equal. Each missing
-        object is reported once, in the order it is first met.
+        object is reported once, in the order it is first met. The tree includes what the
+        extension compositions of DEXPI profiles compose; a dangling extension reference is the
+        profile's checks' to report (ADR 0004, S2), so each is reported once.
         """
         instance_ids = {id(instance) for instance in instances}
         missing_references: dict[int, PyDexpiBaseModel] = {}
         for instance in instances:
-            ref_attrs = base_model_utils.get_reference_attributes(instance)
+            ref_attrs = base_model_utils.get_reference_attributes(
+                instance, standard_fields_only=True
+            )
             for ref_attr in ref_attrs.values():
                 refs = ref_attr if isinstance(ref_attr, list) else [ref_attr]
                 for ref in refs:
