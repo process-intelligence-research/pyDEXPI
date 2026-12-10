@@ -382,8 +382,14 @@ by `pydexpi/loaders/compat/dexpi_2_0_to_2_0_1.py` on its **parsed tree** -- the 
 decoded JSON dict -- in `AbstractTreeReferenceSerializer.prepare_document`, the hook every document
 load passes through: `load_from_string`/`_bytes`/`_stream`, `load`, so every `pydexpi.load_*`, the
 CLI and the MCP load tools (`tests/test_loaders/test_compat/test_entry_points.py` holds each to
-it). `JsonSerializer.dict_to_model`, which reads single values -- subtrees, not documents -- is never
-converted; Proteus never comes here, its parser builds 2.0.1 directly. The loader runs the hook
+it). `JsonSerializer.dict_to_model` -- the other half of `model_to_dict`, which is how a model is
+stored in a database -- goes through `upgrade_json_value`, which never changes the caller's dict:
+a whole document (a root `EngineeringModel`, or a dict declaring `dexpiVersion`) converts exactly
+as a file does, and a part of one, which declares no version, converts the steps that need
+nothing outside it -- the renames and the `Role` class key -- with a WARNING that it was read as
+2.0, naming what only the whole document can move. It converted nothing before, and a stored 2.0
+model lost every data attribute of an object holding a `PercentageUnit` (#102).
+Proteus never comes here, its parser builds 2.0.1 directly. The loader runs the hook
 after resetting its registry, so the conversion's entries are the load's own.
 
 - **The version a document is.** XML: its `<Import>` URIs (`models/2.0.0/` is 2.0). JSON: the root
@@ -483,9 +489,11 @@ after resetting its registry, so the conversion's entries are the load's own.
 
 **The version marker.** `JsonSerializationElement.export_to_string` writes `"dexpiVersion":
 "2.0.1"` first in every JSON *document*, on both `convert` routes; `get_dict` / `model_to_dict`,
-which value records and `hashing.model_digest` read, never carry it, and `canonical_json_hash`
-serializes with `declare_version=False`. Neither hash may depend on it: stored digests do
-(`test_hashing.py` pins both). `pydexpi convert --fast` rewrites a document
+which value records and `hashing.model_digest` read, do not carry it by default, and
+`canonical_json_hash` serializes with `declare_version=False`. Neither hash may depend on it:
+stored digests do (`test_hashing.py` pins both). `model_to_dict(..., declare_version=True)`
+puts it first, as the document does, for a dict that is stored and read back later; keep the
+default off. `pydexpi convert --fast` rewrites a document
 without building a model, so it refuses a DEXPI 2.0 source, naming the version it found, rather
 than declare 2.0.1 over 2.0 content.
 
@@ -1320,7 +1328,7 @@ which is the honest answer and keeps the deliberate repo/PyPI version gap out of
 The package version is pyDEXPI's own and is not the DEXPI version: package version **2.1.0** is the
 first version whose classes implement DEXPI **2.0.1** (`pydexpi.DEXPI_SPEC_VERSION`), and version
 2.0.0 implemented DEXPI 2.0. There is no DEXPI 2.1.0. Version 2.0.0 was never published; 2.1.0
-was the first PyPI release since 1.2.0, which implements DEXPI 1.3, and 2.2.0 the next. The generator string, and
+was the first PyPI release since 1.2.0, which implements DEXPI 1.3, followed by 2.2.0 and 2.3.0. The generator string, and
 `originatingSystemVersion` when pyDEXPI stamps it (the field was unset and the system is not
 rebranded), carry the package version; a document's `<Import>`s and `dexpiVersion` carry DEXPI's.
 

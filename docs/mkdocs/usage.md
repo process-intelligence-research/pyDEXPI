@@ -100,6 +100,32 @@ xml_path = Path("data/reference_pid.xml")
 DexpiXmlSerializer.validate_xml_schema(xml_path, xsd_path)
 ```
 
+#### Ids in a DEXPI XML document
+
+The DEXPI XML schema takes an id only as `[A-Za-z_][A-Za-z_0-9]*`. `DexpiXmlSerializer` therefore
+writes every other id rewritten, and every `#id` reference with it: each character the pattern
+rejects becomes `_`, an id that would not start legally is prefixed `id_`, and two ids that would
+end up the same take a numeric suffix. A Proteus id `Tank-1` is written `Tank_1`, and a bare UUID
+such as `6ab8f0e2-1c2d-...` as `id_6ab8f0e2_1c2d_...`. An id the schema already accepts, such as
+the `id_...` ids pyDEXPI makes up, is written as it is.
+
+The model you hold is not changed. A model written as DEXPI XML and read back, though, has the
+rewritten ids, and the format has nowhere to keep the original. JSON (`JsonSerializer`) writes
+the ids as they are, so store a model as JSON if anything outside it is keyed on its ids. If you
+do write XML and need to know what each id became, `schema_safe_ids` gives the mapping:
+
+```python
+from pydexpi.loaders.xml_serializer import schema_safe_ids
+from pydexpi.toolkits.model_toolkit import get_all_instances_in_model
+
+ids = [obj.id for obj in get_all_instances_in_model(dexpi_model) if getattr(obj, "id", None)]
+written_as = schema_safe_ids(ids)  # model id -> id in the document
+```
+
+The order of the ids only decides which of two clashing ids takes the suffix; the document gives
+them in the order it holds the objects. `pydexpi convert` rewrites ids the same way when it
+writes XML ([Command line](cli.md)).
+
 #### Characters in string attributes
 
 Carriage returns in string data attributes are written as `&#13;` and survive the round trip
@@ -124,6 +150,35 @@ infinity, which JSON has no number for, so a document writes one as the string `
 `"Infinity"` or `"-Infinity"`; the loader reads it back as the number, by the attribute it sits
 in. pyDEXPI wrote Python's bare `NaN` and `Infinity` before, which is not JSON, and still reads
 it. `JsonSerializer(non_finite="constants")` writes that older spelling.
+
+#### Storing a model as a dict
+
+`model_to_dict` and `dict_to_model` are the pair to keep a model in a database, as a JSON column
+for instance. A document file declares its DEXPI version in a root `"dexpiVersion"`;
+`model_to_dict` writes it only when asked, so ask for it when the dict is stored:
+
+```python
+stored = my_serializer.model_to_dict(dexpi_model, declare_version=True)
+# {"dexpiVersion": "2.0.1", "id": ..., "uri": ..., ...}
+
+dexpi_model = my_serializer.dict_to_model(stored)
+```
+
+`dict_to_model` reads its dict as DEXPI 2.0.1, as a document is read, and never changes it:
+
+- **A whole model** -- a root `EngineeringModel`, or any dict with `"dexpiVersion"` -- is
+  converted exactly as the same document would be. One without `"dexpiVersion"` is taken for
+  DEXPI 2.0, as everything pyDEXPI stored on the 2.0 classes is; a 2.0.1 model without the key
+  holds nothing to convert and reads as it is, with nothing reported.
+- **A part of a model**, such as a single object or a quantity, declares no version, so it is
+  read by what it holds: a DEXPI 2.0 name that converts where it stands -- `PercentageUnit`,
+  `Composition.moleFractiona`, ... -- is converted, with a `warning` that it was read as DEXPI 2.0.
+  What moves objects between owners in DEXPI 2.0.1 (the model-level compositions and material
+  state types) can only be converted in the whole model; the warning names it, and the loader
+  reports it.
+
+Without `declare_version=True` the dict is exactly as before: the value records of the diff
+and `pydexpi.hashing` read it, and no digest depends on the version.
 
 ### Pickle Format
 
@@ -420,12 +475,21 @@ to `LengthUnit` and the solids concentrations to `PercentageUnit`. A value store
 `LengthUnit` literal of the same name (`ParticleSizeUnit.Micrometre` to `LengthUnit.Micrometre`).
 A mass concentration has no `RatioUnit` equivalent and has to be entered again.
 
-**Files.** DEXPI 2.0 XML and JSON are read and converted as they load (renamed, re-owned, and
-reported where 2.0.1 cannot hold them; see [Loading Errors](#loading-errors)). That includes JSON
-from before pyDEXPI wrote a `Role`'s class (its `"uri"` is `null`, or the role's own `Uri`): each
-such role is read as a `Role` again, with an `info` entry. pyDEXPI writes
+**Files.** DEXPI 2.0 XML and JSON documents are read and converted as they load (renamed,
+re-owned, and reported where 2.0.1 cannot hold them; see [Loading Errors](#loading-errors)). That
+includes JSON from before pyDEXPI wrote a `Role`'s class (its `"uri"` is `null`, or the role's own
+`Uri`): each such role is read as a `Role` again, with an `info` entry. pyDEXPI writes
 DEXPI 2.0.1 only: XML declares the 2.0.1 model URIs in its `<Import>`s, and a JSON document starts
-with `"dexpiVersion": "2.0.1"`. A pyDEXPI version built on the 2.0 classes still reads a 2.0.1
+with `"dexpiVersion": "2.0.1"`.
+
+**Stored dicts.** A model stored with `JsonSerializer.model_to_dict` is converted by
+`dict_to_model` the same way: a whole model as its document, a part of one where it stands
+([Storing a model as a dict](#storing-a-model-as-a-dict)). pyDEXPI 2.2.0 and earlier did not
+convert it, and an object holding a `PercentageUnit` value lost every data attribute (#102).
+`model_to_dict` writes no `"dexpiVersion"` unless you pass `declare_version=True`; a whole model
+without it is read as DEXPI 2.0, which is right for what pyDEXPI 2.0.0 stored and harmless for
+2.0.1 content. Store new dicts with the version all the same, so that a later pyDEXPI reads them
+as what they are. A pyDEXPI version built on the 2.0 classes still reads a 2.0.1
 P&ID, but not a process model that uses classes 2.0 does not have, such as `PortNodePosition`.
 Pickles are not converted: `PickleSerializer.load` refuses one written on the 2.0 classes whose
 objects no longer fit their classes (see [Pickle Format](#pickle-format)), so read such a model

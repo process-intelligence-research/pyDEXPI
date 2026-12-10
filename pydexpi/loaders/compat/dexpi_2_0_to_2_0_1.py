@@ -71,6 +71,14 @@ a shared one, a blocked ``State`` reference, a changed-kind value, a ``compositi
 cannot write into. It registers one CRITICAL entry
 listing all of it (its exception is a :class:`ConversionRefusedError`) and builds nothing. A
 lenient load converts it as above.
+
+**A dict rather than a file.** ``JsonSerializer.dict_to_model`` reads its dict through
+:func:`upgrade_json_value`, which converts a copy and leaves the caller's dict as it is. A whole
+document -- a root ``EngineeringModel``, or a dict declaring ``"dexpiVersion"`` -- converts as a
+file does. A part of one declares no version and is read by its content: the renames and the
+``Role`` class key are converted where they stand, with one WARNING saying the version was
+inferred; what moves, copies or drops objects across the document is left for the loader, and
+the WARNING names it.
 """
 
 from __future__ import annotations
@@ -114,6 +122,7 @@ __all__ = [
     "RemovedContainer",
     "ShadowedClassKey",
     "in_family",
+    "is_json_document",
     "json_class_name",
     "json_document_version",
     "json_enum_renames",
@@ -121,6 +130,7 @@ __all__ = [
     "json_reading_version",
     "renamed_enum",
     "upgrade_json_document",
+    "upgrade_json_value",
     "upgrade_xml_document",
     "xml_document_version",
     "xml_reading_version",
@@ -1153,6 +1163,17 @@ class _Conversion:
             )
         )
 
+    def needs_whole_document(self) -> bool:
+        """Whether the plan holds a step only the whole document can take: a move, copy or drop
+        across owners (`OWNERSHIP_CHANGES`, `REMOVED_CONTAINERS`) or a changed kind."""
+        return bool(
+            self.measured
+            or any(
+                p.pool_owners or p.owned or p.unreferenced or p.blocked or p.redundant
+                for p in self.passes
+            )
+        )
+
     def _where(self, node: _Node) -> SourceLocation:
         key = id(node)
         if key not in self._locations:
@@ -1274,22 +1295,30 @@ class _Conversion:
 
     # -- reporting -------------------------------------------------------------------------------
 
-    def markers(self) -> str:
-        """The DEXPI 2.0 constructs found, for the inferred-version WARNING."""
+    def markers(self, *, local: bool = True, whole: bool = True) -> str:
+        """The DEXPI 2.0 constructs found, for the inferred-version WARNING.
+
+        *local* counts what `_apply_class_keys` and `_apply_renames` convert where it stands;
+        *whole* what only the whole document can convert: ownership and changed kinds.
+        """
         found: Counter[str] = Counter()
-        for repair in self.class_keys:
-            found[f"{repair.shadowed.cls} without its class"] += 1
-        for _, rename in self.renames:
-            found[f"{rename.family}.{rename.old}"] += 1
-        for enum_rename in self.enum_renames:
-            found[enum_rename.enum_class] += 1
+        if local:
+            for repair in self.class_keys:
+                found[f"{repair.shadowed.cls} without its class"] += 1
+            for _, rename in self.renames:
+                found[f"{rename.family}.{rename.old}"] += 1
+            for enum_rename in self.enum_renames:
+                found[enum_rename.enum_class] += 1
+        if not whole:
+            return ", ".join(f"{name} ({count})" for name, count in found.items())
         for conversion_pass in self.passes:
             container = conversion_pass.container
             if conversion_pass.pool_owners:
                 found[f"model-level {container.owner}.{container.prop}"] += 1
-            for owned in conversion_pass.owned:
-                for slot in owned.slots:
-                    found[f"{slot.change.owner}.{slot.change.old} as a reference"] += 1
+            slots = [slot for owned in conversion_pass.owned for slot in owned.slots]
+            slots += [slot for slot, _ in conversion_pass.blocked] + conversion_pass.redundant
+            for slot in slots:
+                found[f"{slot.change.owner}.{slot.change.old} as a reference"] += 1
         for _, kind in self.measured:
             found[f"{kind.family}.{kind.prop} as {kind.was}"] += 1
         return ", ".join(f"{name} ({count})" for name, count in found.items())
@@ -1399,6 +1428,40 @@ class _Conversion:
             )
             return False
 
+        self._apply_class_keys()
+        for unwritable in self.unwritable:
+            self.fmt.drop_unwritable(unwritable.owner)
+            placed = ", ".join(_describe(node) for node in unwritable.placed)
+            self._report(
+                ErrorLevels.ERROR,
+                f"{_describe(unwritable.owner)}: dropped what stands where its compositions "
+                f"go, {unwritable.kind} and no block to compose {placed} in, as DEXPI 2.0.1 "
+                f"does. What stood there is this entry's content.",
+                unwritable.owner,
+                content=unwritable.content,
+            )
+        self._apply_renames()
+        for conversion_pass in self.passes:
+            self._apply_pass(conversion_pass)
+        for node, kind in self.measured:
+            # Recorded as dropped: renames applied, so it reads as DEXPI 2.0.1 would hold it.
+            value = self.fmt.serialize_property(node, kind.prop)
+            self.fmt.drop_property(node, kind.prop)
+            self._report(
+                ErrorLevels.ERROR,
+                f"{_describe(node)}: dropped its DEXPI 2.0 {kind.prop!r}, {kind.was}, because "
+                f"{kind.by} replaced it by {kind.now} with no mapping between them. The value "
+                f"is this entry's content.",
+                node,
+                content=value,
+            )
+        for conversion_pass in self.passes:
+            for owner in conversion_pass.pool_owners:
+                self.fmt.remove_if_empty(owner, conversion_pass.container.prop)
+        return True
+
+    def _apply_class_keys(self) -> None:
+        """Give back the class of every object pyDEXPI's 2.0 writer left without one."""
         for repair in self.class_keys:
             repair.apply()
             shadowed = repair.shadowed
@@ -1418,17 +1481,9 @@ class _Conversion:
                 f"{repair.written}.{renamed}",
                 repair.node,
             )
-        for unwritable in self.unwritable:
-            self.fmt.drop_unwritable(unwritable.owner)
-            placed = ", ".join(_describe(node) for node in unwritable.placed)
-            self._report(
-                ErrorLevels.ERROR,
-                f"{_describe(unwritable.owner)}: dropped what stands where its compositions "
-                f"go, {unwritable.kind} and no block to compose {placed} in, as DEXPI 2.0.1 "
-                f"does. What stood there is this entry's content.",
-                unwritable.owner,
-                content=unwritable.content,
-            )
+
+    def _apply_renames(self) -> None:
+        """Apply the renamed properties and enumerations, each where it stands."""
         for node, rename in self.renames:
             self.fmt.rename_property(node, rename.old, rename.new)
             self._report(
@@ -1447,24 +1502,6 @@ class _Conversion:
                 object_id=enum_rename.object_id,
                 location=enum_rename.location,
             )
-        for conversion_pass in self.passes:
-            self._apply_pass(conversion_pass)
-        for node, kind in self.measured:
-            # Recorded as dropped: renames applied, so it reads as DEXPI 2.0.1 would hold it.
-            value = self.fmt.serialize_property(node, kind.prop)
-            self.fmt.drop_property(node, kind.prop)
-            self._report(
-                ErrorLevels.ERROR,
-                f"{_describe(node)}: dropped its DEXPI 2.0 {kind.prop!r}, {kind.was}, because "
-                f"{kind.by} replaced it by {kind.now} with no mapping between them. The value "
-                f"is this entry's content.",
-                node,
-                content=value,
-            )
-        for conversion_pass in self.passes:
-            for owner in conversion_pass.pool_owners:
-                self.fmt.remove_if_empty(owner, conversion_pass.container.prop)
-        return True
 
     def _apply_pass(self, conversion_pass: _Pass) -> None:
         container = conversion_pass.container
@@ -1665,3 +1702,96 @@ def xml_reading_version(top: etree._Element) -> DocumentVersion:
 def json_reading_version(document: dict[str, Any]) -> DocumentVersion:
     """As :func:`xml_reading_version`, for a decoded pyDEXPI JSON document."""
     return _reading_version(_JsonFormat(document), json_document_version(document))
+
+
+def is_json_document(value: dict[str, Any]) -> bool:
+    """Whether a decoded pyDEXPI JSON *value* is a whole document rather than a part of one.
+
+    A document is what `JsonSerializer.export_to_string` writes: a root ``EngineeringModel``, or
+    anything that declares its DEXPI version in a root ``"dexpiVersion"``.
+    """
+    return JSON_VERSION_KEY in value or json_class_name(value) == "EngineeringModel"
+
+
+def upgrade_json_value(
+    value: dict[str, Any], *, strict: bool, registry: ErrorRegistry
+) -> dict[str, Any] | None:
+    """Read a decoded pyDEXPI JSON value -- a document or a part of one -- as DEXPI 2.0.1.
+
+    What `JsonSerializer.dict_to_model` reads its dict through. Unlike
+    :func:`upgrade_json_document`, it never changes *value*: when there is something to convert,
+    a converted copy is returned, and *value* itself otherwise, so a caller's stored dict stays as
+    it was stored.
+
+    - A **document** (:func:`is_json_document`) is converted exactly as
+      :func:`upgrade_json_document` converts it, which a JSON file goes through: its version is
+      its ``"dexpiVersion"``, and one without the key is DEXPI 2.0. A 2.0.1 document, or a 2.0
+      one holding nothing 2.0.1 changed, is returned as it is and nothing is reported.
+    - A **part** of a document -- an object, a data type -- declares no version, and is read by
+      its content: what it holds that only DEXPI 2.0 has and that converts where it stands is
+      converted, as in a document and reported the same (the renamed properties and
+      enumerations, ``PercentageUnit`` -> ``RatioUnit`` among them, and a ``Role`` without its
+      class). One WARNING says the version was inferred, and names what was left for the
+      loader: the ownership changes and changed kinds, which only the whole document can
+      convert. A part of a 2.0.1 document holds none of these and is returned as it is, with
+      nothing reported.
+
+    Parameters
+    ----------
+    value : dict[str, Any]
+        The decoded JSON value.
+    strict : bool
+        Whether a document that cannot be converted without copying or dropping data is refused.
+        A part is never refused: what would copy or drop is not converted in it.
+    registry : ErrorRegistry
+        Where every conversion step, or the refusal, is reported.
+
+    Returns
+    -------
+    dict[str, Any] | None
+        *value*, or a converted copy of it; None when a strict load refuses the document.
+    """
+    if is_json_document(value):
+        version = json_document_version(value)
+        if version.declared == DEXPI_2_0_1:
+            return value
+        if (
+            not version.unreadable
+            and not _Conversion(_JsonFormat(value), strict=strict, registry=ErrorRegistry()).plan()
+        ):
+            return value
+        document = copy.deepcopy(value)
+        return (
+            document if upgrade_json_document(document, strict=strict, registry=registry) else None
+        )
+
+    if not _Conversion(_JsonFormat(value), strict=strict, registry=ErrorRegistry()).plan():
+        return value
+    part = copy.deepcopy(value)
+    conversion = _Conversion(_JsonFormat(part), strict=strict, registry=registry)
+    conversion.plan()
+    converted = conversion.markers(whole=False)
+    left = conversion.markers(local=False) if conversion.needs_whole_document() else ""
+    message = (
+        f"The value declares no DEXPI version: it is a part of a pyDEXPI JSON document, and only "
+        f'a document declares one, in its root "{JSON_VERSION_KEY}". It holds what only DEXPI '
+        f"{DEXPI_2_0} has, so it is read as DEXPI {DEXPI_2_0}."
+    )
+    if converted:
+        message += f" Converted to DEXPI {DEXPI_2_0_1} where it stands: {converted}."
+    if left:
+        message += (
+            f" Not converted, and left for the loader to report: {left}. These move, copy or "
+            f"drop objects across a document, and are converted when the whole document is "
+            f"read: the root EngineeringModel's dict, or the file through load_json_file."
+        )
+    message += (
+        " A value written by JsonSerializer.model_to_dict(..., declare_version=True) declares "
+        "its version."
+    )
+    registry.register_error(
+        message, level=ErrorLevels.WARNING, element=json_class_name(part) or None, xpath="/"
+    )
+    conversion._apply_class_keys()
+    conversion._apply_renames()
+    return part

@@ -1201,6 +1201,9 @@ def load_yaml(
                 root.lines[PROFILES_KEY], f"the file names profiles, and {reader.unavailable}."
             )
         model_dict = {PROFILES_KEY: named, **model_dict}
+    # The file declares DEXPI 2.0.1, checked above, so `dict_to_model` reads it as that rather
+    # than as a version-less dict: no 2.0 is converted in a file that says it holds none.
+    model_dict = {JSON_VERSION_KEY: DEXPI_SPEC_VERSION, **model_dict}
     # The document's registry, spelled with its prefixes: one registry for the whole load.
     serializer = JsonSerializer(strict=strict, schema_registry=reader.profiles or schema_registry)
     model = serializer.dict_to_model(model_dict)

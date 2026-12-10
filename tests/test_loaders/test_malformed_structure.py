@@ -461,6 +461,88 @@ def test_a_data_type_that_names_no_class_costs_that_value_only():
     assert chamber.chamberFunction is dexpi.ChamberFunctionClassification.PROCESSING
 
 
+@pytest.mark.parametrize(
+    ("value", "problem"),
+    [
+        ({"__enum__": "NoSuchUnit", "name": "BAR"}, "pyDEXPI has no enumeration 'NoSuchUnit'"),
+        (
+            {"__enum__": "ChamberFunctionClassification", "name": "NOSUCHMEMBER"},
+            "ChamberFunctionClassification has no member 'NOSUCHMEMBER'",
+        ),
+        ({"__enum__": "Tank", "name": "BAR"}, "pyDEXPI has no enumeration 'Tank'"),
+        ({"__enum__": "PressureGaugeUnit"}, "PressureGaugeUnit has no member None"),
+    ],
+    ids=["no enumeration", "no member", "a class", "no name"],
+)
+def test_an_enumeration_value_pydexpi_has_no_member_for_costs_that_attribute_only(value, problem):
+    """It used to cost the object every data attribute, as a data type naming no class did:
+    the lookup raised inside the one ``try`` around them all. A DEXPI 2.0.1 document declares
+    its version, so a ``PercentageUnit`` in one comes here too, unconverted."""
+    document = plant_document()
+    tank = document["composition"]["conceptualModel"]["composition"]["taggedPlantItems"][0]
+    chamber = tank["composition"]["chambers"][0]
+    chamber["data"]["chamberFunction"] = value
+    chamber["data"]["subTagName"] = "C"
+
+    model, entries = load(document)
+
+    (entry,) = loud(entries)
+    assert entry.level is ErrorLevels.ERROR
+    assert entry.message == (
+        f'Object C1 has {json.dumps(value)} as its data "chamberFunction", which names no member '
+        f"of a pyDEXPI enumeration ({problem}). It is not read; what the document gives there "
+        f"is this entry's content."
+    )
+    assert entry.xpath == (
+        "/composition/conceptualModel/composition/taggedPlantItems/0/"
+        "composition/chambers/0/data/chamberFunction"
+    )
+    assert json.loads(entry.content) == value
+    chamber = by_id(model, "C1")
+    assert chamber.chamberFunction is None
+    assert chamber.subTagName == "C"
+    assert chamber.upperLimitDesignPressure.value == 6.0
+
+
+def test_an_enumeration_value_inside_a_data_type_costs_that_data_type_only():
+    """The unit of a quantity: the quantity cannot be built without it, the object can."""
+    document = plant_document()
+    tank = document["composition"]["conceptualModel"]["composition"]["taggedPlantItems"][0]
+    chamber = tank["composition"]["chambers"][0]
+    chamber["data"]["upperLimitDesignPressure"]["data"]["unit"]["__enum__"] = "NoSuchUnit"
+    chamber["data"]["subTagName"] = "C"
+
+    model, entries = load(document)
+
+    unread, not_built = loud(entries)
+    assert unread.message.startswith(
+        'A PhysicalQuantity value of object C1 has {"__enum__": "NoSuchUnit", "name": "BAR"} as '
+        'its data "unit", which names no member of a pyDEXPI enumeration'
+    )
+    assert not_built.message.startswith(
+        "Error instantiating data attribute of type PhysicalQuantity"
+    )
+    chamber = by_id(model, "C1")
+    assert chamber.upperLimitDesignPressure is None
+    assert chamber.subTagName == "C"
+
+
+def test_a_list_holding_such_a_value_is_left_out_whole():
+    """No generated class has a list of enumeration members, so the element is read alone: the
+    list is not read shorter than it is, and each such entry is named."""
+    good = {"__enum__": "PressureGaugeUnit", "name": "BAR"}
+    bad = {"__enum__": "NoSuchUnit", "name": "BAR"}
+    element = JsonDeserializationElement(
+        {"uri": uri("Chamber"), "data": {"units": [good, bad, bad], "subTagName": "C"}}
+    )
+
+    assert element.get_data_attributes() == {"subTagName": "C"}
+    first, second = element.get_unread_structure()
+    assert first.location.xpath == "/data/units/1"
+    assert second.location.xpath == "/data/units/2"
+    assert first.what.endswith("the attribute is not read, its other entries included")
+
+
 # ---------------------------------------------------------------------------
 # An id that is no string
 # ---------------------------------------------------------------------------

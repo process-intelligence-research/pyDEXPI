@@ -9,13 +9,17 @@ import json
 import math
 from collections.abc import Callable, Collection
 from datetime import datetime
-from enum import StrEnum
+from enum import Enum, StrEnum
 from typing import TYPE_CHECKING, Any, Literal
 
 import pydexpi.toolkits.base_model_utils as bmt
 from pydexpi import pydexpi_classes
 from pydexpi.attribution import stamp_exported_model
-from pydexpi.loaders.compat.dexpi_2_0_to_2_0_1 import JSON_VERSION_KEY, upgrade_json_document
+from pydexpi.loaders.compat.dexpi_2_0_to_2_0_1 import (
+    JSON_VERSION_KEY,
+    upgrade_json_document,
+    upgrade_json_value,
+)
 from pydexpi.loaders.conversion import KEEPS_ITS_IDS
 from pydexpi.loaders.error_registry import ErrorLevels, ErrorRegistry, SourceLocation
 from pydexpi.loaders.field_types import number_fields
@@ -123,6 +127,26 @@ def _as_written(part: Any) -> str:
     return json.dumps(part, ensure_ascii=False, default=repr)
 
 
+def _enum_problem(value: Any) -> str | None:
+    """Why *value*, a data value of a pyDEXPI JSON object, is no member of a pyDEXPI enumeration
+    although it is written as one -- ``{"__enum__": <Enumeration>, "name": <MEMBER>}`` -- or None.
+
+    None for every other value: a primitive, a data type (``"uri"``, read as its own element),
+    and a member pyDEXPI has. A list is checked entry by entry.
+    """
+    if isinstance(value, list):
+        return next((problem for item in value if (problem := _enum_problem(item))), None)
+    if not isinstance(value, dict) or "uri" in value or "__enum__" not in value:
+        return None
+    enum_name, member = value["__enum__"], value.get("name")
+    enum_class = getattr(pydexpi_classes, enum_name, None) if isinstance(enum_name, str) else None
+    if not (isinstance(enum_class, type) and issubclass(enum_class, Enum)):
+        return f"pyDEXPI has no enumeration {enum_name!r}"
+    if not isinstance(member, str) or member not in enum_class.__members__:
+        return f"{enum_name} has no member {member!r}"
+    return None
+
+
 class JsonDeserializationElement:
     """JSON implementation of the DeserializationElement protocol.
 
@@ -135,9 +159,10 @@ class JsonDeserializationElement:
     `get_unread_structure` and `get_class_problem` name what was left out, for the loader to
     register (`StructureReportingElement`).
 
-    `get_data_attributes` is read later, inside the ``try`` the loader puts around an object's
-    data attributes, and still raises for an enumeration pyDEXPI does not have: the loader
-    reports that, at the cost of every data attribute of the object.
+    `get_data_attributes` leaves out a data attribute holding an enumeration value pyDEXPI has
+    no member for -- an enumeration it does not have, or a literal its enumeration lacks -- and
+    `get_unread_structure` names it, so that only that attribute is lost. It raised, and the
+    loader lost every data attribute of the object with it.
     """
 
     def __init__(
@@ -301,7 +326,41 @@ class JsonDeserializationElement:
                 for index, item in enumerate(value):
                     if not isinstance(item, expected_type):
                         unread.append(self._unread_value(name, attribute, index, item, expected))
+        data_block = data.get("data")
+        if isinstance(data_block, dict):
+            for attribute, value in data_block.items():
+                if isinstance(value, (dict, list)) and _enum_problem(value) is not None:
+                    unread.extend(self._unread_enum_values(attribute, value))
         return unread
+
+    def _unread_enum_values(self, attribute: str, value: Any) -> list[UnreadStructure]:
+        """An `UnreadStructure` for each enumeration value of the data *attribute* that names no
+        member pyDEXPI has (`_enum_problem`). `get_data_attributes` leaves the attribute out: a
+        list is left out whole, rather than read shorter than it is."""
+        if not isinstance(value, list):
+            problem = _enum_problem(value)
+            return [
+                self._unread(
+                    f'has {_as_written(value)} as its data "{attribute}", which names no member '
+                    f"of a pyDEXPI enumeration ({problem})",
+                    value,
+                    "data",
+                    attribute,
+                )
+            ]
+        return [
+            self._unread(
+                f'has {_as_written(item)} as entry {index} of its data "{attribute}", which names '
+                f"no member of a pyDEXPI enumeration ({problem}); the attribute is not read, "
+                f"its other entries included",
+                item,
+                "data",
+                attribute,
+                index,
+            )
+            for index, item in enumerate(value)
+            if (problem := _enum_problem(item)) is not None
+        ]
 
     def _unread_value(
         self, block: str, attribute: str, index: int | None, value: Any, expected: str
@@ -421,6 +480,9 @@ class JsonDeserializationElement:
         ] = {}
         for attr_name, data_val in self._block("data").items():
             attr_pointer = join_json_pointer(self.pointer, "data", attr_name)
+            if isinstance(data_val, (dict, list)) and _enum_problem(data_val) is not None:
+                # Left out, this attribute only; `get_unread_structure` names the value.
+                continue
             if data_val is None:
                 data_attributes[attr_name] = None
             elif isinstance(data_val, list):
@@ -804,8 +866,8 @@ class JsonSerializer(
 
         The version is the root ``"dexpiVersion"``; a document without one is DEXPI 2.0, as is
         everything pyDEXPI wrote before it declared one. See
-        `pydexpi.loaders.compat.dexpi_2_0_to_2_0_1`. `dict_to_model`, which reads a subtree
-        rather than a document, is never converted.
+        `pydexpi.loaders.compat.dexpi_2_0_to_2_0_1`. `dict_to_model` converts a dict that is a
+        whole document the same way, and a part of one by what it holds; see there.
 
         A document that is no JSON object -- a list, a string, ``null`` -- is refused here: it
         holds no object to build, so the load registers one CRITICAL entry carrying it and
@@ -833,6 +895,24 @@ class JsonSerializer(
             element.data, strict=self.loader.strict, registry=error_registry
         )
         return element if converted else None
+
+    def _prepare_value(
+        self, element: JsonDeserializationElement, error_registry: ErrorRegistry
+    ) -> JsonDeserializationElement | None:
+        """Read the dict `dict_to_model` is given as DEXPI 2.0.1, without changing it.
+
+        See `pydexpi.loaders.compat.dexpi_2_0_to_2_0_1.upgrade_json_value`. A value that is no
+        dict is left to the loader, which reports it as it did before.
+        """
+        if not isinstance(element.data, dict):
+            return element
+        upgraded = upgrade_json_value(
+            element.data, strict=self.loader.strict, registry=error_registry
+        )
+        if upgraded is None:
+            return None
+        element.data = upgraded
+        return element
 
     def _load_document(self, element: JsonDeserializationElement) -> EngineeringModel | None:
         """Build a document's model, with the profiles it names; see `_load`."""
@@ -991,7 +1071,12 @@ class JsonSerializer(
             non_finite=self.non_finite,
         )
 
-    def model_to_dict(self, model: PyDexpiBaseModel | PyDexpiDataTypeBaseModel) -> dict:
+    def model_to_dict(
+        self,
+        model: PyDexpiBaseModel | PyDexpiDataTypeBaseModel,
+        *,
+        declare_version: bool = False,
+    ) -> dict:
         """Convert a DEXPI model to a dictionary for JSON serialization.
 
         Accepts any pyDEXPI object, not only a whole model: a subtree, or a data
@@ -1002,6 +1087,14 @@ class JsonSerializer(
         ----------
         model : PyDexpiBaseModel | PyDexpiDataTypeBaseModel
             The pyDEXPI object to convert.
+        declare_version : bool, optional
+            Whether the dictionary declares the DEXPI version of the classes, as its first key
+            ``"dexpiVersion": "2.0.1"``, where `export_to_string` declares it in a document.
+            `dict_to_model` then reads it as that version, in a later pyDEXPI too: a dict
+            stored without it is taken for DEXPI 2.0 when it is a whole model, and read by
+            what it holds when it is a part of one. Pass True for a dict that is stored and
+            read back later. Default is False: the dictionary is as before, as the value
+            records and `pydexpi.hashing` read it, so no digest depends on the version.
 
         Returns
         -------
@@ -1010,7 +1103,8 @@ class JsonSerializer(
 
         Profile information is written as `pydexpi.profiles.documents` describes.
         """
-        return self._write(model).get_dict()
+        data = self._write(model).get_dict()
+        return {JSON_VERSION_KEY: DEXPI_SPEC_VERSION, **data} if declare_version else data
 
     def _write(self, model: Any) -> JsonSerializationElement:
         """The element of *model*, its profile information included.
@@ -1067,6 +1161,23 @@ class JsonSerializer(
     def dict_to_model(self, data_dict: dict[str, Any]) -> PyDexpiBaseModel | None:
         """Convert a dictionary representation of a DEXPI model back to a PyDexpiBaseModel instance.
 
+        The dict is read as DEXPI 2.0.1, as a JSON document is
+        (`pydexpi.loaders.compat.dexpi_2_0_to_2_0_1.upgrade_json_value`), and is not changed:
+
+        - A whole model -- a root ``EngineeringModel``, or a dict declaring ``"dexpiVersion"``
+          (`model_to_dict` with ``declare_version=True``) -- is converted from DEXPI 2.0 exactly
+          as `load_from_string` converts the same document: one without ``"dexpiVersion"`` is
+          DEXPI 2.0, and every step is an entry of `get_loading_errors`. A strict serializer
+          refuses one that DEXPI 2.0.1 cannot hold without copying or dropping data, and
+          returns None.
+        - A part of a model declares no version. What it holds that only DEXPI 2.0 has and that
+          converts where it stands, such as a ``PercentageUnit`` value, is converted, with a
+          WARNING that says so; what moves objects across the model is left for the loader to
+          report, and the WARNING names it.
+
+        A dict that DEXPI 2.0.1 already reads, with or without ``"dexpiVersion"``, is read as it
+        is, and nothing is reported.
+
         Parameters
         ----------
         data_dict : dict
@@ -1080,4 +1191,4 @@ class JsonSerializer(
             construction.
         """
         element = self.get_loader_element_type().load_from_dict(data_dict)
-        return self._load(element)
+        return self._load(element, self._prepare_value)

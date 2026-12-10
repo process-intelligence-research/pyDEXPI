@@ -4,6 +4,59 @@ Package versions are pyDEXPI's own and are not DEXPI versions. `pydexpi.DEXPI_SP
 which DEXPI the classes implement. The publish workflow uses a version's section below as the notes
 of its GitHub release.
 
+## 2.3.0
+
+Fixes silent data loss when a model stored as a dict is read back. `JsonSerializer.dict_to_model`
+now reads DEXPI 2.0 the way a JSON file is read: a model stored by pyDEXPI 2.0.0 keeps its data,
+where it lost every data attribute of an object holding a 2.0 name such as `PercentageUnit`
+(#102). `model_to_dict(..., declare_version=True)` lets a stored dict say which DEXPI it holds,
+and an enumeration value pyDEXPI does not know now costs only its own attribute. Also documented:
+DEXPI XML export rewrites ids the schema rejects (#103). The classes still implement DEXPI 2.0.1.
+
+Upgrading: a strict serializer's `dict_to_model` now refuses, returning None, a whole DEXPI 2.0
+model it cannot convert without copying or dropping data, as a strict file load does. Expect INFO
+entries for each 2.0 name converted. See [Storing a model as a
+dict](https://www.pydexpi.org/usage/#storing-a-model-as-a-dict).
+
+### Added
+
+- `JsonSerializer.model_to_dict(model, declare_version=True)` puts `"dexpiVersion": "2.0.1"`
+  first in the dict, as a JSON document declares it, so that a model stored as a dict says which
+  DEXPI it holds (#102). The default is off, so the dict, the value records of the diff and the
+  hashes are as before.
+- `pydexpi.loaders.compat.upgrade_json_value`, which `dict_to_model` reads its dict through, and
+  `is_json_document`.
+
+### Changed
+
+- `JsonSerializer.dict_to_model` reads DEXPI 2.0 as a JSON document is read, and leaves the dict
+  it is given unchanged (#102). A whole model -- a root `EngineeringModel`, or a dict declaring
+  `dexpiVersion` -- is converted exactly as the same document, so a model stored on the DEXPI 2.0
+  classes reads with the same entries as its file; a strict serializer refuses what a strict load
+  refuses. A part of a model is converted where it stands, the renames (`PercentageUnit` to
+  `RatioUnit` among them) and the `Role` class key, with a WARNING that it was read as DEXPI 2.0;
+  the WARNING names what only the whole model converts. A dict DEXPI 2.0.1 reads is read as it
+  is, with nothing reported. It converted nothing: `prepare_document` said so, and the
+  documentation said the opposite.
+- An enumeration value of a JSON data attribute that pyDEXPI has no member for -- an enumeration
+  it does not have, or a literal its enumeration lacks -- costs that attribute only, with an ERROR
+  carrying the value (#102). It cost the object every data attribute: a stored 2.0 segment with
+  a `PercentageUnit` inclination lost its `fluidCode`, `colorCode` and `inclination` behind one
+  ERROR naming the enumeration, and writing the model back kept the loss.
+- The YAML notation hands `dict_to_model` the `dexpiVersion` its files declare, so a model file
+  reads as before.
+- Documented (#103): DEXPI XML export writes every id the schema's `id-pattern` rejects
+  rewritten, and every reference with it, as it has since 2.1.0 -- `Tank-1` as `Tank_1`, a bare
+  UUID `6ab8...` as `id_6ab8...`. The model is not changed and JSON keeps the ids, but a model read
+  back from the XML has the rewritten ones. `xml_serializer.schema_safe_ids` gives the mapping.
+  See the `DexpiXmlSerializer` docstring,
+  [Ids in a DEXPI XML document](https://www.pydexpi.org/usage/#ids-in-a-dexpi-xml-document) and
+  the [migration guide](https://www.pydexpi.org/migration/).
+- A drawing with a `RepresentationGroup` whose `Represents` reference names no object of the
+  document (it loads with `represents=None`, and the load records the reference) is drawn whole,
+  in SVG, PNG and PDF; it raised `AttributeError` and drew nothing (#100). The group's element gets
+  no `id`, which names the object a group draws, and a DEBUG record names the group.
+
 ## 2.2.0
 
 Adds DEXPI profiles (ADR 0004): profile classes, extension values and reference data, read,

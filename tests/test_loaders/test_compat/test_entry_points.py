@@ -110,6 +110,10 @@ JSON_READERS: dict[str, Callable[[Path], EngineeringModel]] = {
     "serializer.load_from_stream": lambda p: JsonSerializer().load_from_stream(
         io.BytesIO(p.read_bytes())
     ),
+    # A model stored as a dict, as `model_to_dict` writes it, is a document too.
+    "serializer.dict_to_model": lambda p: JsonSerializer().dict_to_model(
+        json.loads(p.read_text(encoding="utf-8"))
+    ),
 }
 
 
@@ -150,14 +154,20 @@ def test_a_serializer_returns_none_and_says_why(serializer, files):
     assert isinstance(entry.exception, ConversionRefusedError)
 
 
-def test_dict_to_model_reads_a_subtree_as_it_is():
-    """`dict_to_model` reads single values -- subtrees, not documents -- and never converts."""
+def test_dict_to_model_converts_a_subtree_where_it_stands():
+    """A part of a document declares no version: its renames are converted, and a WARNING says
+    it was read as DEXPI 2.0. It read the 2.0 names as unknown and lost the mole fractions.
+    `test_dict_to_model.py` holds the rest."""
     composition_dict = json.loads(to_json(composition("C", 50.0, 50.0)))
     serializer = JsonSerializer(strict=False)
     rebuilt = serializer.dict_to_model(composition_dict)
 
-    assert rebuilt.moleFractions == []
-    assert not any(e.level == "info" for e in serializer.get_loading_errors())
+    (fractions,) = rebuilt.moleFractions
+    assert type(fractions.value.unit).__name__ == "RatioUnit"
+    inferred, renamed, unit = serializer.get_loading_errors()
+    assert inferred.level == "warning"
+    assert "read as DEXPI 2.0" in inferred.message
+    assert (renamed.level, unit.level) == ("info", "info")
 
 
 class TestCli:

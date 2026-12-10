@@ -1281,6 +1281,20 @@ class DexpiXmlSerializer(
     naming the attribute and the offending code point rather than writing a file that
     cannot be read back. ``JsonSerializer`` has no such restriction.
 
+    **A document's ids are the schema's, not always the model's.** The DEXPI XML schema takes
+    an id only as ``[A-Za-z_][A-Za-z_0-9]*``, so a document is written with every other id
+    rewritten (`schema_safe_ids`), and every ``#id`` reference with it: each illegal
+    character becomes ``_``, an id that would not start legally is prefixed ``id_``, and a
+    clash takes a numeric suffix. A Proteus id ``Tank-1`` is written ``Tank_1``, and a bare
+    UUID ``6ab8...-...`` as ``id_6ab8..._...``. An id the schema accepts is written as it is.
+    The model is not changed, but a model written as DEXPI XML and read back has the rewritten
+    ids: the format has nowhere to keep the original. `JsonSerializer` writes the ids as they
+    are. A caller who keys anything on ids -- a database, links between models -- and writes
+    DEXPI XML gets the mapping from ``schema_safe_ids(ids)``, given the model's ids in the order
+    the document holds them (the order only decides the suffix of two ids that clash). Only a
+    whole document is rewritten; a fragment (``export_to_string(top_level=False)`` of an
+    element) keeps its ids.
+
     DEXPI profiles (ADR 0004, stage 5) are read and written with a schema registry
     (``schema_registry=``): a document binds the profiles its ``<Import>``s name, and their
     classes, extension values and literals are read and written losslessly, spelled

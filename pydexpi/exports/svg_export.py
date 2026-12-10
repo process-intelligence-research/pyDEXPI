@@ -1214,13 +1214,30 @@ class DrawRepresentationGroup(DrawSVG):
     def _add_metadata(self, svg: etree._Element) -> None:
         """Add group-specific metadata with representation ID."""
         metadata = etree.SubElement(svg, "metadata")
-        metadata.text = f"DEXPI RepresentationGroup representing: {self.group.represents.id}"
+        represents = self.group.represents
+        metadata.text = (
+            f"DEXPI RepresentationGroup representing: {represents.id}"
+            if represents is not None
+            else f"DEXPI RepresentationGroup {self.group.id} representing nothing that loaded"
+        )
 
     def _create_content_group(self, svg: etree._Element) -> etree._Element:
-        """Create group for representation content, handling nested groups and node positions."""
+        """Create group for representation content, handling nested groups and node positions.
+
+        A group whose ``Represents`` reference did not resolve (#100) is drawn all the same:
+        its graphics are known, only the object it draws is not. Its element gets no ``id``,
+        which names the object a group draws, so that it names no object.
+        """
         # Create main group
         group = etree.SubElement(svg, "g")
-        group.set("id", self.group.represents.id)
+        if self.group.represents is not None:
+            group.set("id", self.group.represents.id)
+        else:
+            # DEBUG, as the library logs: a load records the reference it could not resolve.
+            logger.debug(
+                "RepresentationGroup %r is drawn without an id: it represents no object.",
+                self.group.id,
+            )
         group.set("class", "representation-group")
 
         # Process nested groups

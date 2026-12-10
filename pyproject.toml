@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyDEXPI"
-version = "2.2.0"
+version = "2.3.0"
 description = "Engineering toolkit for loading, analysing, validating, visualising and exporting DEXPI models, with Python, CLI, and MCP interfaces."
 readme = "README.md"
 requires-python = ">=3.12"
