@@ -257,9 +257,6 @@ class SvgRenderer:
             ) * self.line_width_multiplier
             attrs["stroke-width"] = str(stroke_width)
 
-            # Use vector-effect to prevent stroke from scaling with viewBox
-            attrs["vector-effect"] = "non-scaling-stroke"
-
             if stroke.dashStyle and stroke.dashStyle != DashStyle.SOLID:
                 w = stroke_width
                 if stroke.dashStyle == DashStyle.DOT:
@@ -951,6 +948,12 @@ class DrawShapeUsage(DrawSVG):
         self.shape_usage = shape_usage
         # Create a DrawShape instance for the referenced shape
         self.shape_drawer = DrawShape(self.shape_usage.shape, padding, pretty)
+        # A stroke's width is a length on the sheet, not in the shape: the usage's scale, applied
+        # to the shape as a whole, must not make its lines thicker or thinner. A width has no
+        # direction, so for two different factors it is undone by their geometric mean.
+        scale = math.sqrt(abs(shape_usage.scaleX * shape_usage.scaleY))
+        if scale > 0:
+            self.shape_drawer.renderer.line_width_multiplier /= scale
 
     def _add_metadata(self, svg: etree._Element) -> None:
         """Add shape usage-specific metadata."""

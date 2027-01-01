@@ -50,7 +50,7 @@ The public loading API is `pydexpi.loaders.public` (`load_xml_file`, `load_json_
 | `pydexpi/query/` | Search and indexing over a model. |
 | `pydexpi/validation/` | Validation engine and rules. |
 | `pydexpi/diff/` | Semantic diff between models. |
-| `pydexpi/versioning/` | `model_to_projection` (stable review text for Git), and the composition index it reads a model by. Depends on `diff`. |
+| `pydexpi/versioning/` | `model_to_projection` (stable review text for Git), `diff_projections`, `diff_chain` (a series of revisions, pair by pair), and the composition index it reads a model by. Depends on `diff`. |
 | `pydexpi/profiles/` | DEXPI profiles (ADR 0004): `SchemaRegistry`, the metamodel-XML reader, generated profile classes, extension values on the object, and the guard every operation that cannot carry them calls. |
 | `pydexpi/syndata/` | Synthetic P&ID generation. |
 | `pydexpi/hashing.py` | Canonical-JSON hashing, for order-insensitive model equality, and `model_digest`, the exact-state fingerprint. |
@@ -60,6 +60,7 @@ The public loading API is `pydexpi.loaders.public` (`load_xml_file`, `load_json_
 | `data/dexpi_2_0_1/` | Native DEXPI 2.0.1 documents: the release's reference P&ID, vendored byte-identical (do not reformat), and the synthetic process fixture with its generator. See *Sample data and the corpus sweep*. |
 | `tests/` | Mirror of the `pydexpi/` package structure. |
 | `scripts/` | Entry points for checks / tests. |
+| `benchmarks/escape37/` | The benchmark of the ESCAPE 37 paper, run with `python -m benchmarks.escape37 --out <dir>`. Not in the wheel. Its `baselines/ini/` is frozen: published numbers depend on it. |
 | `.claude/skills/pydexpi/` | Agent Skill: how to *use* the library. Examples run in CI. |
 | `docs/mkdocs/` | The published documentation. |
 | `tests/fixtures/built/` | Saved DEXPI documents some tests load (`tests.fixtures.load_fixture`), kept byte-stable. |
@@ -72,15 +73,15 @@ From a clean checkout:
 pip install -e ".[dev,export,cli,mcp]"   # the extras CI installs; without them their suites skip
 pre-commit install
 ./scripts/test       # pytest ./tests
-./scripts/lint       # ruff format + ruff check --fix on pydexpi tests scripts .claude
+./scripts/lint       # ruff format + ruff check --fix on pydexpi tests scripts benchmarks .claude
 ./scripts/check      # the same set, read-only: what CI rejects
 ./scripts/typecheck  # mypy over the allow-list in pyproject.toml
 ```
 
 Pre-commit runs `ruff-format` and `ruff` (with `--fix`) on staged Python files under
-`pydexpi/`, `tests/`, `scripts/` and `.claude/` — the `files:` regex in
+`pydexpi/`, `tests/`, `scripts/`, `benchmarks/` and `.claude/` — the `files:` regex in
 `.pre-commit-config.yaml`, not every staged file. `./scripts/lint` and `./scripts/check` cover
-the same four paths, so all three agree.
+the same five paths, so all three agree.
 
 **CI** runs one leg -- Ubuntu, Python 3.14, with coverage and the type check -- on every pull
 request, and nothing on a push to `main` (commented out to halve the bill). Windows and Pythons
@@ -1328,7 +1329,7 @@ which is the honest answer and keeps the deliberate repo/PyPI version gap out of
 The package version is pyDEXPI's own and is not the DEXPI version: package version **2.1.0** is the
 first version whose classes implement DEXPI **2.0.1** (`pydexpi.DEXPI_SPEC_VERSION`), and version
 2.0.0 implemented DEXPI 2.0. There is no DEXPI 2.1.0. Version 2.0.0 was never published; 2.1.0
-was the first PyPI release since 1.2.0, which implements DEXPI 1.3, followed by 2.2.0 and 2.3.0. The generator string, and
+was the first PyPI release since 1.2.0, which implements DEXPI 1.3, followed by 2.2.0, 2.3.0 and 2.4.0. The generator string, and
 `originatingSystemVersion` when pyDEXPI stamps it (the field was unset and the system is not
 rebranded), carry the package version; a document's `<Import>`s and `dexpiVersion` carry DEXPI's.
 

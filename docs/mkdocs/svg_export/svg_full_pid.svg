@@ -1,133 +1,133 @@
 <?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="415.99348534201954" height="297.0" viewBox="-5.0 -5.0 430.0 307.0">
   <rect x="-5.0" y="-5.0" width="430.0" height="307.0" fill="#f0f0f0"/>
-  <metadata>DEXPI Diagram: DEXPI Example C01 - Generated with pyDEXPI 2.0.0 - https://github.com/process-intelligence-research/pyDEXPI</metadata>
+  <metadata>DEXPI Diagram: DEXPI Example C01 - Generated with pyDEXPI 2.3.0 - https://github.com/process-intelligence-research/pyDEXPI</metadata>
   <g id="diagram-DEXPI Example C01" class="diagram">
     <g class="border">
-      <polyline points="1.0,296.0 419.0,296.0 419.0,1.0 1.0,1.0 1.0,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="4.0,293.0 416.0,293.0 416.0,4.0 4.0,4.0 4.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
+      <polyline points="1.0,296.0 419.0,296.0 419.0,1.0 1.0,1.0 1.0,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="4.0,293.0 416.0,293.0 416.0,4.0 4.0,4.0 4.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
       <text x="21.166666667" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">1</text>
       <text x="21.166666667" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">1</text>
-      <polyline points="38.333333333,293.0 38.333333333,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="38.333333333,4.0 38.333333333,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="38.333333333,293.0 38.333333333,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="38.333333333,4.0 38.333333333,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="55.5" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">2</text>
       <text x="55.5" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">2</text>
-      <polyline points="72.666666667,293.0 72.666666667,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="72.666666667,4.0 72.666666667,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="72.666666667,293.0 72.666666667,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="72.666666667,4.0 72.666666667,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="89.833333333" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">3</text>
       <text x="89.833333333" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">3</text>
-      <polyline points="107.0,293.0 107.0,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="107.0,4.0 107.0,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="107.0,293.0 107.0,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="107.0,4.0 107.0,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="124.166666667" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">4</text>
       <text x="124.166666667" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">4</text>
-      <polyline points="141.333333333,293.0 141.333333333,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="141.333333333,4.0 141.333333333,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="141.333333333,293.0 141.333333333,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="141.333333333,4.0 141.333333333,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="158.5" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">5</text>
       <text x="158.5" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">5</text>
-      <polyline points="175.666666667,293.0 175.666666667,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="175.666666667,4.0 175.666666667,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="175.666666667,293.0 175.666666667,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="175.666666667,4.0 175.666666667,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="192.833333333" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">6</text>
       <text x="192.833333333" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">6</text>
-      <polyline points="210.0,293.0 210.0,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="210.0,4.0 210.0,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="210.0,293.0 210.0,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="210.0,4.0 210.0,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="227.166666667" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">7</text>
       <text x="227.166666667" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">7</text>
-      <polyline points="244.333333333,293.0 244.333333333,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="244.333333333,4.0 244.333333333,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="244.333333333,293.0 244.333333333,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="244.333333333,4.0 244.333333333,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="261.5" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">8</text>
       <text x="261.5" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">8</text>
-      <polyline points="278.666666667,293.0 278.666666667,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="278.666666667,4.0 278.666666667,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="278.666666667,293.0 278.666666667,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="278.666666667,4.0 278.666666667,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="295.833333333" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">9</text>
       <text x="295.833333333" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">9</text>
-      <polyline points="313.0,293.0 313.0,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="313.0,4.0 313.0,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="313.0,293.0 313.0,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="313.0,4.0 313.0,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="330.166666667" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">10</text>
       <text x="330.166666667" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">10</text>
-      <polyline points="347.333333333,293.0 347.333333333,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="347.333333333,4.0 347.333333333,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="347.333333333,293.0 347.333333333,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="347.333333333,4.0 347.333333333,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="364.5" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">11</text>
       <text x="364.5" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">11</text>
-      <polyline points="381.666666667,293.0 381.666666667,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="381.666666667,4.0 381.666666667,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="381.666666667,293.0 381.666666667,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="381.666666667,4.0 381.666666667,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="398.833333333" y="1.940499999999986" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">12</text>
       <text x="398.833333333" y="294.0905" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">12</text>
-      <polyline points="208.5,296.0 210.0,293.0 211.5,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="208.5,1.0 210.0,4.0 211.5,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="208.5,296.0 210.0,293.0 211.5,296.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="208.5,1.0 210.0,4.0 211.5,1.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="2.425" y="274.453" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">H</text>
       <text x="417.575" y="274.453" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">H</text>
-      <polyline points="1.0,256.875 4.0,256.875" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="416.0,256.875 419.0,256.875" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="1.0,256.875 4.0,256.875" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="416.0,256.875 419.0,256.875" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="2.425" y="238.328" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">G</text>
       <text x="417.575" y="238.328" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">G</text>
-      <polyline points="1.0,220.75 4.0,220.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="416.0,220.75 419.0,220.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="1.0,220.75 4.0,220.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="416.0,220.75 419.0,220.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="2.425" y="202.203" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">F</text>
       <text x="417.575" y="202.203" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">F</text>
-      <polyline points="1.0,184.625 4.0,184.625" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="416.0,184.625 419.0,184.625" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="1.0,184.625 4.0,184.625" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="416.0,184.625 419.0,184.625" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="2.425" y="166.078" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">E</text>
       <text x="417.575" y="166.078" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">E</text>
-      <polyline points="1.0,148.5 4.0,148.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="416.0,148.5 419.0,148.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="1.0,148.5 4.0,148.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="416.0,148.5 419.0,148.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="2.425" y="129.953" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">D</text>
       <text x="417.575" y="129.953" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">D</text>
-      <polyline points="1.0,112.375 4.0,112.375" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="416.0,112.375 419.0,112.375" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="1.0,112.375 4.0,112.375" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="416.0,112.375 419.0,112.375" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="2.425" y="93.828" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">C</text>
       <text x="417.575" y="93.828" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">C</text>
-      <polyline points="1.0,76.25 4.0,76.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="416.0,76.25 419.0,76.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="1.0,76.25 4.0,76.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="416.0,76.25 419.0,76.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="2.425" y="57.703" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">B</text>
       <text x="417.575" y="57.703" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">B</text>
-      <polyline points="1.0,40.125 4.0,40.125" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="416.0,40.125 419.0,40.125" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="1.0,40.125 4.0,40.125" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="416.0,40.125 419.0,40.125" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       <text x="2.425" y="21.577999999999975" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">A</text>
       <text x="417.575" y="21.577999999999975" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="2.85" fill="rgb(0,0,0)">A</text>
-      <polyline points="1.0,150.0 4.0,148.5 1.0,147.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-      <polyline points="419.0,150.0 416.0,148.5 419.0,147.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+      <polyline points="1.0,150.0 4.0,148.5 1.0,147.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+      <polyline points="419.0,150.0 416.0,148.5 419.0,147.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
     </g>
     <g class="label">
-      <polyline points="296.0,293.0 296.0,263.0 416.0,263.0 416.0,293.0 296.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.174" vector-effect="non-scaling-stroke"/>
-      <polyline points="296.0,293.0 296.0,288.0 314.0,288.0 314.0,293.0 296.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="296.0,293.0 296.0,263.0 416.0,263.0 416.0,293.0 296.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.174"/>
+      <polyline points="296.0,293.0 296.0,288.0 314.0,288.0 314.0,293.0 296.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="297.2" y="291.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">APPROVED BY</text>
-      <polyline points="314.0,293.0 314.0,288.0 344.0,288.0 344.0,293.0 314.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="314.0,293.0 314.0,288.0 344.0,288.0 344.0,293.0 314.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="315.2" y="291.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">A. P. Prover</text>
-      <polyline points="344.0,293.0 344.0,288.0 358.4,288.0 358.4,293.0 344.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="344.0,293.0 344.0,288.0 358.4,288.0 358.4,293.0 344.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="345.2" y="291.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">2016-04-01</text>
-      <polyline points="358.4,293.0 358.4,288.0 380.0,288.0 380.0,293.0 358.4,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="358.4,293.0 358.4,288.0 380.0,288.0 380.0,293.0 358.4,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="359.6" y="291.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">DRAWING NO</text>
-      <polyline points="380.0,293.0 380.0,288.0 416.0,288.0 416.0,293.0 380.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="380.0,293.0 380.0,288.0 416.0,288.0 416.0,293.0 380.0,293.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="381.2" y="291.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">123/A93</text>
-      <polyline points="296.0,288.0 296.0,283.0 314.0,283.0 314.0,288.0 296.0,288.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="296.0,288.0 296.0,283.0 314.0,283.0 314.0,288.0 296.0,288.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="297.2" y="286.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">CHECKED BY</text>
-      <polyline points="314.0,288.0 314.0,283.0 344.0,283.0 344.0,288.0 314.0,288.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="314.0,288.0 314.0,283.0 344.0,283.0 344.0,288.0 314.0,288.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="315.2" y="286.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">C. Hecker</text>
-      <polyline points="344.0,288.0 344.0,283.0 358.4,283.0 358.4,288.0 344.0,288.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
-      <polyline points="358.4,288.0 358.4,283.0 380.0,283.0 380.0,288.0 358.4,288.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="344.0,288.0 344.0,283.0 358.4,283.0 358.4,288.0 344.0,288.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
+      <polyline points="358.4,288.0 358.4,283.0 380.0,283.0 380.0,288.0 358.4,288.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="359.6" y="286.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">PROJECT</text>
-      <polyline points="380.0,288.0 380.0,283.0 416.0,283.0 416.0,288.0 380.0,288.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="380.0,288.0 380.0,283.0 416.0,283.0 416.0,288.0 380.0,288.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="381.2" y="286.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">P3.1415</text>
-      <polyline points="296.0,283.0 296.0,278.0 314.0,278.0 314.0,283.0 296.0,283.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="296.0,283.0 296.0,278.0 314.0,278.0 314.0,283.0 296.0,283.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="297.2" y="281.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">CREATED BY</text>
-      <polyline points="314.0,283.0 314.0,278.0 344.0,278.0 344.0,283.0 314.0,283.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="314.0,283.0 314.0,278.0 344.0,278.0 344.0,283.0 314.0,283.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="315.2" y="281.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">A. Creator</text>
-      <polyline points="344.0,283.0 344.0,278.0 358.4,278.0 358.4,283.0 344.0,283.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="344.0,283.0 344.0,278.0 358.4,278.0 358.4,283.0 344.0,283.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="345.2" y="281.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">2016-04-01</text>
-      <polyline points="314.0,278.0 314.0,273.0 344.0,273.0 344.0,278.0 314.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="314.0,278.0 314.0,273.0 344.0,273.0 344.0,278.0 314.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="315.2" y="276.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">NAME</text>
-      <polyline points="344.0,278.0 344.0,273.0 358.4,273.0 358.4,278.0 344.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="344.0,278.0 344.0,273.0 358.4,273.0 358.4,278.0 344.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="345.2" y="276.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">DATE</text>
-      <polyline points="358.4,283.0 358.4,273.0 416.0,273.0 416.0,283.0 358.4,283.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="358.4,283.0 358.4,273.0 416.0,273.0 416.0,283.0 358.4,283.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="359.6" y="279.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="4.0" fill="rgb(0,0,0)">DEXPI example PID</text>
-      <polyline points="358.4,273.0 358.4,268.0 380.0,268.0 380.0,273.0 358.4,273.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="358.4,273.0 358.4,268.0 380.0,268.0 380.0,273.0 358.4,273.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="359.6" y="271.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">PLANT SECTION</text>
-      <polyline points="380.0,273.0 380.0,268.0 416.0,268.0 416.0,273.0 380.0,273.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="380.0,273.0 380.0,268.0 416.0,268.0 416.0,273.0 380.0,273.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="381.2" y="271.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Utilities</text>
-      <polyline points="296.0,273.0 296.0,263.0 358.4,263.0 358.4,273.0 296.0,273.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="296.0,273.0 296.0,263.0 358.4,263.0 358.4,273.0 296.0,273.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="297.2" y="269.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="4.0" fill="rgb(0,0,0)">Oil &amp; Gas, Inc.</text>
-      <polyline points="358.4,268.0 358.4,263.0 380.0,263.0 380.0,268.0 358.4,268.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="358.4,268.0 358.4,263.0 380.0,263.0 380.0,268.0 358.4,268.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="359.6" y="266.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">SITE</text>
-      <polyline points="380.0,268.0 380.0,263.0 416.0,263.0 416.0,268.0 380.0,268.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084" vector-effect="non-scaling-stroke"/>
+      <polyline points="380.0,268.0 380.0,263.0 416.0,263.0 416.0,268.0 380.0,268.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.084"/>
       <text x="381.2" y="266.25" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Dexpi City</text>
     </g>
     <g id="ActuatingSystem1" class="representation-group">
@@ -138,8 +138,8 @@
         <g class="static">
           <g>
             <g id="CONTROLLED_ACTUATOR_SHAPE" transform="translate(323.50,98.00) scale(0.45,0.45)">
-              <ellipse cx="13.5" cy="-0.0" rx="4.5" ry="4.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-              <polyline points="9.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+              <ellipse cx="13.5" cy="-0.0" rx="4.5" ry="4.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.16666666666666666"/>
+              <polyline points="9.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.16666666666666666"/>
             </g>
           </g>
         </g>
@@ -153,8 +153,8 @@
         <g class="static">
           <g>
             <g id="CONTROLLED_ACTUATOR_SHAPE" transform="translate(160.00,119.00) rotate(180.00) scale(0.45,0.45)">
-              <ellipse cx="13.5" cy="-0.0" rx="4.5" ry="4.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-              <polyline points="9.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+              <ellipse cx="13.5" cy="-0.0" rx="4.5" ry="4.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.16666666666666666"/>
+              <polyline points="9.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.16666666666666666"/>
             </g>
           </g>
         </g>
@@ -171,8 +171,8 @@
         <g class="static">
           <g>
             <g id="CONTROLLED_ACTUATOR_SHAPE" transform="translate(340.50,113.00) rotate(270.00) scale(0.45,0.45)">
-              <ellipse cx="13.5" cy="-0.0" rx="4.5" ry="4.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-              <polyline points="9.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+              <ellipse cx="13.5" cy="-0.0" rx="4.5" ry="4.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.16666666666666666"/>
+              <polyline points="9.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.16666666666666666"/>
             </g>
           </g>
         </g>
@@ -191,14 +191,14 @@
           <g class="static">
             <g>
               <g id="ARROW_FOR_INLET_OF_ESSENTIAL_SUBSTANCES_SHAPE" transform="translate(38.00,154.00) scale(0.70,0.70)">
-                <polyline points="-10.0,2.5 -10.0,-2.5 -5.0,-2.5 -5.0,-5.0 0.0,-0.0 -5.0,5.0 -5.0,2.5 -10.0,2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+                <polyline points="-10.0,2.5 -10.0,-2.5 -5.0,-2.5 -5.0,-5.0 0.0,-0.0 -5.0,5.0 -5.0,2.5 -10.0,2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.08571428571428573"/>
               </g>
             </g>
           </g>
         </g>
         <g id="Pipe1" class="representation-group">
           <g class="static">
-            <polyline points="38.0,154.0 74.75,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="38.0,154.0 74.75,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
       </g>
@@ -210,7 +210,7 @@
       <g id="PipingNetworkSegment2" class="representation-group">
         <g id="Pipe2" class="representation-group">
           <g class="static">
-            <polyline points="93.25,154.0 132.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="93.25,154.0 132.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
       </g>
@@ -222,7 +222,7 @@
       <g id="PipingNetworkSegment3" class="representation-group">
         <g id="Pipe3" class="representation-group">
           <g class="static">
-            <polyline points="148.0,133.0 160.0,133.0 160.0,121.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="148.0,133.0 160.0,133.0 160.0,121.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="GlobeValve2" class="representation-group">
@@ -231,21 +231,21 @@
           <g class="static">
             <g>
               <g id="GLOBE_VALVE_SHAPE" transform="translate(160.00,119.00) rotate(270.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
         </g>
         <g id="Pipe4" class="representation-group">
           <g class="static">
-            <polyline points="160.0,117.0 160.0,61.0 181.0,61.0 181.0,72.640996091" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="160.0,117.0 160.0,61.0 181.0,61.0 181.0,72.640996091" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g class="pipeflowarrow">
           <g>
             <g id="DIRECTION_OF_FLOW_SHAPE_FOR_PRIMARY_SEGMENT" transform="translate(181.00,65.64) rotate(90.00) scale(0.70,0.70)">
-              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.2142857142857143"/>
             </g>
           </g>
         </g>
@@ -258,7 +258,7 @@
       <g id="PipingNetworkSegment4" class="representation-group">
         <g id="Pipe5" class="representation-group">
           <g class="static">
-            <polyline points="194.0,128.5 194.0,135.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="194.0,128.5 194.0,135.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="ButterflyValve1" class="representation-group">
@@ -267,8 +267,8 @@
           <g class="static">
             <g>
               <g id="BUTTERFLY_VALVE_SHAPE" transform="translate(194.00,137.00) rotate(270.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 5.0,2.5 -5.0,2.5 -5.0,-2.5 5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 5.0,2.5 -5.0,2.5 -5.0,-2.5 5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -278,7 +278,7 @@
         </g>
         <g id="Pipe6" class="representation-group">
           <g class="static">
-            <polyline points="194.0,139.0 194.0,154.0 201.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="194.0,139.0 194.0,154.0 201.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="SwingCheckValve1" class="representation-group">
@@ -287,8 +287,8 @@
           <g class="static">
             <g>
               <g id="SWING_CHECK_VALVE_SHAPE" transform="translate(203.00,154.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 -5.0,2.5 5.0,2.5 5.0,-2.5 -5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="-5.0" cy="-2.5" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 -5.0,2.5 5.0,2.5 5.0,-2.5 -5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="-5.0" cy="-2.5" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -300,7 +300,7 @@
       <g id="PipingNetworkSegment5" class="representation-group">
         <g id="Pipe7" class="representation-group">
           <g class="static">
-            <polyline points="205.0,154.0 215.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="205.0,154.0 215.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="PipeReducer1" class="representation-group">
@@ -309,7 +309,7 @@
           <g class="static">
             <g>
               <g id="REDUCER_GENERAL_SHAPE" transform="translate(217.00,154.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 5.0,-0.0 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 5.0,-0.0 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -321,7 +321,7 @@
       <g id="PipingNetworkSegment6" class="representation-group">
         <g id="Pipe8" class="representation-group">
           <g class="static">
-            <polyline points="219.0,154.0 229.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="219.0,154.0 229.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="BallValve1" class="representation-group">
@@ -330,9 +330,9 @@
           <g class="static">
             <g>
               <g id="BALL_VALVE_SHAPE" transform="translate(231.00,154.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="rgb(255,255,255)" stroke="rgb(255,255,255)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="rgb(255,255,255)" stroke="rgb(255,255,255)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -342,7 +342,7 @@
         </g>
         <g id="Pipe9" class="representation-group">
           <g class="static">
-            <polyline points="233.0,154.0 241.75,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="233.0,154.0 241.75,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
       </g>
@@ -354,7 +354,7 @@
       <g id="PipingNetworkSegment7" class="representation-group">
         <g id="Pipe10" class="representation-group">
           <g class="static">
-            <polyline points="269.0,153.999 269.0,96.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="269.0,153.999 269.0,96.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g id="SpringLoadedGlobeSafetyValve1" class="representation-group">
@@ -363,10 +363,10 @@
           <g class="static">
             <g>
               <g id="ANGLE_SAFETY_VALVE_SPRING_LOADED_SHAPE" transform="translate(269.00,94.00) scale(-0.40,0.40)">
-                <polyline points="0.0,-0.0 5.0,-2.5 5.0,2.5 0.0,-0.0 2.5,5.0 -2.5,5.0 0.0,-0.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <polyline points="3.525,-2.5 3.525,2.5 3.775,2.5 3.775,-2.5 3.525,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <polyline points="0.0,-0.0 0.0,-2.5 -2.5,-3.75 2.5,-5.83333 -2.5,-7.91666 2.5,-10.0 0.0,-11.25 0.0,-12.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="0.0,-0.0 5.0,-2.5 5.0,2.5 0.0,-0.0 2.5,5.0 -2.5,5.0 0.0,-0.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <polyline points="3.525,-2.5 3.525,2.5 3.775,2.5 3.775,-2.5 3.525,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <polyline points="0.0,-0.0 0.0,-2.5 -2.5,-3.75 2.5,-5.83333 -2.5,-7.91666 2.5,-10.0 0.0,-11.25 0.0,-12.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -374,7 +374,7 @@
             <text x="274.0" y="94.0" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="3.0" fill="rgb(0,0,0)">SV 104.01</text>
             <text x="274.0" y="97.0" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="3.0" fill="rgb(0,0,0)">P = 6 barg</text>
             <text x="274.0" y="100.0" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="3.0" fill="rgb(0,0,0)">DN = 25/50</text>
-            <polyline points="273.0,90.9 289.0,90.9 289.0,101.0 273.0,101.0 273.0,90.9" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+            <polyline points="273.0,90.9 289.0,90.9 289.0,101.0 273.0,101.0 273.0,90.9" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
           </g>
         </g>
       </g>
@@ -384,20 +384,20 @@
         </g>
         <g id="Pipe11" class="representation-group">
           <g class="static">
-            <polyline points="267.0,94.0 213.0,94.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="267.0,94.0 213.0,94.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g class="pipeflowarrow">
           <g>
             <g id="DIRECTION_OF_FLOW_SHAPE_FOR_SECONDARY_SEGMENT" transform="translate(217.00,94.00) rotate(180.00) scale(0.70,0.70)">
-              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.10714285714285715"/>
             </g>
           </g>
         </g>
         <g class="pipeslopesymbol">
           <g>
             <g id="SLOPE_SHAPE" transform="translate(257.00,92.80) scale(0.35,0.35)">
-              <polyline points="-5.0,1.25 -5.0,-1.25 5.0,1.25 -5.0,1.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+              <polyline points="-5.0,1.25 -5.0,-1.25 5.0,1.25 -5.0,1.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.17142857142857146"/>
             </g>
           </g>
         </g>
@@ -410,7 +410,7 @@
       <g id="PipingNetworkSegment9" class="representation-group">
         <g id="Pipe12" class="representation-group">
           <g class="static">
-            <polyline points="260.25,154.0 264.999,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="260.25,154.0 264.999,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="PipeTee2" class="representation-group">
@@ -425,7 +425,7 @@
       <g id="PipingNetworkSegment10" class="representation-group">
         <g id="Pipe13" class="representation-group">
           <g class="static">
-            <polyline points="265.0,154.001 265.0,158.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="265.0,154.001 265.0,158.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g id="BallValve2" class="representation-group">
@@ -434,9 +434,9 @@
           <g class="static">
             <g>
               <g id="BALL_VALVE_SHAPE" transform="translate(265.00,160.00) rotate(270.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="rgb(255,255,255)" stroke="rgb(255,255,255)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="rgb(255,255,255)" stroke="rgb(255,255,255)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -448,7 +448,7 @@
       <g id="PipingNetworkSegment11" class="representation-group">
         <g id="Pipe14" class="representation-group">
           <g class="static">
-            <polyline points="265.001,154.0 268.999,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="265.001,154.0 268.999,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="PipeTee1" class="representation-group">
@@ -463,7 +463,7 @@
       <g id="PipingNetworkSegment12" class="representation-group">
         <g id="Pipe15" class="representation-group">
           <g class="static">
-            <polyline points="269.001,154.0 280.999,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="269.001,154.0 280.999,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="PipeTee3" class="representation-group">
@@ -478,7 +478,7 @@
       <g id="PipingNetworkSegment13" class="representation-group">
         <g id="Pipe16" class="representation-group">
           <g class="static">
-            <polyline points="281.0,153.999 281.0,150.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="281.0,153.999 281.0,150.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g id="BallValve3" class="representation-group">
@@ -487,9 +487,9 @@
           <g class="static">
             <g>
               <g id="BALL_VALVE_SHAPE" transform="translate(281.00,148.00) rotate(270.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="rgb(255,255,255)" stroke="rgb(255,255,255)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="rgb(255,255,255)" stroke="rgb(255,255,255)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -502,7 +502,7 @@
           <g class="static">
             <g>
               <g id="BLIND_COVER_SHAPE" transform="translate(281.00,145.20) rotate(270.00) scale(0.40,0.40)">
-                <polyline points="0.0,-2.5 0.0,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="0.0,-2.5 0.0,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -511,7 +511,7 @@
       <g id="PipingNetworkSegment14" class="representation-group">
         <g id="Pipe17" class="representation-group">
           <g class="static">
-            <polyline points="281.001,154.0 287.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="281.001,154.0 287.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="BallValve4" class="representation-group">
@@ -520,9 +520,9 @@
           <g class="static">
             <g>
               <g id="BALL_VALVE_SHAPE" transform="translate(289.00,154.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="rgb(255,255,255)" stroke="rgb(255,255,255)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="rgb(255,255,255)" stroke="rgb(255,255,255)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -532,7 +532,7 @@
         </g>
         <g id="Pipe18" class="representation-group">
           <g class="static">
-            <polyline points="291.0,154.0 323.499,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="291.0,154.0 323.499,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="PipeTee4" class="representation-group">
@@ -547,14 +547,14 @@
       <g id="PipingNetworkSegment15" class="representation-group">
         <g id="Pipe19" class="representation-group">
           <g class="static">
-            <polyline points="323.5,153.999 323.5,137.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="323.5,153.999 323.5,137.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
       </g>
       <g id="PipingNetworkSegment16" class="representation-group">
         <g id="Pipe20" class="representation-group">
           <g class="static">
-            <polyline points="323.501,154.0 364.999,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="323.501,154.0 364.999,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="PipeTee5" class="representation-group">
@@ -569,7 +569,7 @@
       <g id="PipingNetworkSegment17" class="representation-group">
         <g id="Pipe21" class="representation-group">
           <g class="static">
-            <polyline points="365.0,153.999 365.0,150.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="365.0,153.999 365.0,150.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g id="BallValve5" class="representation-group">
@@ -578,9 +578,9 @@
           <g class="static">
             <g>
               <g id="BALL_VALVE_SHAPE" transform="translate(365.00,148.00) rotate(270.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="rgb(255,255,255)" stroke="rgb(255,255,255)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="rgb(255,255,255)" stroke="rgb(255,255,255)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="2.5" ry="2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -593,7 +593,7 @@
           <g class="static">
             <g>
               <g id="BLIND_COVER_SHAPE" transform="translate(365.00,145.20) rotate(270.00) scale(0.40,0.40)">
-                <polyline points="0.0,-2.5 0.0,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="0.0,-2.5 0.0,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
@@ -602,7 +602,7 @@
       <g id="PipingNetworkSegment18" class="representation-group">
         <g id="Pipe22" class="representation-group">
           <g class="static">
-            <polyline points="365.001,154.0 378.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+            <polyline points="365.001,154.0 378.0,154.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15"/>
           </g>
         </g>
         <g id="FlowOutPipeOffPageConnector1" class="representation-group">
@@ -610,7 +610,7 @@
           <g class="static">
             <g>
               <g id="ARROW_FOR_OUTLET_OF_ESSENTIAL_SUBSTANCES_SHAPE" transform="translate(378.00,154.00) scale(0.70,0.70)">
-                <polyline points="0.0,2.5 0.0,-2.5 5.0,-2.5 5.0,-5.0 10.0,-0.0 5.0,5.0 5.0,2.5 0.0,2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+                <polyline points="0.0,2.5 0.0,-2.5 5.0,-2.5 5.0,-5.0 10.0,-0.0 5.0,5.0 5.0,2.5 0.0,2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.08571428571428573"/>
               </g>
             </g>
           </g>
@@ -618,7 +618,7 @@
         <g class="pipeflowarrow">
           <g>
             <g id="DIRECTION_OF_FLOW_SHAPE_FOR_PRIMARY_SEGMENT" transform="translate(375.00,154.00) scale(0.70,0.70)">
-              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.15" vector-effect="non-scaling-stroke"/>
+              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.2142857142857143"/>
             </g>
           </g>
         </g>
@@ -634,7 +634,7 @@
         </g>
         <g id="Pipe23" class="representation-group">
           <g class="static">
-            <polyline points="323.5,122.5 323.5,100.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="323.5,122.5 323.5,100.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g id="GlobeValve1" class="representation-group">
@@ -643,36 +643,36 @@
           <g class="static">
             <g>
               <g id="GLOBE_VALVE_SHAPE" transform="translate(323.50,98.00) rotate(270.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
         </g>
         <g id="Pipe24" class="representation-group">
           <g class="static">
-            <polyline points="323.5,96.0 323.5,83.0 213.0,83.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="323.5,96.0 323.5,83.0 213.0,83.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g class="pipeflowarrow">
           <g>
             <g id="DIRECTION_OF_FLOW_SHAPE_FOR_SECONDARY_SEGMENT" transform="translate(217.00,83.00) rotate(180.00) scale(0.70,0.70)">
-              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.10714285714285715"/>
             </g>
           </g>
         </g>
         <g class="insulationsymbol">
           <g>
             <g id="PIPING_INSULATED_SHAPE" transform="translate(311.80,83.00) rotate(180.00) scale(0.28,0.28)">
-              <polyline points="-15.0,-2.5 15.0,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-              <polyline points="-15.0,2.5 15.0,2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-              <polyline points="-15.0,-0.0 -12.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-              <polyline points="-12.5,2.5 -7.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-              <polyline points="-7.5,2.5 -2.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-              <polyline points="-2.5,2.5 2.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-              <polyline points="2.5,2.5 7.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-              <polyline points="7.5,2.5 12.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-              <polyline points="12.5,2.5 15.0,-0.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+              <polyline points="-15.0,-2.5 15.0,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.2142857142857143"/>
+              <polyline points="-15.0,2.5 15.0,2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.2142857142857143"/>
+              <polyline points="-15.0,-0.0 -12.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.2142857142857143"/>
+              <polyline points="-12.5,2.5 -7.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.2142857142857143"/>
+              <polyline points="-7.5,2.5 -2.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.2142857142857143"/>
+              <polyline points="-2.5,2.5 2.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.2142857142857143"/>
+              <polyline points="2.5,2.5 7.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.2142857142857143"/>
+              <polyline points="7.5,2.5 12.5,-2.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.2142857142857143"/>
+              <polyline points="12.5,2.5 15.0,-0.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.2142857142857143"/>
             </g>
           </g>
         </g>
@@ -685,13 +685,13 @@
       <g id="PipingNetworkSegment20" class="representation-group">
         <g id="Pipe25" class="representation-group">
           <g class="static">
-            <polyline points="120.0,202.0 120.0,133.0 132.0,133.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="120.0,202.0 120.0,133.0 132.0,133.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g class="pipeflowarrow">
           <g>
             <g id="DIRECTION_OF_FLOW_SHAPE_FOR_SECONDARY_SEGMENT" transform="translate(120.00,161.00) rotate(270.00) scale(0.70,0.70)">
-              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.10714285714285715"/>
             </g>
           </g>
         </g>
@@ -704,13 +704,13 @@
       <g id="PipingNetworkSegment21" class="representation-group">
         <g id="Pipe26" class="representation-group">
           <g class="static">
-            <polyline points="148.0,154.0 153.0,154.0 153.0,202.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="148.0,154.0 153.0,154.0 153.0,202.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g class="pipeflowarrow">
           <g>
             <g id="DIRECTION_OF_FLOW_SHAPE_FOR_SECONDARY_SEGMENT" transform="translate(153.00,162.75) rotate(90.00) scale(0.70,0.70)">
-              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.10714285714285715"/>
             </g>
           </g>
         </g>
@@ -723,13 +723,13 @@
       <g id="PipingNetworkSegment22" class="representation-group">
         <g id="Pipe27" class="representation-group">
           <g class="static">
-            <polyline points="344.5,202.0 344.5,137.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="344.5,202.0 344.5,137.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g class="pipeflowarrow">
           <g>
             <g id="DIRECTION_OF_FLOW_SHAPE_FOR_SECONDARY_SEGMENT" transform="translate(344.50,161.00) rotate(270.00) scale(0.70,0.70)">
-              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.10714285714285715"/>
             </g>
           </g>
         </g>
@@ -742,7 +742,7 @@
       <g id="PipingNetworkSegment23" class="representation-group">
         <g id="Pipe28" class="representation-group">
           <g class="static">
-            <polyline points="328.0,122.5 328.0,113.0 338.5,113.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="328.0,122.5 328.0,113.0 338.5,113.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g id="GlobeValve3" class="representation-group">
@@ -751,21 +751,21 @@
           <g class="static">
             <g>
               <g id="GLOBE_VALVE_SHAPE" transform="translate(340.50,113.00) scale(0.40,0.40)">
-                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
-                <ellipse cx="0.0" cy="-0.0" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+                <polyline points="-5.0,-2.5 5.0,2.5 5.0,-2.5 -5.0,2.5 -5.0,-2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
+                <ellipse cx="0.0" cy="-0.0" rx="1.25" ry="1.25" fill="rgb(128,128,0)" stroke="rgb(128,128,0)" stroke-width="0.18749999999999997"/>
               </g>
             </g>
           </g>
         </g>
         <g id="Pipe29" class="representation-group">
           <g class="static">
-            <polyline points="342.5,113.0 353.0,113.0 353.0,202.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+            <polyline points="342.5,113.0 353.0,113.0 353.0,202.0" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075"/>
           </g>
         </g>
         <g class="pipeflowarrow">
           <g>
             <g id="DIRECTION_OF_FLOW_SHAPE_FOR_SECONDARY_SEGMENT" transform="translate(353.00,162.75) rotate(90.00) scale(0.70,0.70)">
-              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.075" vector-effect="non-scaling-stroke"/>
+              <polyline points="-2.5,-2.5 0.0,-0.0 -2.5,2.5" fill="none" stroke="rgb(128,128,0)" stroke-width="0.10714285714285715"/>
             </g>
           </g>
         </g>
@@ -775,10 +775,10 @@
       <g class="static">
         <g>
           <g id="INSTRUMENTATION_BUBBLE_SHAPE_FIELD" transform="translate(281.00,132.00)">
-            <polyline points="-3.0,-3.75 3.0,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <path d="M -3.00,3.75 A 3.75,3.75 0.00 0,1 -3.00,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <polyline points="-3.0,3.75 3.0,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <path d="M 3.00,-3.75 A 3.75,3.75 0.00 0,1 3.00,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+            <polyline points="-3.0,-3.75 3.0,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <path d="M -3.00,3.75 A 3.75,3.75 0.00 0,1 -3.00,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <polyline points="-3.0,3.75 3.0,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <path d="M 3.00,-3.75 A 3.75,3.75 0.00 0,1 3.00,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
           </g>
         </g>
       </g>
@@ -788,7 +788,7 @@
       </g>
       <g id="MeasuringLineFunction1" class="representation-group">
         <g class="static">
-          <polyline points="281.0,145.2 281.0,135.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+          <polyline points="281.0,145.2 281.0,135.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
         </g>
       </g>
     </g>
@@ -796,11 +796,11 @@
       <g class="static">
         <g>
           <g id="INSTRUMENTATION_BUBBLE_SHAPE_CENTRAL" transform="translate(365.00,132.00)">
-            <polyline points="-3.0,-3.75 3.0,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <path d="M -3.00,3.75 A 3.75,3.75 0.00 0,1 -3.00,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <polyline points="-3.0,3.75 3.0,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <path d="M 3.00,-3.75 A 3.75,3.75 0.00 0,1 3.00,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <polyline points="-6.75,-0.0 6.75,-0.0" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+            <polyline points="-3.0,-3.75 3.0,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <path d="M -3.00,3.75 A 3.75,3.75 0.00 0,1 -3.00,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <polyline points="-3.0,3.75 3.0,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <path d="M 3.00,-3.75 A 3.75,3.75 0.00 0,1 3.00,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <polyline points="-6.75,-0.0 6.75,-0.0" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
           </g>
         </g>
       </g>
@@ -810,12 +810,12 @@
       </g>
       <g id="MeasuringLineFunction2" class="representation-group">
         <g class="static">
-          <polyline points="365.0,145.2 365.0,135.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+          <polyline points="365.0,145.2 365.0,135.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
         </g>
       </g>
       <g id="SignalConveyingFunction1" class="representation-group">
         <g class="static">
-          <polyline points="365.0,128.25 365.0,98.0 331.6,98.0" fill="none" stroke="rgb(0,0,255)" stroke-width="0.06" vector-effect="non-scaling-stroke" stroke-dasharray="0.6,0.12"/>
+          <polyline points="365.0,128.25 365.0,98.0 331.6,98.0" fill="none" stroke="rgb(0,0,255)" stroke-width="0.06" stroke-dasharray="0.6,0.12"/>
         </g>
       </g>
     </g>
@@ -823,11 +823,11 @@
       <g class="static">
         <g>
           <g id="INSTRUMENTATION_BUBBLE_SHAPE_CENTRAL" transform="translate(137.00,119.00)">
-            <polyline points="-3.0,-3.75 3.0,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <path d="M -3.00,3.75 A 3.75,3.75 0.00 0,1 -3.00,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <polyline points="-3.0,3.75 3.0,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <path d="M 3.00,-3.75 A 3.75,3.75 0.00 0,1 3.00,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <polyline points="-6.75,-0.0 6.75,-0.0" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+            <polyline points="-3.0,-3.75 3.0,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <path d="M -3.00,3.75 A 3.75,3.75 0.00 0,1 -3.00,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <polyline points="-3.0,3.75 3.0,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <path d="M 3.00,-3.75 A 3.75,3.75 0.00 0,1 3.00,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <polyline points="-6.75,-0.0 6.75,-0.0" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
           </g>
         </g>
       </g>
@@ -837,7 +837,7 @@
       </g>
       <g id="SignalConveyingFunction2" class="representation-group">
         <g class="static">
-          <polyline points="143.75,119.0 151.9,119.0" fill="none" stroke="rgb(0,0,255)" stroke-width="0.06" vector-effect="non-scaling-stroke" stroke-dasharray="0.6,0.12"/>
+          <polyline points="143.75,119.0 151.9,119.0" fill="none" stroke="rgb(0,0,255)" stroke-width="0.06" stroke-dasharray="0.6,0.12"/>
         </g>
       </g>
     </g>
@@ -845,11 +845,11 @@
       <g class="static">
         <g>
           <g id="INSTRUMENTATION_BUBBLE_SHAPE_CENTRAL" transform="translate(204.00,61.00)">
-            <polyline points="-3.0,-3.75 3.0,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <path d="M -3.00,3.75 A 3.75,3.75 0.00 0,1 -3.00,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <polyline points="-3.0,3.75 3.0,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <path d="M 3.00,-3.75 A 3.75,3.75 0.00 0,1 3.00,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
-            <polyline points="-6.75,-0.0 6.75,-0.0" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+            <polyline points="-3.0,-3.75 3.0,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <path d="M -3.00,3.75 A 3.75,3.75 0.00 0,1 -3.00,-3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <polyline points="-3.0,3.75 3.0,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <path d="M 3.00,-3.75 A 3.75,3.75 0.00 0,1 3.00,3.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
+            <polyline points="-6.75,-0.0 6.75,-0.0" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
           </g>
         </g>
       </g>
@@ -859,12 +859,12 @@
       </g>
       <g id="MeasuringLineFunction3" class="representation-group">
         <g class="static">
-          <polyline points="204.0,71.32381663000001 204.0,64.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06" vector-effect="non-scaling-stroke"/>
+          <polyline points="204.0,71.32381663000001 204.0,64.75" fill="none" stroke="rgb(0,128,0)" stroke-width="0.06"/>
         </g>
       </g>
       <g id="SignalConveyingFunction3" class="representation-group">
         <g class="static">
-          <polyline points="210.75,61.0 340.5,61.0 340.5,104.9" fill="none" stroke="rgb(0,0,255)" stroke-width="0.06" vector-effect="non-scaling-stroke" stroke-dasharray="0.6,0.12"/>
+          <polyline points="210.75,61.0 340.5,61.0 340.5,104.9" fill="none" stroke="rgb(0,0,255)" stroke-width="0.06" stroke-dasharray="0.6,0.12"/>
         </g>
       </g>
     </g>
@@ -872,12 +872,12 @@
       <g class="static">
         <g>
           <g id="PLATE_TYPE_HEAT_EXCHANGER_SHAPE" transform="translate(140.00,143.50) rotate(270.00) scale(0.85,0.80)">
-            <polyline points="-15.0,-5.0 15.0,-5.0 15.0,5.0 -15.0,5.0 -15.0,-5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-12.5,-5.0 12.5,5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-12.5,5.0 12.5,-5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-7.5,-5.0 -7.5,5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="0.0,-5.0 0.0,5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="7.5,-5.0 7.5,5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+            <polyline points="-15.0,-5.0 15.0,-5.0 15.0,5.0 -15.0,5.0 -15.0,-5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.10914103126634983"/>
+            <polyline points="-12.5,-5.0 12.5,5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.10914103126634983"/>
+            <polyline points="-12.5,5.0 12.5,-5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.10914103126634983"/>
+            <polyline points="-7.5,-5.0 -7.5,5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.10914103126634983"/>
+            <polyline points="0.0,-5.0 0.0,5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.10914103126634983"/>
+            <polyline points="7.5,-5.0 7.5,5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.10914103126634983"/>
           </g>
         </g>
       </g>
@@ -885,49 +885,49 @@
         <text x="140.0" y="161.735" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="4.5" fill="rgb(0,0,0)">H1007</text>
       </g>
       <g class="equipmentbarlabel">
-        <polyline points="6.0,236.5 96.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="6.0,262.5 6.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="96.0,262.5 96.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="66.0,262.5 66.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-        <polyline points="6.0,239.75 96.0,239.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,236.5 96.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="6.0,262.5 6.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="96.0,262.5 96.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="66.0,262.5 66.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+        <polyline points="6.0,239.75 96.0,239.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="238.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Ident</text>
         <text x="81.0" y="238.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">H1007</text>
-        <polyline points="6.0,243.0 96.0,243.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,243.0 96.0,243.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="242.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. min. Chamber 1 / 2</text>
         <text x="73.5" y="242.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-1 barg</text>
         <text x="88.5" y="242.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-1 barg</text>
-        <polyline points="6.0,246.25 96.0,246.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,246.25 96.0,246.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="245.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. max. Chamber 1 / 2</text>
         <text x="73.5" y="245.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">60 barg</text>
         <text x="88.5" y="245.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">30 barg</text>
-        <polyline points="6.0,249.5 96.0,249.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,249.5 96.0,249.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="248.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. min. Chamber 1 / 2</text>
         <text x="73.5" y="248.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-45 °C</text>
         <text x="88.5" y="248.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-45 °C</text>
-        <polyline points="6.0,252.75 96.0,252.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,252.75 96.0,252.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="251.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. max. Chamber 1 / 2</text>
         <text x="73.5" y="251.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">100 °C</text>
         <text x="88.5" y="251.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">100 °C</text>
-        <polyline points="6.0,256.0 96.0,256.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,256.0 96.0,256.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="255.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Duty / Design Heat Transfer Area</text>
         <text x="73.5" y="255.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">313 kW</text>
         <text x="88.5" y="255.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">46.8 m²</text>
-        <polyline points="6.0,259.25 96.0,259.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,259.25 96.0,259.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="258.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">DesignPlate Height / Plate Width</text>
         <text x="73.5" y="258.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">850 mm</text>
         <text x="88.5" y="258.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1100 mm</text>
-        <polyline points="6.0,262.5 96.0,262.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,262.5 96.0,262.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
         <text x="6.8" y="261.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">MaterialPlates</text>
         <text x="81.0" y="261.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4306</text>
-        <polyline points="81.0,239.75 81.0,259.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="81.0,239.75 81.0,259.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       </g>
       <g id="Nozzle3" class="representation-group">
         <g id="PipingNode4" class="representation-group"/>
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(136.00,154.00) rotate(180.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -941,8 +941,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(144.00,133.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -956,8 +956,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(136.00,133.00) rotate(180.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -971,8 +971,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(144.00,154.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -986,14 +986,14 @@
       <g class="static">
         <g>
           <g id="FLOATING_HEAD_TUBE_BUNDLE_HEAT_EXCHANGER_SHAPE" transform="translate(334.00,130.00) scale(0.70,0.70)">
-            <polyline points="-17.5,-5.0 17.5,-5.0 17.5,5.0 -17.5,5.0 -17.5,-5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-12.5,-5.0 -12.5,5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-17.5,-0.0 -12.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-12.5,-2.5 10.0,-2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-12.5,-0.833333333 10.0,-0.833333333" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-12.5,0.833333333 10.0,0.833333333" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-12.5,2.5 10.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="10.0,-3.75 12.5,-3.75 12.5,3.75 10.0,3.75 10.0,-3.75" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+            <polyline points="-17.5,-5.0 17.5,-5.0 17.5,5.0 -17.5,5.0 -17.5,-5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="-12.5,-5.0 -12.5,5.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="-17.5,-0.0 -12.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="-12.5,-2.5 10.0,-2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="-12.5,-0.833333333 10.0,-0.833333333" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="-12.5,0.833333333 10.0,0.833333333" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="-12.5,2.5 10.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="10.0,-3.75 12.5,-3.75 12.5,3.75 10.0,3.75 10.0,-3.75" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
           </g>
         </g>
       </g>
@@ -1001,50 +1001,50 @@
         <text x="312.0" y="129.235" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="4.5" fill="rgb(0,0,0)">H1008</text>
       </g>
       <g class="equipmentbarlabel">
-        <polyline points="98.0,236.5 188.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="98.0,262.5 98.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="188.0,262.5 188.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="158.0,262.5 158.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-        <polyline points="98.0,239.75 188.0,239.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,236.5 188.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="98.0,262.5 98.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="188.0,262.5 188.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="158.0,262.5 158.0,236.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+        <polyline points="98.0,239.75 188.0,239.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="238.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Ident</text>
         <text x="173.0" y="238.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">H1008</text>
-        <polyline points="98.0,243.0 188.0,243.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,243.0 188.0,243.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="242.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. min. Chamber 1 / 2</text>
         <text x="165.5" y="242.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-1 barg</text>
         <text x="180.5" y="242.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-1 barg</text>
-        <polyline points="98.0,246.25 188.0,246.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,246.25 188.0,246.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="245.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. max. Chamber 1 / 2</text>
         <text x="165.5" y="245.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">60 barg</text>
         <text x="180.5" y="245.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">30 barg</text>
-        <polyline points="98.0,249.5 188.0,249.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,249.5 188.0,249.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="248.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. min. Chamber 1 / 2</text>
         <text x="165.5" y="248.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-45 °C</text>
         <text x="180.5" y="248.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-45 °C</text>
-        <polyline points="98.0,252.75 188.0,252.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,252.75 188.0,252.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="251.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. max. Chamber 1 / 2</text>
         <text x="165.5" y="251.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">100 °C</text>
         <text x="180.5" y="251.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">100 °C</text>
-        <polyline points="98.0,256.0 188.0,256.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,256.0 188.0,256.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="255.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Duty / Design Heat Transfer Area</text>
         <text x="165.5" y="255.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">313 kW</text>
         <text x="180.5" y="255.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">46.8 m²</text>
-        <polyline points="98.0,259.25 188.0,259.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,259.25 188.0,259.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="258.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Nominal Diameter / Tube Length</text>
         <text x="165.5" y="258.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">DN 800</text>
         <text x="180.5" y="258.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">2200 mm</text>
-        <polyline points="98.0,262.5 188.0,262.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,262.5 188.0,262.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
         <text x="98.8" y="261.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">MaterialTubes / Material Shell</text>
         <text x="165.5" y="261.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4306</text>
         <text x="180.5" y="261.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4308</text>
-        <polyline points="173.0,239.75 173.0,262.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="173.0,239.75 173.0,262.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       </g>
       <g id="Nozzle10" class="representation-group">
         <g id="PipingNode42" class="representation-group"/>
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(323.50,133.50) rotate(90.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1058,8 +1058,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(323.50,126.50) rotate(270.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1073,8 +1073,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(328.00,126.50) rotate(270.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1088,8 +1088,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(344.50,133.50) rotate(90.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1103,9 +1103,9 @@
       <g class="static">
         <g>
           <g id="CENTRIFUGAL_PUMP_SHAPE" transform="translate(84.00,154.00) scale(0.70,0.70)">
-            <ellipse cx="0.0" cy="-0.0" rx="7.5" ry="7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-7.5,-0.0 7.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="0.0,7.5 7.5,-0.0 0.0,-7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+            <ellipse cx="0.0" cy="-0.0" rx="7.5" ry="7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="-7.5,-0.0 7.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="0.0,7.5 7.5,-0.0 0.0,-7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
           </g>
         </g>
       </g>
@@ -1113,46 +1113,46 @@
         <text x="84.0" y="144.235" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="4.5" fill="rgb(0,0,0)">P4711</text>
       </g>
       <g class="equipmentbarlabel">
-        <polyline points="6.0,265.0 96.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="6.0,291.0 6.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="96.0,291.0 96.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="66.0,291.0 66.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-        <polyline points="6.0,268.25 96.0,268.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,265.0 96.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="6.0,291.0 6.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="96.0,291.0 96.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="66.0,291.0 66.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+        <polyline points="6.0,268.25 96.0,268.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="267.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Ident</text>
         <text x="81.0" y="267.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">P4711</text>
-        <polyline points="6.0,271.5 96.0,271.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,271.5 96.0,271.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="270.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. Casing min.</text>
         <text x="81.0" y="270.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-0.5 barg</text>
-        <polyline points="6.0,274.75 96.0,274.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,274.75 96.0,274.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="273.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. Casing max.</text>
         <text x="81.0" y="273.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">60 barg</text>
-        <polyline points="6.0,278.0 96.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,278.0 96.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="277.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. Casing min.</text>
         <text x="81.0" y="277.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-45 °C</text>
-        <polyline points="6.0,281.25 96.0,281.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,281.25 96.0,281.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="280.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. Casing max.</text>
         <text x="81.0" y="280.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">80 °C</text>
-        <polyline points="6.0,284.5 96.0,284.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,284.5 96.0,284.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="283.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Capacity / Design Press. Head</text>
         <text x="73.5" y="283.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">200 m³/h</text>
         <text x="88.5" y="283.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">10 m</text>
-        <polyline points="6.0,287.75 96.0,287.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,287.75 96.0,287.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="6.8" y="286.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Speed / Design Power max. Diam. Wheel</text>
         <text x="73.5" y="286.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">600 1/min</text>
         <text x="88.5" y="286.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">60 kW</text>
-        <polyline points="6.0,291.0 96.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
+        <polyline points="6.0,291.0 96.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
         <text x="6.8" y="290.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Material Case Press. Side / Material Impeller</text>
         <text x="73.5" y="290.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4306</text>
         <text x="88.5" y="290.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4308</text>
-        <polyline points="81.0,281.25 81.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="81.0,281.25 81.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       </g>
       <g id="Nozzle1" class="representation-group">
         <g id="PipingNode2" class="representation-group"/>
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(78.75,154.00) rotate(180.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1166,8 +1166,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(89.25,154.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1181,11 +1181,11 @@
       <g class="static">
         <g>
           <g id="RECIPROCATING_PUMP_SHAPE" transform="translate(251.00,154.00) scale(0.70,0.70)">
-            <ellipse cx="0.0" cy="-0.0" rx="7.5" ry="7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="0.0,-7.5 7.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="0.0,7.5 7.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-2.5,-0.0 2.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="2.5,-2.5 2.5,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+            <ellipse cx="0.0" cy="-0.0" rx="7.5" ry="7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="0.0,-7.5 7.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="0.0,7.5 7.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="-2.5,-0.0 2.5,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
+            <polyline points="2.5,-2.5 2.5,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.1285714285714286"/>
           </g>
         </g>
       </g>
@@ -1193,46 +1193,46 @@
         <text x="251.0" y="144.235" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="4.5" fill="rgb(0,0,0)">P4712</text>
       </g>
       <g class="equipmentbarlabel">
-        <polyline points="98.0,265.0 188.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="98.0,291.0 98.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="188.0,291.0 188.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="158.0,291.0 158.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-        <polyline points="98.0,268.25 188.0,268.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,265.0 188.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="98.0,291.0 98.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="188.0,291.0 188.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="158.0,291.0 158.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+        <polyline points="98.0,268.25 188.0,268.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="267.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Ident</text>
         <text x="173.0" y="267.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">P4712</text>
-        <polyline points="98.0,271.5 188.0,271.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,271.5 188.0,271.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="270.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. Casing min.</text>
         <text x="173.0" y="270.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-1 barg</text>
-        <polyline points="98.0,274.75 188.0,274.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,274.75 188.0,274.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="273.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. Casing max.</text>
         <text x="173.0" y="273.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">60 barg</text>
-        <polyline points="98.0,278.0 188.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,278.0 188.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="277.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. Casing min.</text>
         <text x="173.0" y="277.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-45 °C</text>
-        <polyline points="98.0,281.25 188.0,281.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,281.25 188.0,281.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="280.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. Casing max.</text>
         <text x="173.0" y="280.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">100 °C</text>
-        <polyline points="98.0,284.5 188.0,284.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,284.5 188.0,284.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="283.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Capacity / Design Press. Head</text>
         <text x="165.5" y="283.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">420 m³/h</text>
         <text x="180.5" y="283.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">40 m</text>
-        <polyline points="98.0,287.75 188.0,287.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,287.75 188.0,287.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="98.8" y="286.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Speed / Design Power max. Diam. Wheel</text>
         <text x="165.5" y="286.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1400 1/min</text>
         <text x="180.5" y="286.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">84 kW</text>
-        <polyline points="98.0,291.0 188.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
+        <polyline points="98.0,291.0 188.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
         <text x="98.8" y="290.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Material Case Press. Side / Material Impeller</text>
         <text x="165.5" y="290.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4306</text>
         <text x="180.5" y="290.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4305</text>
-        <polyline points="173.0,281.25 173.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="173.0,281.25 173.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       </g>
       <g id="Nozzle7" class="representation-group">
         <g id="PipingNode18" class="representation-group"/>
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(245.75,154.00) rotate(180.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1246,8 +1246,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(256.25,154.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1261,62 +1261,62 @@
       <g class="static">
         <g>
           <g id="VESSEL_WITH_DISHED_HEADS_SHAPE" transform="translate(194.00,99.00) scale(1.50,1.70)">
-            <polyline points="10.0,12.5 10.0,-12.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <path d="M -10.00,-12.50 A 21.25,21.25 0.00 0,1 10.00,-12.50" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <polyline points="-10.0,-12.5 -10.0,12.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-            <path d="M 10.00,12.50 A 21.25,21.25 0.00 0,1 -10.00,12.50" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+            <polyline points="10.0,12.5 10.0,-12.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.05636018619766345"/>
+            <path d="M -10.00,-12.50 A 21.25,21.25 0.00 0,1 10.00,-12.50" fill="none" stroke="rgb(128,0,0)" stroke-width="0.05636018619766345"/>
+            <polyline points="-10.0,-12.5 -10.0,12.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.05636018619766345"/>
+            <path d="M 10.00,12.50 A 21.25,21.25 0.00 0,1 -10.00,12.50" fill="none" stroke="rgb(128,0,0)" stroke-width="0.05636018619766345"/>
           </g>
         </g>
-        <polyline points="204.0,75.32381663000001 204.0,117.32381663000001" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="204.0,75.32381663000001 204.0,117.32381663000001" fill="none" stroke="rgb(128,0,0)" stroke-width="0.09"/>
       </g>
       <g class="equipmenttagnamelabel">
         <text x="194.0" y="98.23500000000001" text-anchor="middle" dominant-baseline="middle" font-family="'Calibri', Arial" font-size="4.5" fill="rgb(0,0,0)">T4750</text>
       </g>
       <g class="equipmentbarlabel">
-        <polyline points="190.0,265.0 280.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="190.0,291.0 190.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="280.0,291.0 280.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
-        <polyline points="250.0,291.0 250.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-        <polyline points="190.0,268.25 280.0,268.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="190.0,265.0 280.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="190.0,291.0 190.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="280.0,291.0 280.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
+        <polyline points="250.0,291.0 250.0,265.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+        <polyline points="190.0,268.25 280.0,268.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="190.8" y="267.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Ident</text>
         <text x="265.0" y="267.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">T4750</text>
-        <polyline points="190.0,271.5 280.0,271.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="190.0,271.5 280.0,271.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="190.8" y="270.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. min. Chamber 1 / 2</text>
         <text x="257.5" y="270.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-0.1 barg</text>
         <text x="272.5" y="270.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-0.1 barg</text>
-        <polyline points="190.0,274.75 280.0,274.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="190.0,274.75 280.0,274.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="190.8" y="273.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Press. max. Chamber 1 / 2</text>
         <text x="257.5" y="273.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">0.1 barg</text>
         <text x="272.5" y="273.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">0.05 barg</text>
-        <polyline points="190.0,278.0 280.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="190.0,278.0 280.0,278.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="190.8" y="277.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. min. Chamber 1 / 2</text>
         <text x="257.5" y="277.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-45 °C</text>
         <text x="272.5" y="277.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">-45 °C</text>
-        <polyline points="190.0,281.25 280.0,281.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="190.0,281.25 280.0,281.25" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="190.8" y="280.45" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Design Temp. max. Chamber 1 / 2</text>
         <text x="257.5" y="280.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">100 °C</text>
         <text x="272.5" y="280.45" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">100 °C</text>
-        <polyline points="190.0,284.5 280.0,284.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="190.0,284.5 280.0,284.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="190.8" y="283.7" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Nominal Diameter / Overall Height/Length</text>
         <text x="257.5" y="283.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">DN 20000</text>
         <text x="272.5" y="283.7" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">4 m</text>
-        <polyline points="190.0,287.75 280.0,287.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="190.0,287.75 280.0,287.75" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
         <text x="190.8" y="286.95" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Nominal Capacity</text>
         <text x="265.0" y="286.95" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">26 m³</text>
-        <polyline points="265.0,268.25 265.0,284.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
-        <polyline points="190.0,291.0 280.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18" vector-effect="non-scaling-stroke"/>
+        <polyline points="265.0,268.25 265.0,284.5" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
+        <polyline points="190.0,291.0 280.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.18"/>
         <text x="190.8" y="290.2" text-anchor="start" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">Material Chamber 1 / 2</text>
         <text x="257.5" y="290.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4306</text>
         <text x="272.5" y="290.2" text-anchor="middle" dominant-baseline="text-bottom" font-family="'Calibri', Arial" font-size="2.5" fill="rgb(0,0,0)">1.4305</text>
-        <polyline points="265.0,287.75 265.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09" vector-effect="non-scaling-stroke"/>
+        <polyline points="265.0,287.75 265.0,291.0" fill="none" stroke="rgb(0,0,0)" stroke-width="0.09"/>
       </g>
       <g id="Nozzle5" class="representation-group">
         <g id="PipingNode8" class="representation-group"/>
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(181.00,76.64) rotate(270.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1330,8 +1330,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(194.00,124.50) rotate(90.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1345,8 +1345,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(179.00,111.00) rotate(180.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1360,8 +1360,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(209.00,94.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1375,8 +1375,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(209.00,83.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1390,8 +1390,8 @@
         <g class="static">
           <g>
             <g id="NOZZLE_SHAPE" transform="translate(204.00,75.32) rotate(270.00) scale(0.80,0.40)">
-              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="5.0,-2.5 5.0,2.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
+              <polyline points="5.0,-0.0 0.0,-0.0" fill="none" stroke="rgb(128,0,0)" stroke-width="0.2121320343559642"/>
             </g>
           </g>
         </g>
@@ -1404,9 +1404,9 @@
         <g class="static">
           <g>
             <g id="MANHOLE_SHAPE" transform="translate(179.00,94.00) rotate(180.00) scale(0.30,0.70)">
-              <polyline points="0.0,-5.0 10.0,-5.0 10.0,-7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="0.0,5.0 10.0,5.0 10.0,7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
-              <polyline points="13.5,-7.5 13.5,7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.12" vector-effect="non-scaling-stroke"/>
+              <polyline points="0.0,-5.0 10.0,-5.0 10.0,-7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.26186146828319085"/>
+              <polyline points="0.0,5.0 10.0,5.0 10.0,7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.26186146828319085"/>
+              <polyline points="13.5,-7.5 13.5,7.5" fill="none" stroke="rgb(128,0,0)" stroke-width="0.26186146828319085"/>
             </g>
           </g>
         </g>

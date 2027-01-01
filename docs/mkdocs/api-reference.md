@@ -185,6 +185,10 @@ Semantic diff and the Git projection. See [Versioning](versioning.md) for how th
 
 ### Git projection
 
+::: pydexpi.versioning.diff_chain
+    options:
+      show_source: false
+
 ::: pydexpi.versioning.model_to_projection
     options:
       show_source: false

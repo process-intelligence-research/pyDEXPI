@@ -1249,13 +1249,129 @@ def _print_projection_diff(result: "ProjectionDiff") -> None:  # noqa: F821
         typer.echo("No differences.")
 
 
+def _write_redline(
+    old_model: "EngineeringModel", new_model: "EngineeringModel", *, output: Path, exit_code: bool
+) -> None:
+    """Write the redline SVG and say where; ``--exit-code`` exits 1 when the models differ."""
+    from pydexpi.exports.redline import redline_svg
+
+    result = redline_svg(old_model, new_model, output=str(output))
+    typer.echo(
+        f"Redline: {result.path} (added {result.added}, removed {result.removed}, "
+        f"modified {result.modified})"
+    )
+    if exit_code and result.has_changes:
+        raise typer.Exit(1)
+
+
+def _refuse_with_chain(options: dict[str, bool]) -> None:
+    """Refuse the options that print another view, where *options* says they were given."""
+    given = [option for option, is_given in options.items() if is_given]
+    if given:
+        raise typer.BadParameter(f"--chain cannot be combined with {', '.join(given)}.")
+
+
+def _chain_files(files: list[Path]) -> list[tuple[str, Path]]:
+    """The revisions of ``diff --chain``, each with the name it is reported by.
+
+    A single file that is not itself a model is a list: one path per line, relative to the list.
+    Every revision is checked here, so a wrong path does not surface after minutes of loading.
+    """
+    if len(files) == 1 and files[0].suffix.lower() not in (".xml", ".json"):
+        listing = files[0]
+        if not listing.is_file():
+            raise typer.BadParameter(f"File not found: {listing}")
+        try:
+            lines = listing.read_text(encoding="utf-8-sig").splitlines()
+        except UnicodeDecodeError as error:
+            raise typer.BadParameter(f"{listing} is not a UTF-8 text file.") from error
+        names = [line.strip() for line in lines]
+        revisions = [
+            (name, listing.parent / name) for name in names if name and not name.startswith("#")
+        ]
+    else:
+        revisions = [(str(file), file) for file in files]
+    if len(revisions) < 2:
+        raise typer.BadParameter(
+            f"--chain needs at least two revisions, but got {len(revisions)}: name the files, or "
+            "one text file that lists them."
+        )
+    for _, file in revisions:
+        _check_input_file(file)
+    return revisions
+
+
+def _print_chain(
+    revisions: list[tuple[str, Path]],
+    *,
+    projection: bool,
+    semantic_only: bool,
+    as_json: bool,
+    exit_code: bool,
+    load: "Callable[[Path], EngineeringModel]",
+) -> None:
+    """Print the change counts of each transition; ``--exit-code`` exits 1 when any differs."""
+    import json
+    from itertools import pairwise
+
+    from pydexpi.diff import id_diff
+    from pydexpi.versioning import diff_chain
+
+    models = [(name, load(file)) for name, file in revisions]
+    result = diff_chain(models, projection=projection, semantic_only=semantic_only)
+    if as_json:
+        _write_stdout(json.dumps(result.to_dict(), indent=2, ensure_ascii=False) + "\n")
+    else:
+        rows = [
+            (f"{transition.old} -> {transition.new}", transition.counts)
+            for transition in result.transitions
+        ]
+        rows.append(("Total", result.totals))
+        width = max(len(name) for name, _ in rows)
+        typer.echo(" " * width + "".join(f"{kind:>10}" for kind in result.totals))
+        for name, counts in rows:
+            typer.echo(f"{name:<{width}}" + "".join(f"{count:>10}" for count in counts.values()))
+    if not exit_code:
+        return
+    differs = result.has_changes
+    if not differs and not projection:
+        # As for two models: a reordered flow is a difference to the status, though not printed.
+        for (_, old), (_, new) in pairwise(models):
+            status = id_diff(old, new, track_order=True)
+            if (status.semantic_only() if semantic_only else status).has_changes:
+                differs = True
+                break
+    if differs:
+        raise typer.Exit(1)
+
+
 @_core_app.command()
 @_refusing_profile_information
 def diff(  # noqa: PLR0913,PLR0917
-    old: Annotated[Path, typer.Argument(help="The old model: DEXPI XML or JSON.")],
-    new: Annotated[Path, typer.Argument(help="The new model: DEXPI XML or JSON.")],
+    files: Annotated[
+        list[Path],
+        typer.Argument(
+            metavar="OLD NEW",
+            help="The old and the new model: DEXPI XML or JSON. With --chain: two or more "
+            "revisions in order, or one text file that lists them.",
+        ),
+    ],
+    chain: Annotated[
+        bool,
+        typer.Option(
+            "--chain",
+            help="Compare each revision of a series with the one before it, and print the number "
+            "of changed objects per transition. The series is two or more files, or one text "
+            "file with a path per line, relative to that file ('#' starts a comment line). Works "
+            "with --projection, --semantic-only, --json and --exit-code.",
+        ),
+    ] = False,
     as_json: Annotated[
-        bool, typer.Option("--json", help="Print the DiffResult as JSON (machine-readable).")
+        bool,
+        typer.Option(
+            "--json",
+            help="Print the DiffResult as JSON (machine-readable); with --chain, the counts.",
+        ),
     ] = False,
     as_patch: Annotated[
         bool,
@@ -1356,7 +1472,42 @@ def diff(  # noqa: PLR0913,PLR0917
     DiffResult; ``--patch`` hands both models to an installed patch writer. Both models must share
     their ids -- revisions of one model saved as JSON. Two independent exports of a
     third-party file re-mint many ids on every load, and compare as mostly added and removed.
+
+    ``--chain`` takes a series of revisions instead of two models.
     """
+    if chain:
+        _refuse_with_chain(
+            {
+                "--patch": as_patch,
+                "--order": order,
+                "--connectivity": connectivity,
+                "--connectivity-method": connectivity_method is not None,
+                "--connectivity-key": connectivity_key is not None,
+                "--report": report is not None,
+                "--svg-output": svg_output is not None,
+            }
+        )
+        _print_chain(
+            _chain_files(files),
+            projection=projection,
+            semantic_only=semantic_only,
+            as_json=as_json,
+            exit_code=exit_code,
+            load=functools.partial(
+                _load_model,
+                lenient=lenient,
+                without_profiles=without_profiles,
+                schema_registry=_schema_registry(profiles),
+            ),
+        )
+        return
+    if len(files) != 2:
+        raise typer.BadParameter(
+            f"Expected two models, OLD and NEW, but got {len(files)}. Use --chain for a series "
+            "of revisions."
+        )
+    old, new = files
+
     from pydexpi.diff import (
         id_diff,
         render_category_report,
@@ -1454,20 +1605,13 @@ def diff(  # noqa: PLR0913,PLR0917
             ),
         )
         if report == "svg":
-            from pydexpi.exports.redline import redline_svg
-
-            result = redline_svg(
+            # Beside the old model, as the option's help says; never the working directory.
+            _write_redline(
                 old_model,
                 new_model,
-                # Beside the old model, as the option's help says; never the working directory.
-                output=str(svg_output or old.with_suffix(".redline.svg")),
+                output=svg_output or old.with_suffix(".redline.svg"),
+                exit_code=exit_code,
             )
-            typer.echo(
-                f"Redline: {result.path} (added {result.added}, removed {result.removed}, "
-                f"modified {result.modified})"
-            )
-            if exit_code and result.has_changes:
-                raise typer.Exit(1)
             return
         if report is not None:
             _write_stdout(render_category_report_projection(result_projection, depth=depth))

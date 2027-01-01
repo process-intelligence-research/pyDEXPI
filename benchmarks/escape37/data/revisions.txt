@@ -1,0 +1,7 @@
+# The AEM revision series, oldest first: pydexpi diff --chain revisions.txt --projection
+AEM.v3.xml
+AEM.v4.xml
+AEM.v5.xml
+AEM.v6.xml
+AEM.v7.xml
+AEM.v8.xml

@@ -1,19 +1,50 @@
 cff-version: "1.2.0"
-message: "If you use this software, please cite it as below."
+message: "If you use this software, please cite the paper below."
+type: software
+title: pyDEXPI
+abstract: "Engineering toolkit for loading, analysing, validating, visualising and exporting DEXPI models, with Python, CLI, and MCP interfaces."
 authors:
   - family-names: Goldstein
     given-names: Dominik P.
-    orcid: 0000-0002-7837-055X
+    orcid: https://orcid.org/0000-0002-7837-055X
   - family-names: Schulze Balhorn
     given-names: Lukas
-    orcid: 0000-0001-7494-9110
+    orcid: https://orcid.org/0000-0001-7494-9110
   - family-names: Alimin
     given-names: Achmad Anggawirya
-    orcid: 0000-0001-6382-8196
+    orcid: https://orcid.org/0000-0001-6382-8196
+  - family-names: Urbas
+    given-names: Leon
+    orcid: https://orcid.org/0000-0001-5165-4459
   - family-names: Schweidtmann
-    given-names: Artur
-    orcid: 0000-0001-8885-6847
-date-released: 2025-07-08
-title: "pyDEXPI: A Python framework for piping and instrumentation diagrams (P&IDs) using the DEXPI information model"
-doi: https://doi.org/10.69997/sct.139043
-url: "https://github.com/process-intelligence-research/pyDEXPI"
+    given-names: Artur M.
+    orcid: https://orcid.org/0000-0001-8885-6847
+contact:
+  - family-names: Schweidtmann
+    given-names: Artur M.
+    orcid: https://orcid.org/0000-0001-8885-6847
+license: AGPL-3.0-only
+url: "https://www.pydexpi.org/"
+repository-code: "https://github.com/process-intelligence-research/pyDEXPI"
+preferred-citation:
+  type: conference-paper
+  title: "pyDEXPI: A Python framework for piping and instrumentation diagrams using the DEXPI information model"
+  authors:
+    - family-names: Goldstein
+      given-names: Dominik P.
+      orcid: https://orcid.org/0000-0002-7837-055X
+    - family-names: Schulze Balhorn
+      given-names: Lukas
+      orcid: https://orcid.org/0000-0001-7494-9110
+    - family-names: Alimin
+      given-names: Achmad Anggawirya
+      orcid: https://orcid.org/0000-0001-6382-8196
+    - family-names: Schweidtmann
+      given-names: Artur M.
+      orcid: https://orcid.org/0000-0001-8885-6847
+  collection-title: "Proceedings of the 35th European Symposium on Computer Aided Process Engineering (ESCAPE35)"
+  conference:
+    name: "35th European Symposium on Computer Aided Process Engineering (ESCAPE35)"
+  year: 2025
+  month: 7
+  doi: 10.69997/sct.139043

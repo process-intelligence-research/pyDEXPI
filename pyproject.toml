@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyDEXPI"
-version = "2.3.0"
+version = "2.4.0"
 description = "Engineering toolkit for loading, analysing, validating, visualising and exporting DEXPI models, with Python, CLI, and MCP interfaces."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -63,12 +63,16 @@ yaml = [
 mcp = [
     "mcp>=2.3,<3",
 ]
+# The APTED baseline of benchmarks/escape37, which is not part of the package.
+bench = [
+    "apted>=1.0.3",
+]
 lint = [
     "pre-commit>=4.6.0",
     # Exact, and identical to the `dev` pin and to `rev:` in .pre-commit-config.yaml. A floor
     # here lets a lint-only environment run a newer ruff with different rules and formatting
     # than CI verified.
-    "ruff==0.17.6",
+    "ruff==0.17.8",
     "mypy>=2.3.0",
     "types-networkx>=3.6.1",
 ]
@@ -88,7 +92,7 @@ dev = [
     "pre-commit>=4.6.0",
     # Exact pin, and it must stay in lockstep with `rev:` in .pre-commit-config.yaml —
     # otherwise ./scripts/check and the pre-commit hook format differently again.
-    "ruff==0.17.6",
+    "ruff==0.17.8",
     "mypy>=2.3.0",
     "types-networkx>=3.6.1",
     "pytest>=9.0.3",
@@ -146,7 +150,7 @@ exclude_lines = [
 # precision and can silently mis-resolve -- "AGPL-3.0-or-later" resolves to plain GPL-3.0+
 # because that is a substring of it, which is why `license` below is the bare term "AGPL".
 license = "AGPL"
-extras = ["png", "pdf", "export", "cli", "mcp", "yaml", "dev"]
+extras = ["png", "pdf", "export", "cli", "mcp", "yaml", "bench", "dev"]
 
 # Allowed: permissive licenses only. Anything not in this list fails, which deliberately includes
 # packages whose license metadata is missing (NO_LICENSE) or unrecognised (UNKNOWN) -- those must
@@ -251,6 +255,8 @@ max-statements = 93
 "pydexpi/pydexpi_classes/*.py" = ["F401", "PIE794", "SIM102", "RUF036"]
 "__init__.py" = ["F401"]
 "pydexpi/pydexpi_classes/pydexpi_classes.py" = []
+# Frozen: the prototype the ESCAPE 37 paper compares against, kept as it was when measured.
+"benchmarks/escape37/baselines/ini/*.py" = ["PERF401", "PIE810", "PLR0915", "PLR1714", "TRY004"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"

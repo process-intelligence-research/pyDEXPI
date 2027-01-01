@@ -511,6 +511,7 @@ pydexpi svg plant.xml -o plant.svg [--pretty]
 pydexpi export-table plant.xml -o out/plant -f xlsx -l equipment [--language de] [--plain]
 pydexpi export-graph plant.xml -o out/plant.graphml -l process -f graphml
 pydexpi diff old.json new.json [--json] [--semantic-only] [--exit-code]
+pydexpi diff --chain v1.xml v2.xml v3.xml --projection [--json]   # or one file listing them
 pydexpi git-projection model.json [--id-policy source|all] [--no-graphics]
 ```
 

@@ -71,6 +71,7 @@ SCOPES: tuple[Scope, ...] = (
     Scope("pdf", ("pdf",), "pdf extra", True),
     Scope("mcp", ("mcp",), "mcp extra", True),
     Scope("yaml", ("yaml",), "yaml extra", True),
+    Scope("bench", ("bench",), "bench extra", True),
     Scope("docs", ("docs",), "docs tooling", False),
     Scope("test", ("test",), "test tooling", False),
     Scope("lint", ("lint",), "lint tooling", False),

@@ -19,3 +19,6 @@ tests/fixtures/built/*.json text eol=lf
 # The profile YAML fixture is compared byte-for-byte with what save_yaml writes (LF), so it must
 # not be checked out as CRLF on Windows.
 tests/test_profiles/fixtures/*.yaml text eol=lf
+
+# The benchmark's revision series is kept as received (see benchmarks/escape37/README.md).
+benchmarks/escape37/data/*.xml -text

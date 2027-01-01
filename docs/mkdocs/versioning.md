@@ -110,6 +110,27 @@ keep it when `"conceptual"` is among them, so `semantic_only()` does and `graphi
 A move between two attributes of the same parent (a value moved from `pressure` to `temperature`
 of one process step) is a move too; `MovedObject` names the container attribute on both sides.
 
+## A series of revisions
+
+`diff_chain` compares each revision of a series with the one before it:
+
+```python
+from pydexpi.loaders import load_xml_file
+from pydexpi.versioning import diff_chain
+
+names = ["v3.xml", "v4.xml", "v5.xml"]
+chain = diff_chain(((name, load_xml_file(name)) for name in names), projection=True)
+for transition in chain.transitions:
+    print(transition.old, transition.new, transition.counts)  # added, removed, modified, rewired
+print(chain.totals)
+```
+
+`transition.diff` is the full comparison: a `ProjectionDiff`, or a `DiffResult` without
+`projection=True`. Revisions loaded from XML need `projection=True`, because their ids are minted
+anew on every load. The totals add up the transitions, so an object changed twice counts twice;
+compare the first revision with the last one for the net change. On the command line this is
+[`pydexpi diff --chain`](cli.md#pydexpi-diff).
+
 ## Git projection
 
 ```text

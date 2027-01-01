@@ -335,6 +335,22 @@ with a `.redline.svg` suffix, or to `--svg-output` (a directory yields a generat
 pydexpi diff old.xml new.xml --projection --report svg --svg-output out/
 ```
 
+`--chain` compares a series of revisions, each with the one before it, and prints the number of
+changed objects per transition and in total. Name the files in order, or name one text file that
+lists them: one path per line, relative to that file; blank lines and lines starting with `#` are
+skipped. Use `--projection` for XML exports, whose ids are minted anew on every load.
+
+```bash
+pydexpi diff --chain v3.xml v4.xml v5.xml --projection
+pydexpi diff --chain revisions.txt --projection --semantic-only --json
+```
+
+An object is *rewired* when it is in both revisions and its connections differ; with
+`--projection` it is also counted as modified. Without `--projection` there is a further column
+for objects moved to another parent. `--chain` works with `--projection`, `--semantic-only`,
+`--json` and `--exit-code` (1 if any transition differs), and not with the options that print
+another view.
+
 Lists DEXPI declares ordered -- z-order, a vector's values, a template's component list -- are
 always compared by position; `--order` also reports reorders of a segment's flow order.
 `--exit-code`'s status compares every ordered list, flow order included, with or without

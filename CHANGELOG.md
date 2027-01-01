@@ -4,6 +4,38 @@ Package versions are pyDEXPI's own and are not DEXPI versions. `pydexpi.DEXPI_SP
 which DEXPI the classes implement. The publish workflow uses a version's section below as the notes
 of its GitHub release.
 
+## 2.4.0
+
+Compares a series of model revisions in one call, and draws SVG lines at the width the model gives
+them. `pydexpi diff --chain` and `pydexpi.versioning.diff_chain` report what each revision changed
+against the one before it. The release also holds the benchmark of the ESCAPE 37 paper, with the
+six P&ID revisions it measures (CC BY 4.0). The classes still implement DEXPI 2.0.1.
+
+Upgrading: exported drawings look different. Lines in an SVG now get thicker as a reader zooms in,
+as on paper, and a symbol drawn smaller or larger than its shape keeps its line width, in SVG, PNG
+and PDF. `DrawDiagram(..., pretty=True)` draws thinner lines, which keeps small symbols readable.
+
+### Added
+
+- `pydexpi diff --chain` compares each revision of a series with the one before it, and prints the
+  objects added, removed, modified and rewired per transition and in total (`--json` for the same
+  as data). The series is two or more files, or one text file that lists them. In Python:
+  `pydexpi.versioning.diff_chain`, which keeps the full diff of every transition.
+- `benchmarks/escape37`, the benchmark of the ESCAPE 37 paper on pyDEXPI's diff: known edits of a
+  reference P&ID and a series of P&ID revisions, compared with `pydexpi.diff`, the Git projection,
+  an INI projection and generic XML diffs. Run it from a checkout with
+  `python -m benchmarks.escape37 --out <dir>`. It is not part of the installed package; its APTED
+  baseline needs the new `bench` extra.
+
+### Fixed
+
+- SVG export: a line is as wide on the screen as on the sheet. Every stroke carried
+  `vector-effect="non-scaling-stroke"`, so a browser read its width and its dashes, given in the
+  units of the drawing, as screen pixels: a line of 0.5 mm was half a pixel wide at any zoom, and
+  the gaps of a dashed signal line could not be seen. Strokes now scale with the drawing, as the
+  PNG export already drew them, and the scale of a `ShapeUsage` no longer changes the line width
+  of its symbol, in SVG, PNG and PDF.
+
 ## 2.3.0
 
 Fixes silent data loss when a model stored as a dict is read back. `JsonSerializer.dict_to_model`

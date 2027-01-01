@@ -1,0 +1,48 @@
+{
+  "title": "pyDEXPI",
+  "upload_type": "software",
+  "description": "Engineering toolkit for loading, analysing, validating, visualising and exporting DEXPI models, with Python, CLI, and MCP interfaces.",
+  "creators": [
+    {
+      "name": "Goldstein, Dominik P.",
+      "orcid": "0000-0002-7837-055X",
+      "affiliation": "Delft University of Technology"
+    },
+    {
+      "name": "Schulze Balhorn, Lukas",
+      "orcid": "0000-0001-7494-9110",
+      "affiliation": "Delft University of Technology"
+    },
+    {
+      "name": "Alimin, Achmad Anggawirya",
+      "orcid": "0000-0001-6382-8196",
+      "affiliation": "Delft University of Technology"
+    },
+    {
+      "name": "Urbas, Leon",
+      "orcid": "0000-0001-5165-4459",
+      "affiliation": "TUD Dresden University of Technology"
+    },
+    {
+      "name": "Schweidtmann, Artur M.",
+      "orcid": "0000-0001-8885-6847",
+      "affiliation": "Delft University of Technology"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Schweidtmann, Artur M.",
+      "orcid": "0000-0001-8885-6847",
+      "affiliation": "Delft University of Technology",
+      "type": "ContactPerson"
+    }
+  ],
+  "license": "agpl-3.0-only",
+  "related_identifiers": [
+    {
+      "identifier": "10.69997/sct.139043",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-conferencepaper"
+    }
+  ]
+}

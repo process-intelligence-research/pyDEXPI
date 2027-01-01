@@ -11,6 +11,20 @@ single commit. A pull request here is therefore not merged directly: a maintaine
 development repository, with credit to you, and it arrives here with the next release. Open issues
 and pull requests here as usual.
 
+## Credit and authorship
+
+- **Contributors** have at least one contribution in a release. The README lists them with their
+  affiliation and what they contributed.
+- **Core developers** design or maintain pyDEXPI and take responsibility for it over time. A
+  contributor who takes on that role becomes a core developer, whatever their affiliation.
+- **Authors** of the software, as named in `CITATION.cff` and on Zenodo, have made a substantial
+  contribution to its design, code or data. Core developers come first, then contributing authors;
+  the project lead is last. The list applies from the next release on and does not change the
+  authors of earlier releases or of papers.
+
+Nobody is listed without their consent. If you think your contribution is missing or described
+wrongly, open an issue.
+
 ## Error handling and logging
 
 pyDEXPI uses two complementary error-reporting mechanisms:

@@ -1027,6 +1027,89 @@ class TestProjectionDiff:
         assert result.exit_code != 0
 
 
+class TestDiffChain:
+    """Tests for ``pydexpi diff --chain``."""
+
+    def test_counts_each_transition_and_the_total(self, revision):
+        old, new = map(str, revision)
+        result = runner.invoke(app, ["diff", "--chain", old, new, old, "--projection", "--json"])
+        assert result.exit_code == 0, result.output
+        payload = json.loads(result.stdout)
+        forth, back = payload["transitions"]
+        assert (forth["old"], forth["new"]) == (old, new)
+        assert (back["old"], back["new"]) == (new, old)
+        assert forth["added"] == back["removed"] > 0
+        assert forth["modified"] == back["modified"] > 0
+        assert payload["total"]["added"] == forth["added"] + back["added"]
+
+    def test_counts_match_the_pairwise_diff(self, revision):
+        from pydexpi.diff import DiffResult
+
+        old, new = map(str, revision)
+        pair = runner.invoke(app, ["diff", old, new, "--semantic-only", "--json"])
+        expected = DiffResult.model_validate_json(pair.stdout)
+        chain = runner.invoke(app, ["diff", "--chain", old, new, "--semantic-only", "--json"])
+        counts = json.loads(chain.stdout)["total"]
+        assert counts["added"] == len(expected.added_objects)
+        assert counts["removed"] == len(expected.removed_objects)
+        assert counts["moved"] == len(expected.moved_objects)
+        assert counts["modified"] == len(expected.modified_objects)
+
+    def test_list_file_is_relative_to_itself(self, revision):
+        old, new = revision
+        listing = old.parent / "revisions.txt"
+        listing.write_text(f"# oldest first\n{old.name}\n\n  {new.name}\n", encoding="utf-8")
+        result = runner.invoke(app, ["diff", "--chain", str(listing), "--projection"])
+        assert result.exit_code == 0, result.output
+        header, transition, total = result.output.splitlines()
+        assert header.split() == ["added", "removed", "modified", "rewired"]
+        assert transition.startswith("A.json -> B.json ")
+        assert total.split()[1:] == transition.split()[3:]
+
+    def test_exit_code(self, revision):
+        old, new = map(str, revision)
+        same = ["diff", "--chain", old, old, old, "--exit-code"]
+        assert runner.invoke(app, same).exit_code == 0
+        assert runner.invoke(app, [*same, "--projection"]).exit_code == 0
+        assert runner.invoke(app, ["diff", "--chain", old, old, new, "--exit-code"]).exit_code == 1
+
+    @pytest.mark.parametrize(
+        "option",
+        [
+            ["--patch"],
+            ["--order"],
+            ["--connectivity"],
+            ["--connectivity-method", "query"],
+            ["--connectivity-key", "tag"],
+            ["--report", "category"],
+            ["--svg-output", "out.svg"],
+        ],
+    )
+    def test_refuses_options_of_the_other_views(self, revision, option):
+        old, new = map(str, revision)
+        result = runner.invoke(app, ["diff", "--chain", old, new, "--projection", *option])
+        assert result.exit_code == 2
+        assert option[0] in _plain(result.output)
+
+    def test_usage_errors(self, revision, tmp_path):
+        old, new = map(str, revision)
+        short = tmp_path / "short.txt"
+        short.write_text("A.json\n", encoding="utf-8")
+        broken = tmp_path / "broken.txt"
+        broken.write_text("A.json\nmissing.json\n", encoding="utf-8")
+        for arguments, message in (
+            (["--chain", old], "at least two"),
+            (["--chain", str(short)], "at least two"),
+            (["--chain", str(broken)], "not found"),
+            (["--chain", str(tmp_path / "none.txt")], "not found"),
+            ([old], "Expected two models"),
+            ([old, new, old], "--chain"),
+        ):
+            result = runner.invoke(app, ["diff", *arguments])
+            assert result.exit_code == 2, arguments
+            assert message in _plain(result.output), arguments
+
+
 class TestDiff:
     """Tests for ``pydexpi diff``."""
 

@@ -67,7 +67,8 @@ the exact answer.
 
 **Import `dexpidiff`'s code.** Rejected: no licence, a pyDEXPI 1.x data model, and an identity
 scheme (`tagName` → `subTagName` → list index) that collides on duplicate tags and renumbers every
-untagged sibling on insertion. Its *concepts* are reused.
+untagged sibling on insertion. Its *concepts* are reused. (The ESCAPE 37 benchmark later took in
+part of the code as a baseline; see the second addendum.)
 
 **For the Git projection: nested INI, YAML, canonical JSON, or a flat line format.** Nested INI and
 YAML encode the hierarchy in section paths or indentation, so a rename or reparenting rewrites the
@@ -128,6 +129,17 @@ renames it when a second sibling appears. The price of anchored keys is local: c
 renaming an untrusted object changes that object's own token (the tag is part of its key), while
 a trusted object's token is its id alone.
 
+### Addendum: `dexpidiff` as a benchmark baseline (2026-12-19)
+
+The ESCAPE 37 benchmark compares pyDEXPI's diff with `dexpidiff`, so it needs that tool's counts
+to be reproducible from this repository. `benchmarks/escape37/baselines/ini/` therefore holds
+`dexpidiff`'s INI projection, its per-line diff and its aggregation into high-level changes. The
+missing licence no longer stands in the way: `dexpidiff`'s authors contribute this code
+themselves, under pyDEXPI's licence.
+
+The decision above is unchanged. The code is a frozen baseline: it is not part of the installed
+package, nothing in `pydexpi` imports it, and the objections to its identity scheme still hold.
+
 ## Consequences
 
 - There are two equalities, and the tests name which one they use: *semantic* equality (`id_diff`
@@ -137,10 +149,10 @@ a trusted object's token is its id alone.
   trusted to name the same object twice.
 - The projection's identity for objects without a trusted id is a trade-off with no perfect answer;
   the choice is made by measuring churn and recorded in `docs/mkdocs/versioning.md`.
-- `dexpidiff` is not integrated (closed as won't-do). It has no licence that would allow
-  incorporating it, and pyDEXPI provides loading, the semantic diff and the Git projection itself,
-  as library functions and in the `pydexpi` CLI. Its concepts remain prior art; there is no
-  second diff engine to consolidate.
+- `dexpidiff` is not integrated into the package (closed as won't-do). pyDEXPI provides loading,
+  the semantic diff and the Git projection itself, as library functions and in the `pydexpi` CLI.
+  Its concepts remain prior art; there is no second diff engine to consolidate. Its INI diff is
+  kept only as a frozen baseline of the ESCAPE 37 benchmark (second addendum).
 
 ## Revisit when
 

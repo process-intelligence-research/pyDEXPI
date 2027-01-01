@@ -166,3 +166,17 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+9. The AEM revision series (benchmarks/escape37/data/)
+------------------------------------------------------
+
+AEM.v3.xml to AEM.v8.xml are six revisions of the P&ID of Enapter's M16, an AEM electrolyser,
+drawn up in a student engineering project, (c) 2026 p2o-lab, TU Dresden, licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0),
+https://creativecommons.org/licenses/by/4.0/.
+
+Source: contributed by p2o-lab; benchmarks/escape37/README.md describes the files.
+
+Changes: the drawing title, the drawing name and the vendor of the originating system were set
+alike in all six files.
